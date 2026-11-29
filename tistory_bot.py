@@ -207,6 +207,180 @@ class Config:
 
 # ==========================================
 
+
+# ==========================================
+# 1-B. [하이브리드 영구 DB 매니저] Railway PostgreSQL & 로컬 SQLite3/JSON 동기화
+# ==========================================
+class DatabaseManager:
+    """Railway PostgreSQL 및 로컬 SQLite3/JSON 하이브리드 영구 저장소 매니저
+    - DATABASE_URL 환경변수 존재 시: Railway PostgreSQL 자동 연결 & 테이블 자동 생성
+    - 미존재 시: 로컬 SQLite (tistory_ai.db) 및 JSON 파일 자동 폴백 동기화
+    """
+    _conn = None
+    _engine_type = "sqlite"
+    _base_dir = os.path.dirname(os.path.abspath(__file__))
+    _lock = threading.RLock()
+
+    @classmethod
+    def get_connection(cls):
+        with cls._lock:
+            if cls._conn is not None:
+                return cls._conn, cls._engine_type
+
+            db_url = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
+            if db_url:
+                if db_url.startswith("postgres://"):
+                    db_url = db_url.replace("postgres://", "postgresql://", 1)
+                try:
+                    import psycopg2
+                    conn = psycopg2.connect(db_url)
+                    conn.autocommit = True
+                    cls._conn = conn
+                    cls._engine_type = "postgresql"
+                    cls._init_tables_pg(conn)
+                    print(f"[DatabaseManager] 🐘 Railway PostgreSQL 연결 성공!")
+                    cls._sync_initial_json()
+                    return cls._conn, cls._engine_type
+                except Exception as e:
+                    print(f"[DatabaseManager] PostgreSQL 연결 실패, SQLite로 폴백: {e}")
+
+            # Fallback to local SQLite
+            db_path = os.path.join(cls._base_dir, "tistory_ai.db")
+            import sqlite3
+            conn = sqlite3.connect(db_path, check_same_thread=False)
+            conn.isolation_level = None
+            cls._conn = conn
+            cls._engine_type = "sqlite"
+            cls._init_tables_sqlite(conn)
+            cls._sync_initial_json()
+            return cls._conn, cls._engine_type
+
+    @classmethod
+    def _init_tables_pg(cls, conn):
+        try:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS used_keywords (
+                        id SERIAL PRIMARY KEY,
+                        keyword TEXT UNIQUE NOT NULL,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE TABLE IF NOT EXISTS autopilot_config (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                    CREATE TABLE IF NOT EXISTS published_articles (
+                        id SERIAL PRIMARY KEY,
+                        title TEXT NOT NULL,
+                        keyword TEXT,
+                        url TEXT,
+                        html_content TEXT,
+                        published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                """)
+        except Exception as e:
+            print(f"[DatabaseManager] PG init tables warning: {e}")
+
+    @classmethod
+    def _init_tables_sqlite(cls, conn):
+        try:
+            cur = conn.cursor()
+            cur.executescript("""
+                CREATE TABLE IF NOT EXISTS used_keywords (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    keyword TEXT UNIQUE NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS autopilot_config (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS published_articles (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    keyword TEXT,
+                    url TEXT,
+                    html_content TEXT,
+                    published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+            """)
+        except Exception as e:
+            print(f"[DatabaseManager] SQLite init tables warning: {e}")
+
+    @classmethod
+    def _sync_initial_json(cls):
+        uk_file = os.path.join(cls._base_dir, "used_keywords.json")
+        if os.path.exists(uk_file):
+            try:
+                with open(uk_file, "r", encoding="utf-8") as f:
+                    keywords = json.load(f)
+                for kw in keywords:
+                    cls.add_used_keyword(kw, mirror_json=False)
+            except Exception:
+                pass
+
+    @classmethod
+    def get_used_keywords(cls) -> List[str]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT keyword FROM used_keywords ORDER BY id ASC")
+            rows = cur.fetchall()
+            if rows:
+                return [r[0] for r in rows]
+        except Exception as e:
+            pass
+
+        # Fallback to JSON
+        uk_file = os.path.join(cls._base_dir, "used_keywords.json")
+        if os.path.exists(uk_file):
+            try:
+                with open(uk_file, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return []
+
+    @classmethod
+    def add_used_keyword(cls, keyword: str, mirror_json: bool = True):
+        if not keyword or not keyword.strip():
+            return
+        kw = keyword.strip()
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("INSERT INTO used_keywords (keyword) VALUES (%s) ON CONFLICT (keyword) DO NOTHING", (kw,))
+            else:
+                cur.execute("INSERT OR IGNORE INTO used_keywords (keyword) VALUES (?)", (kw,))
+        except Exception as e:
+            pass
+
+        if mirror_json:
+            uk_file = os.path.join(cls._base_dir, "used_keywords.json")
+            try:
+                all_kws = cls.get_used_keywords()
+                with open(uk_file, "w", encoding="utf-8") as f:
+                    json.dump(all_kws, f, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
+
+    @classmethod
+    def get_status(cls) -> Dict:
+        conn, eng = cls.get_connection()
+        kws = cls.get_used_keywords()
+        has_pg_env = bool(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL"))
+        return {
+            "connected": True,
+            "engine": eng,
+            "used_keywords_count": len(kws),
+            "railway_pg_configured": has_pg_env,
+            "storage_type": "Railway PostgreSQL (클라우드 영구 DB)" if eng == "postgresql" else "SQLite3 + JSON (로컬 영구 DB)"
+        }
+
+
 # 2. 키워드 레이더: 인터넷 인기/황금 키워드 자동 수집기 (사용한 키워드 제외 탑재)
 
 # ==========================================
@@ -247,52 +421,16 @@ class KeywordRadar:
 
 
     @classmethod
-
     def get_used_keywords(cls) -> List[str]:
-
-        if os.path.exists(cls.USED_KEYWORDS_FILE):
-
-            try:
-
-                with open(cls.USED_KEYWORDS_FILE, "r", encoding="utf-8") as f:
-
-                    return json.load(f)
-
-            except Exception:
-
-                return []
-
-        return []
+        return DatabaseManager.get_used_keywords()
 
 
 
     @classmethod
-
     def mark_keyword_used(cls, keyword: str):
-
         if not keyword:
-
             return
-
-        used = cls.get_used_keywords()
-
-        clean = keyword.strip()
-
-        norm = "".join(clean.lower().split())
-
-        if not any("".join(u.lower().split()) == norm for u in used):
-
-            used.append(clean)
-
-            try:
-
-                with open(cls.USED_KEYWORDS_FILE, "w", encoding="utf-8") as f:
-
-                    json.dump(used, f, ensure_ascii=False, indent=2)
-
-            except Exception:
-
-                pass
+        DatabaseManager.add_used_keyword(keyword)
 
 
 
@@ -2673,7 +2811,7 @@ class RealtimeRndEngine:
         {"seed": "자취생 가성비 무선청소기 비교", "category": "shopping", "cat_label": "쇼핑/가전"}
     ]
 
-    _lock = threading.Lock()
+    _lock = threading.RLock()
 
     _state = {
 
@@ -3410,7 +3548,7 @@ class AutopilotDaemonEngine:
     """
     CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "autopilot_config.json")
     _worker_thread = None
-    _lock = threading.Lock()
+    _lock = threading.RLock()
 
     @classmethod
     def get_kst_now(cls) -> datetime:
@@ -3731,7 +3869,8 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                 "publish_mode": self.app_instance.config.PUBLISH_MODE,
                 "rnd_last_crawled_at": rnd_state.get("last_crawled_at"),
                 "rnd_total_analyzed": rnd_state.get("total_analyzed", 18450),
-                "rnd_live_count": len(rnd_state.get("live_keywords", []))
+                "rnd_live_count": len(rnd_state.get("live_keywords", [])),
+                "database": DatabaseManager.get_status()
             }, ensure_ascii=False).encode("utf-8"))
             return
 

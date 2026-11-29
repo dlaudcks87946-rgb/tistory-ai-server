@@ -13,6 +13,7 @@ ENV/
 *.log
 
 # Runtime Data & Caches
+*.db
 rnd_live_cache.json
 used_keywords.json
 kakao_config.json
