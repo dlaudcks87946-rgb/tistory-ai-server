@@ -418,18 +418,224 @@ class DatabaseManager:
             pass
         return None
 
+    # --- 1. 발행된 원고 영구 저장 및 조회 ---
+    @classmethod
+    def save_published_article(cls, title: str, keyword: str = "", url: str = "", html_content: str = "", category: str = "general") -> int:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO published_articles (title, keyword, url, html_content, published_at)
+                    VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP)
+                    RETURNING id
+                """, (title, keyword, url, html_content))
+                row = cur.fetchone()
+                return row[0] if row else 1
+            else:
+                cur.execute("""
+                    INSERT INTO published_articles (title, keyword, url, html_content, published_at)
+                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """, (title, keyword, url, html_content))
+                return cur.lastrowid
+        except Exception as e:
+            print(f"[DatabaseManager] save_published_article warning: {e}")
+            return 0
+
+    @classmethod
+    def get_published_articles(cls, limit: int = 20) -> List[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT id, title, keyword, url, published_at FROM published_articles ORDER BY id DESC LIMIT %s", (limit,))
+            else:
+                cur.execute("SELECT id, title, keyword, url, published_at FROM published_articles ORDER BY id DESC LIMIT ?", (limit,))
+            rows = cur.fetchall()
+            results = []
+            for r in rows:
+                results.append({
+                    "id": r[0],
+                    "title": r[1],
+                    "keyword": r[2],
+                    "url": r[3],
+                    "published_at": str(r[4]) if r[4] else ""
+                })
+            return results
+        except Exception as e:
+            return []
+
+    @classmethod
+    def get_latest_article(cls) -> Optional[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id, title, keyword, url, html_content, published_at FROM published_articles ORDER BY id DESC LIMIT 1")
+            row = cur.fetchone()
+            if row:
+                return {
+                    "id": row[0],
+                    "title": row[1],
+                    "keyword": row[2],
+                    "url": row[3],
+                    "html_content": row[4],
+                    "published_at": str(row[5]) if row[5] else ""
+                }
+        except Exception:
+            pass
+        return None
+
+    # --- 2. 오토파일럿 무인 포스팅 설정 및 누적 카운트 영구 저장 ---
+    @classmethod
+    def save_autopilot_config(cls, cfg: dict):
+        if not cfg:
+            return
+        conn, eng = cls.get_connection()
+        try:
+            dumped = json.dumps(cfg, ensure_ascii=False)
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('autopilot_state', %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (key) DO UPDATE
+                    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+            else:
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('autopilot_state', ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+        except Exception as e:
+            print(f"[DatabaseManager] save_autopilot_config warning: {e}")
+
+    @classmethod
+    def load_autopilot_config(cls) -> Optional[dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'autopilot_state'")
+            else:
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'autopilot_state'")
+            row = cur.fetchone()
+            if row and row[0]:
+                return json.loads(row[0])
+        except Exception:
+            pass
+        return None
+
+    # --- 3. 카카오 알림 봇 토큰 및 설정 영구 저장 ---
+    @classmethod
+    def save_kakao_config(cls, config_dict: dict):
+        if not config_dict:
+            return
+        conn, eng = cls.get_connection()
+        try:
+            dumped = json.dumps(config_dict, ensure_ascii=False)
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('kakao_config', %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (key) DO UPDATE
+                    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+            else:
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('kakao_config', ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+        except Exception as e:
+            print(f"[DatabaseManager] save_kakao_config warning: {e}")
+
+    @classmethod
+    def load_kakao_config(cls) -> Optional[dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'kakao_config'")
+            else:
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'kakao_config'")
+            row = cur.fetchone()
+            if row and row[0]:
+                return json.loads(row[0])
+        except Exception:
+            pass
+        return None
+
+    # --- 4. 최신 생성 보고서(Draft) 임시 보존 ---
+    @classmethod
+    def save_draft(cls, title: str, html: str, tags: list = None, category: str = "general"):
+        conn, eng = cls.get_connection()
+        try:
+            draft_data = {
+                "title": title,
+                "html": html,
+                "tags": tags or [],
+                "category": category,
+                "saved_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            }
+            dumped = json.dumps(draft_data, ensure_ascii=False)
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('latest_draft', %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (key) DO UPDATE
+                    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+            else:
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES ('latest_draft', ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE
+                    SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
+                """, (dumped,))
+        except Exception as e:
+            print(f"[DatabaseManager] save_draft warning: {e}")
+
+    @classmethod
+    def load_latest_draft(cls) -> Optional[dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'latest_draft'")
+            else:
+                cur.execute("SELECT value FROM autopilot_config WHERE key = 'latest_draft'")
+            row = cur.fetchone()
+            if row and row[0]:
+                return json.loads(row[0])
+        except Exception:
+            pass
+        return None
+
     @classmethod
     def get_status(cls) -> Dict:
         conn, eng = cls.get_connection()
         kws = cls.get_used_keywords()
         has_pg_env = bool(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL"))
         rnd_cached = cls.load_rnd_cache("main_state") is not None
+        articles_count = len(cls.get_published_articles(limit=100))
+        autopilot_persisted = cls.load_autopilot_config() is not None
+        kakao_persisted = cls.load_kakao_config() is not None
+        latest_draft_persisted = cls.load_latest_draft() is not None
         return {
             "connected": True,
             "engine": eng,
             "used_keywords_count": len(kws),
-            "railway_pg_configured": has_pg_env,
+            "published_articles_count": articles_count,
+            "autopilot_persisted": autopilot_persisted,
             "rnd_cache_persisted": rnd_cached,
+            "kakao_persisted": kakao_persisted,
+            "latest_draft_persisted": latest_draft_persisted,
+            "railway_pg_configured": has_pg_env,
             "storage_type": "Railway PostgreSQL (클라우드 영구 DB)" if eng == "postgresql" else "SQLite3 + JSON (로컬 영구 DB)"
         }
 
@@ -2592,6 +2798,19 @@ class KakaoNotifier:
         token = os.getenv("KAKAO_ACCESS_TOKEN", "")
         refresh_token = os.getenv("KAKAO_REFRESH_TOKEN", "")
         client_id = os.getenv("KAKAO_REST_API_KEY", "")
+
+        # 1) Database 영구 저장소에서 먼저 복원
+        try:
+            db_cfg = DatabaseManager.load_kakao_config()
+            if db_cfg and isinstance(db_cfg, dict):
+                token = db_cfg.get("access_token", token) or token
+                refresh_token = db_cfg.get("refresh_token", refresh_token) or refresh_token
+                client_id = db_cfg.get("rest_api_key", client_id) or client_id
+                return {"access_token": token, "refresh_token": refresh_token, "rest_api_key": client_id}
+        except Exception:
+            pass
+
+        # 2) 파일 폴백
         if os.path.exists(cls.CONFIG_FILE):
             try:
                 with open(cls.CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -2599,6 +2818,10 @@ class KakaoNotifier:
                     token = data.get("access_token", token) or token
                     refresh_token = data.get("refresh_token", refresh_token) or refresh_token
                     client_id = data.get("rest_api_key", client_id) or client_id
+                    try:
+                        DatabaseManager.save_kakao_config(data)
+                    except Exception:
+                        pass
             except Exception:
                 pass
         return {"access_token": token, "refresh_token": refresh_token, "rest_api_key": client_id}
@@ -2611,13 +2834,20 @@ class KakaoNotifier:
 
     @classmethod
     def save_config(cls, access_token: str, refresh_token: str = "", rest_api_key: str = ""):
+        cfg = {
+            "access_token": cls.clean_token(access_token),
+            "refresh_token": cls.clean_token(refresh_token),
+            "rest_api_key": rest_api_key.strip()
+        }
+        # 1) 파일에 저장
         try:
             with open(cls.CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump({
-                    "access_token": cls.clean_token(access_token),
-                    "refresh_token": cls.clean_token(refresh_token),
-                    "rest_api_key": rest_api_key.strip()
-                }, f, ensure_ascii=False, indent=2)
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+        # 2) Database 영구 저장소에 저장
+        try:
+            DatabaseManager.save_kakao_config(cfg)
         except Exception:
             pass
 
@@ -3717,22 +3947,42 @@ class AutopilotDaemonEngine:
             "last_url": None,
             "total_autopilot_posts": 0
         }
+        # 1) Database 영구 저장소에서 먼저 복원
+        try:
+            db_cfg = DatabaseManager.load_autopilot_config()
+            if db_cfg and isinstance(db_cfg, dict):
+                default_cfg.update(db_cfg)
+                return default_cfg
+        except Exception:
+            pass
+
+        # 2) 파일 폴백
         if os.path.exists(cls.CONFIG_FILE):
             try:
                 with open(cls.CONFIG_FILE, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     default_cfg.update(data)
+                    try:
+                        DatabaseManager.save_autopilot_config(default_cfg)
+                    except Exception:
+                        pass
             except Exception:
                 pass
         return default_cfg
 
     @classmethod
     def save_config(cls, cfg: Dict):
+        # 1) 파일에 저장
         try:
             with open(cls.CONFIG_FILE, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+        # 2) Database 영구 저장소에 저장 (서버 재배포 시에도 누적 발행수 및 스케줄 100% 지속)
+        try:
+            DatabaseManager.save_autopilot_config(cfg)
         except Exception as e:
-            print(f"[오토파일럿] 설정 저장 실패: {e}")
+            print(f"[오토파일럿] DB 설정 저장 실패: {e}")
 
     @classmethod
     def set_golden_time_preset(cls, mode: str) -> Dict:
@@ -3816,9 +4066,19 @@ class AutopilotDaemonEngine:
             except Exception as e:
                 print(f"[오토파일럿] 색인 부스터 참고: {e}")
 
-            # 7. 키워드 영구 사용 처리
+            # 7. 키워드 영구 사용 처리 및 영구 DB에 발행 글 저장
             KeywordRadar.mark_keyword_used(target_topic)
             KeywordRadar.mark_keyword_used(final_title)
+            try:
+                DatabaseManager.save_published_article(
+                    title=final_title,
+                    keyword=target_topic,
+                    url=post_url,
+                    html_content=final_html,
+                    category=plan.get("category", "general")
+                )
+            except Exception as _db_err:
+                pass
 
             # 8. 스마트폰 알림 발송 (텔레그램 / 카카오톡)
             msg = f"🚀 [티스토리 오토파일럿 자율주행 완료]\n- 제목: {final_title}\n- 골든타임: {kst.strftime('%H:%M')} KST\n- 링크: {post_url}\n- 안전점수: {safety['safety_score']}점 ({safety['grade_label']})"
@@ -3966,6 +4226,41 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "success": True,
                 "used_keywords": KeywordRadar.get_used_keywords()
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/articles/history":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "articles": DatabaseManager.get_published_articles(30)
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/articles/latest":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            latest_art = DatabaseManager.get_latest_article()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "article": latest_art
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/draft/latest":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            draft = DatabaseManager.load_latest_draft()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "draft": draft
             }, ensure_ascii=False).encode("utf-8"))
             return
 
@@ -4146,6 +4441,21 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/kakao/config":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            payload = json.loads(post_data) if post_data else {}
+            acc_token = payload.get("access_token", "").strip()
+            ref_token = payload.get("refresh_token", "").strip()
+            rest_key = payload.get("rest_api_key", "").strip()
+            KakaoNotifier.save_config(acc_token, ref_token, rest_key)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, "data": KakaoNotifier.get_config()}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/seo/evaluate":
@@ -4424,6 +4734,17 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
 
                 seo_result = self.app_instance.seo.optimize(raw_article, plan["keywords"])
 
+                # 영구 DB에 최신 생성 원고(Draft) 자동 보존 (새로고침/재시작 시에도 복구 가능)
+                try:
+                    DatabaseManager.save_draft(
+                        title=plan["title"],
+                        html=seo_result["optimized_content"],
+                        tags=seo_result["keywords"],
+                        category=plan.get("category", "general")
+                    )
+                except Exception:
+                    pass
+
                 self.send_response(200)
 
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -4553,11 +4874,21 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                                     print(f"[색인 부스터] ⚠️ 호출 중 참고: {idx_err}")
                             except Exception as tel_err:
                                 print(f"[텔레그램] 알림 발송 중 참고: {tel_err}")
-                            # 사용한 키워드 영구 DB에 등록 (중복 방지)
+                            # 사용한 키워드 및 발행 원고 영구 DB에 등록
                             if topic:
                                 KeywordRadar.mark_keyword_used(topic)
                             if final_title:
                                 KeywordRadar.mark_keyword_used(final_title)
+                            try:
+                                DatabaseManager.save_published_article(
+                                    title=final_title,
+                                    keyword=topic,
+                                    url=b_url,
+                                    html_content=final_html,
+                                    category=category if 'category' in locals() else "general"
+                                )
+                            except Exception as _db_pub_err:
+                                pass
                         else:
                             PUBLISH_STATUS["status"] = "error"
                             PUBLISH_STATUS["error"] = res.get("error", "발행 실패")
