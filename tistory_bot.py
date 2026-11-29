@@ -2663,19 +2663,14 @@ class RealtimeRndEngine:
     CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rnd_live_cache.json")
 
     SEED_TOPICS = [
-
-        {"seed": "2026 AI 업무 도구", "category": "tech_ai", "cat_label": "IT/테크"},
-
-        {"seed": "직장인 챗GPT 프롬프트", "category": "tech_ai", "cat_label": "IT/테크"},
-
-        {"seed": "2026 정부 청년 지원금", "category": "policy_youth", "cat_label": "정부지원/복지"},
-
-        {"seed": "티스토리 애드센스 고단가", "category": "blog_adsense", "cat_label": "수익/블로그"},
-
-        {"seed": "직장인 파이썬 자동화 부업", "category": "coding_side", "cat_label": "재테크/부업"},
-
-        {"seed": "자취생 가성비 무선청소기 비교", "category": "shopping", "cat_label": "쇼핑/제휴"}
-
+        {"seed": "카카오톡 조용히 나가기", "category": "tech_life", "cat_label": "IT/스마트폰"},
+        {"seed": "아이폰 배터리 성능 100", "category": "tech_life", "cat_label": "IT/모바일"},
+        {"seed": "비행기 기내 반입 금지 물품", "category": "travel_life", "cat_label": "생활/여행"},
+        {"seed": "여권 재발급 온라인 신청", "category": "admin_life", "cat_label": "생활/행정"},
+        {"seed": "다이소 추천 꿀템 살림", "category": "shopping", "cat_label": "쇼핑/살림"},
+        {"seed": "영양제 복용 시간표 조합", "category": "health_wellness", "cat_label": "건강/식품"},
+        {"seed": "직장인 챗GPT 업무 활용", "category": "work_productivity", "cat_label": "직장/생산성"},
+        {"seed": "자취생 가성비 무선청소기 비교", "category": "shopping", "cat_label": "쇼핑/가전"}
     ]
 
     _lock = threading.Lock()
