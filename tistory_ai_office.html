@@ -14052,6 +14052,9 @@ if __name__ == "__main__":
 
     // ========================================================
 
+    var API_BASE = window.API_BASE || ((window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:8080');
+    window.API_BASE = API_BASE;
+
     const state = {
 
       isWorking: false,
@@ -17814,17 +17817,21 @@ if __name__ == "__main__":
       state.currentGeneratePromiseTopic = topic;
       state.currentGeneratePromise = (async () => {
         try {
+          const controller = new AbortController();
+          const timerId = setTimeout(() => controller.abort(), 6000);
           const res = await fetch(`${API_BASE}/api/generate`, {
             method: 'POST',
+            signal: controller.signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ topic: topic })
           });
+          clearTimeout(timerId);
           if (res.ok) {
             const json = await res.json();
             if (json.success && json.html) return json;
           }
         } catch (err) {
-          console.warn('Pre-fetch generation error:', err);
+          console.warn('Pre-fetch generation error/timeout:', err);
         }
         return null;
       })();
@@ -20201,7 +20208,13 @@ if __name__ == "__main__":
 
         let offlineOffice = "관할 읍·면·동 주민센터 또는 시·군·구청 담당 창구";
 
-        if (/취득세|재산세|자동차세|양도세|지방세|세금|감면/.test(lowTopic)) {
+        if (/과태료|주정차|주차|교통|범칙금|위반/.test(lowTopic)) {
+
+          portalName = "경찰청 교통민원24(이파인 efine.go.kr) 또는 위택스(wetax.go.kr)";
+
+          offlineOffice = "관할 시·군·구청 교통지도과 또는 경찰서 민원실";
+
+        } else if (/취득세|재산세|자동차세|양도세|지방세|세금|감면/.test(lowTopic)) {
 
           portalName = "위택스(wetax.go.kr) 또는 서울시 이택스(etax.seoul.go.kr)";
 
@@ -21389,11 +21402,11 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
    - 분량 조절 실패로 문장이 중간에 뚝 끊기거나 태그가 닫히지 않은 채로 끝나서는 절대 안 됩니다. 문장 밀도를 높여 반드시 도입부부터 FAQ, 결론, </div>까지 100% 완전하게 끝맺으세요.
 5. 오직 순수 HTML 본문 코드만 출력하세요. 마크다운 백틱(\`\`\`html)이나 부가 설명은 일체 배제하세요.`;
 
-      const models = ['gemini-flash-lite-latest', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
       for (const model of models) {
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 120000);
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
           const res = await fetch(url, {
             method: 'POST',
@@ -21500,6 +21513,10 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
 
       if (elements.previewTitle) elements.previewTitle.textContent = cleanTopic;
 
+      if (elements.previewTagsList) {
+        elements.previewTagsList.innerHTML = `<span class="px-2.5 py-1 bg-cyan-100 text-cyan-800 rounded-lg text-xs font-semibold animate-pulse">#실시간연구중</span>`;
+      }
+
       if (elements.previewBody) {
         elements.previewBody.innerHTML = loadingNotice;
       }
@@ -21512,56 +21529,38 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
 
 
 
-        // 2. startWork()에서 직원들이 걷는 동안 백그라운드 병렬 실행된 Promise가 있으면 재사용
-
+        // 2. startWork()에서 직원들이 걷는 동안 백그라운드 병렬 실행된 Promise가 있으면 재사용 (최대 4초 대기)
         if (state.currentGeneratePromise && state.currentGeneratePromiseTopic === cleanTopic) {
-
           try {
-
-            aiData = await state.currentGeneratePromise;
-
+            aiData = await Promise.race([
+              state.currentGeneratePromise,
+              new Promise((_, rej) => setTimeout(() => rej(new Error('Promise timeout')), 4000))
+            ]);
           } catch(e) {
-
-            console.warn('Awaiting currentGeneratePromise failed:', e);
-
+            console.warn('Awaiting currentGeneratePromise timed out or failed:', e);
           }
-
         }
 
-
-
-        // 3. 백엔드 /api/generate 직접 호출 (실시간 포털 연관어 검색, C-Rank/DIA 가이드, Gemini 생성, SVG 인포그래픽 카드 자동 주입)
-
+        // 3. 백엔드 /api/generate 직접 호출 (실시간 포털 연관어 검색, C-Rank/DIA 가이드, Gemini 생성, SVG 인포그래픽 카드 자동 주입 - 최대 4초 타임아웃)
         if (!aiData) {
-
           try {
-
             addLog("이과장", `🧠 [실시간 R&D 연구 & Gemini AI] '${cleanTopic}' 실시간 고품질 원고 심층 집필 중...`, "text-amber-400");
-
+            const controller = new AbortController();
+            const timerId = setTimeout(() => controller.abort(), 4000);
             const res = await fetch(`${API_BASE}/api/generate`, {
-
               method: 'POST',
-
+              signal: controller.signal,
               headers: { 'Content-Type': 'application/json' },
-
               body: JSON.stringify({ topic: cleanTopic })
-
             });
-
+            clearTimeout(timerId);
             if (res.ok) {
-
               const resJson = await res.json();
-
               if (resJson.success && resJson.html) aiData = resJson;
-
             }
-
           } catch(e) {
-
-            console.warn("Backend /api/generate fetch error:", e);
-
+            console.warn("Backend /api/generate fetch error/timeout:", e);
           }
-
         }
 
 
@@ -22067,12 +22066,7 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
 
 
     // Real Web-to-Bot Publishing Integration
-
-    const API_BASE = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
-
-      ? ''
-
-      : 'http://localhost:8080';
+    API_BASE = window.API_BASE || ((window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'http://localhost:8080');
 
 
 
