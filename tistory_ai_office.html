@@ -21500,10 +21500,8 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
 
       if (elements.previewTitle) elements.previewTitle.textContent = cleanTopic;
 
-      if (elements.previewBody && (!elements.previewBody.innerHTML || elements.previewBody.innerHTML.includes('ai-generating-notice-banner') || elements.previewBody.innerHTML.length < 500)) {
-
+      if (elements.previewBody) {
         elements.previewBody.innerHTML = loadingNotice;
-
       }
 
 
@@ -25819,17 +25817,8 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-      // 3. 결재 서류 및 키워드 맞춤형 30초 숏폼 플레이어 즉시 실시간 동기화
-
+      // 3. 결재 서류 및 키워드 맞춤형 30초 숏폼 플레이어 즉시 실시간 동기화 (원고 생성 완료 후 내부에서 injectMediaVisualBlocks 자동 호출)
       generateFinalReport(keyword);
-
-      try {
-
-        injectMediaVisualBlocks(keyword);
-
-        
-
-      } catch(e) { console.warn(e); }
 
 
 
@@ -29461,6 +29450,58 @@ async function triggerRealPublish(payloadData = null) {
         b4_sub = "월세 세액공제 17% 반영 및 5월 경정청구 사전 체크";
         b4_badge = "[✓] 최대 절세 환급액 100% 산출 완성";
       }
+      // 5. [스마트폰 / 전자기기 / IT 설정 / 통화녹음 / 음질 / 갤럭시 / 아이폰]
+      else if (t.includes('갤럭시') || t.includes('아이폰') || t.includes('통화') || t.includes('녹음') || t.includes('스마트폰') || t.includes('음질') || t.includes('배터리') || t.includes('카톡') || t.includes('카카오톡') || t.includes('애플워치') || t.includes('블루투스') || t.includes('저장공간') || t.includes('백업') || t.includes('설정')) {
+        mainTitle = `☑️ [기기 최적화 필수 점검표] ${safeTopic}`;
+        b1_title = "01. 기본 설정 및 통화 녹음 활성화";
+        b1_val = "전화 앱 > 설정 > 통화 녹음 > 자동 녹음 활성화";
+        b1_sub = "최신 One UI 및 시스템 펌웨어 상태 점검";
+        b1_badge = "[✓] 통화 자동 녹음 활성화 완료";
+
+        b2_title = "02. 텍스트 변환 & AI 요약 세팅";
+        b2_val = "음성 녹음 앱 연동 및 한국어 언어팩 다운로드";
+        b2_sub = "실시간 텍스트 추출 및 핵심 요약 권한 허용";
+        b2_badge = "[✓] 텍스트 변환 AI 요약 세팅 완료";
+
+        b3_title = "03. 마이크 감도 및 통화 음질 개선";
+        b3_val = "소음 억제(노이즈 캔슬링) 및 VoLTE 고음질 점검";
+        b3_sub = "마이크 홀 이물질 청소 및 케이스 간섭 확인";
+        b3_badge = "[✓] 통화 음질 3배 향상 최적화";
+
+        b4_title = "04. 저장 공간 및 파일 백업 관리";
+        b4_val = "대용량 오디오 파일 정리 및 클라우드 동기화";
+        b4_sub = "중요 녹음 파일 별도 보관 및 자동 백업";
+        b4_badge = "[✓] 파일 안전 보관 루틴 완비";
+      }
+
+      // 주제 정합성 교차 검증: 스마트폰/IT 주제인데 본문에서 추출된 체크리스트가 금융/연금 관련이면 이전 본문의 잔재이므로 즉시 폐기!
+      const isFinanceTopic = /보험|연금|세금|환급|지원금|적금|소득|도약계좌/.test(t);
+      const isHealthTopic = /식도염|역류|베개|위산|속쓰림|건강|수면|영양제/.test(t);
+      const isTechTopic = /갤럭시|아이폰|통화|녹음|스마트폰|음질|ai|gpt|파이썬|코딩|개발|배터리/.test(t);
+
+      const hasFinanceKeywords = (text) => /연금|금융소득|사업자등록증|피부양자|환급금|세액|기여금|소득|내 돈 지키는/.test(String(text || ''));
+      const hasHealthKeywords = (text) => /역류|식도염|위벽|베개|위산|속쓰림/.test(String(text || ''));
+
+      let isMismatched = false;
+      if (isTechTopic && (hasFinanceKeywords(h2CheckpointText) || extractedChecklistItems.some(hasFinanceKeywords) || hasHealthKeywords(h2CheckpointText) || extractedChecklistItems.some(hasHealthKeywords))) {
+        isMismatched = true;
+      } else if (isHealthTopic && (hasFinanceKeywords(h2CheckpointText) || extractedChecklistItems.some(hasFinanceKeywords))) {
+        isMismatched = true;
+      }
+
+      if (isMismatched) {
+        h2CheckpointText = "";
+        extractedChecklistItems = [];
+      }
+
+      let footerNote = "🛡️ 2026 OFFICIAL VERIFIED GUIDE | 핵심 체크포인트 사전 점검 완료";
+      if (isTechTopic) {
+        footerNote = "🛡️ 2026 SMART TECH GUIDE | 최신 스마트폰 기능 및 통화 설정 점검 완료";
+      } else if (isHealthTopic) {
+        footerNote = "🛡️ 2026 HEALTH & WELLNESS VERIFIED | 올바른 생활 습관 및 건강 루틴 점검 완료";
+      } else if (isFinanceTopic) {
+        footerNote = "🛡️ 2026 OFFICIAL FINANCE GUIDE | 세무·금융 기준 점검 완료 (절세 혜택 극대화)";
+      }
 
       // 본문 실제 소제목 및 체크리스트(li) 내용이 있으면 실시간 직접 동기화!
       if (h2CheckpointText) {
@@ -29605,7 +29646,7 @@ async function triggerRealPublish(payloadData = null) {
     <text x="262" y="183" text-anchor="middle" fill="#fbcfe8" font-size="12.5" font-weight="800">${esc(b4_badge)}</text>
   </g>
 
-  <text x="600" y="626" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700" letter-spacing="1">🛡️ 2026 OFFICIAL PRE-CHECKLIST COMPLETE | 모든 필수 체크포인트 점검 완료 (서류 반려율 0%)</text>
+  <text x="600" y="626" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700" letter-spacing="1">${esc(footerNote)}</text>
 </svg>`;
 
       return "data:image/svg+xml;utf8," + encodeURIComponent(svgString);
