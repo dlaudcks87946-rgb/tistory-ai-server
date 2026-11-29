@@ -1899,25 +1899,25 @@ class AgentJungSeleniumPublisher:
             clean_bot_zombie_browsers()
             time.sleep(0.5)
 
-            # 1. Microsoft Edge 자동화 기동 (크롬과 충돌 0% 완전 격리!)
+            # 1. Google Chrome 자동화 우선 기동 (크롬 브라우저 세션 우선)
             try:
-                print('[정부장 (총괄)] 🚀 Microsoft Edge 자동화 브라우저 기동 시도...')
-                opts, pdir = build_browser_options("edge", with_user_data=True)
-                driver = webdriver.Edge(options=opts)
-                used_browser_name = "Microsoft Edge"
-                print(f'[정부장 (총괄)] ✅ {used_browser_name} 전용 세션 프로필 모드로 실행 완료 (크롬과 충돌 0% 격리)')
-            except Exception as edge_err:
-                print(f'[정부장 (총괄)] ⚠️ Edge 기동 재시도 / Chrome 모드 대체: {edge_err}')
+                print('[정부장 (총괄)] 🚀 Google Chrome 자동화 브라우저 기동 시도...')
+                opts, pdir = build_browser_options("chrome", with_user_data=True)
+                driver = webdriver.Chrome(options=opts)
+                used_browser_name = "Chrome"
+                print(f'[정부장 (총괄)] ✅ {used_browser_name} 세션 프로필 모드로 실행 완료')
+            except Exception as chrome_err:
+                print(f'[정부장 (총괄)] ⚠️ Chrome 기동 예외, Edge로 대체 시도: {chrome_err}')
                 try:
-                    opts, pdir = build_browser_options("chrome", with_user_data=True)
-                    driver = webdriver.Chrome(options=opts)
-                    used_browser_name = "Chrome"
-                    print(f'[정부장 (총괄)] ✅ {used_browser_name} 세션 프로필 모드로 실행 완료')
-                except Exception as chrome_err:
-                    print(f'[정부장 (총괄)] ⚠️ Edge 일반 모드로 최종 기동: {chrome_err}')
-                    opts, _ = build_browser_options("edge", with_user_data=False)
+                    opts, pdir = build_browser_options("edge", with_user_data=True)
                     driver = webdriver.Edge(options=opts)
-                    used_browser_name = "Microsoft Edge" 
+                    used_browser_name = "Microsoft Edge"
+                    print(f'[정부장 (총괄)] ✅ {used_browser_name} 전용 세션 모드로 실행 완료')
+                except Exception as edge_err:
+                    print(f'[정부장 (총괄)] ⚠️ Chrome 일반 모드로 최종 기동: {edge_err}')
+                    opts, _ = build_browser_options("chrome", with_user_data=False)
+                    driver = webdriver.Chrome(options=opts)
+                    used_browser_name = "Chrome" 
 
             try:
                 driver.maximize_window()
@@ -3841,6 +3841,39 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                 "success": True,
                 "draft": draft
             }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path in ["/api/open_chrome_browser", "/api/open_browser"]:
+            try:
+                chrome_paths = [
+                    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                    os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")
+                ]
+                chrome_path = next((p for p in chrome_paths if os.path.exists(p)), "chrome.exe")
+                profile_dir = os.path.join(os.path.expanduser('~'), '.tistory_chrome_session')
+                os.makedirs(profile_dir, exist_ok=True)
+                clean_bot_zombie_browsers()
+                time.sleep(0.5)
+                subprocess.Popen([
+                    chrome_path,
+                    f"--user-data-dir={profile_dir}",
+                    "--start-maximized",
+                    "https://www.tistory.com/auth/login?redirectUrl=https%3A%2F%2Flanchan.tistory.com%2Fmanage%2Fpost"
+                ])
+                time.sleep(1.0)
+                force_bring_to_foreground()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "message": "Google Chrome 로그인 창이 열렸습니다. 카카오 로그인을 1회 완료하시면 세션이 영구 보존됩니다."}, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/open_edge_browser":

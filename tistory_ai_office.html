@@ -4587,6 +4587,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>🛡️ 저품질 안전 진단</span>
               </button>
 
+              <!-- 🔑 크롬 티스토리 1회 로그인 연결 버튼 -->
+              <button id="btn-open-chrome-login" onclick="openChromeLoginWindow()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="Google Chrome을 열어 티스토리 카카오 1회 로그인 (로그인 상태 영구 보존)">
+                <i class="fa-brands fa-chrome text-yellow-300 text-xs"></i>
+                <span>🔑 크롬 로그인</span>
+              </button>
+
               <button id="btn-config-railway-url" onclick="configureRailwayServerUrl()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Railway 24/7 클라우드 R&amp;D 서버 주소 설정">
 
                 <i class="fa-solid fa-cloud text-cyan-400 text-xs"></i>
@@ -23112,6 +23118,22 @@ async function triggerRealPublish(payloadData = null) {
     }
     window.openTistoryEditorNewTab = openTistoryEditorNewTab;
 
+    function openChromeLoginWindow() {
+      fetch('/api/open_chrome_browser')
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.success) {
+            showToast(data.message || 'Google Chrome 로그인 창이 열렸습니다. 카카오 로그인을 1회 완료하시면 세션이 영구 보존됩니다.', 'success');
+          } else {
+            showToast(data.message || '크롬 브라우저를 열지 못했습니다.', 'error');
+          }
+        })
+        .catch(err => {
+          showToast('서버 연결 실패: 크롬 브라우저를 직접 실행하거나 서버 상태를 확인하세요.', 'error');
+        });
+    }
+    window.openChromeLoginWindow = openChromeLoginWindow;
+
 
     window.addEventListener('load', () => setTimeout(fitStageToWrapper, 100));
 
@@ -35584,9 +35606,9 @@ function closeAllModals() {
           <i class="fa-solid fa-arrow-up-right-from-square text-lg"></i>
           <span>새 탭으로 티스토리 에디터 열기 (클릭)</span>
         </a>
-        <button type="button" onclick="fetch('/api/open_edge_browser').then(r=>r.json()).then(d=>showToast(d.message || 'Edge 창이 열렸습니다.', 'info'))" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-xs transition active:scale-98 cursor-pointer mb-1">
-          <i class="fa-brands fa-edge text-blue-600 text-sm"></i>
-          <span>✨ Microsoft Edge 로그인 창 즉시 열기 (1회 로그인 확인용)</span>
+        <button type="button" onclick="openChromeLoginWindow()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold text-xs transition active:scale-98 cursor-pointer mb-1 shadow-sm">
+          <i class="fa-brands fa-chrome text-emerald-600 text-base"></i>
+          <span>✨ Google Chrome 티스토리 1회 로그인 창 열기 (로그인 상태 영구 보존)</span>
         </button>
         <div class="grid grid-cols-3 gap-2 w-full">
           <button onclick="copyCleanArticleHtml()" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95">
