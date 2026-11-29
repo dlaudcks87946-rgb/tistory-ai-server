@@ -550,17 +550,29 @@ class AgentKimPlanner:
 
     def detect_category(self, topic: str) -> str:
         t = topic.lower()
-        # 1. IT / AI / 프로그래밍 / 테크 (높은 우선순위: '기능 지원' 등 오분류 방지)
+        # 1. 건강 / 웰빙 / 의학 / 식습관 (역류성 식도염, 영양제 등)
+        if any(w in t for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "건강", "탈모", "두통", "통증", "소화", "마그네슘"]):
+            return "health_wellness"
+        # 2. 스마트폰 / 전자기기 / IT 생활
+        if any(w in t for w in ["아이폰", "갤럭시", "배터리", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업", "핫스팟"]):
+            return "tech_life"
+        # 3. 여행 / 항공 / 공항
+        if any(w in t for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "기차", "캐리어", "면세점", "출입국"]):
+            return "travel_flight"
+        # 4. 살림 / 생활 꿀팁 / 쇼핑
+        if any(w in t for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "얼룩"]):
+            return "living_life"
+        # 5. IT / AI / 프로그래밍 / 테크 (높은 우선순위: '기능 지원' 등 오분류 방지)
         if any(w in t for w in ["ai", "에이전트", "인공지능", "gpt", "챗gpt", "chatgpt", "제미나이", "gemini", "클로드", "claude", "생산성", "tech", "커서", "cursor", "프롬프트", "llm", "n8n", "모니터", "소프트웨어", "api", "gpu", "하드웨어"]):
             return "tech_ai"
         if any(w in t for w in ["파이썬", "python", "코딩", "프로그래밍", "셀레니움", "크롤링", "스크래핑", "부업", "자동화", "재테크"]):
             return "coding_side"
         if any(w in t for w in ["애드센스", "adsense", "블로그", "티스토리", "tistory", "수익화", "cpc", "노하우", "방문자"]):
             return "blog_adsense"
-        # 2. 복지 / 정부정책 (구체적 복지 키워드만 엄격 매칭)
+        # 6. 복지 / 정부정책 (구체적 복지 키워드만 엄격 매칭)
         if any(w in t for w in ["청년도약", "청년지원", "정부지원금", "국가지원", "복지혜택", "보조금", "바우처", "아동수당", "부모급여", "기초연금", "국민연금", "실업급여", "청년월세", "k-패스", "도약계좌"]):
             return "policy_youth"
-        # 3. 생활 / 취미 / 여행
+        # 7. 생활 / 취미 / 여행
         if any(w in t for w in ["홈카페", "원두", "에스프레소", "커피", "바리스타"]) and not any(w in t for w in ["러닝", "머신러닝"]):
             return "home_cafe"
         if any(w in t for w in ["여행", "가을", "힐링", "주말", "명소", "관광", "나들이", "단풍", "숙소", "호텔", "펜션"]):
@@ -588,21 +600,18 @@ class AgentKimPlanner:
 
 
 [제목 작성 3대 심리 후킹 공식 - 최소 1개 이상 필수 적용]:
+1. 호기심 갭 & 반문형: "밤마다 목에 신물 올라오는 진짜 이유?", "아직도 일반 베개 베고 주무세요?", "이 음식 의외로 독이었다?"
+2. 손실 회피 & 솔직 폭로: "90%가 거꾸로 알고 있는 치명적 실수 3가지", "약 먹어도 재발하는 근본 원인", "광고 협찬 거르고 밝히는 솔직 후기"
+3. 구체적 수치 & 결과: "상체 15도 각도의 기적", "속쓰림 3일 만에 잠재운 루틴", "식후 3시간 공복의 놀라운 효과"
 
-1. 호기심 갭 & 반문형: "월 20만원 그냥 날린다?", "아직도 엑셀 수작업하세요?", "원금 2배 실화?"
-
-2. 손실 회피 & 솔직 폭로: "모르면 100만원 손해", "90%가 놓치는 치명적 탈락 사유 3가지", "광고 협찬 거르고 밝히는 솔직 단점"
-
-3. 구체적 수치 & 결과: "퇴근 1시간 앞당긴 실무 꿀팁", "월 30만원 절약하는 법", "3분 만에 끝내는"
-
-
+[키워드 관련성 100% 절대 원칙]:
+- 반드시 본래 주제("{topic}")의 핵심 키워드와 본질적인 검색 의도를 100% 제목에 살려야 합니다.
+- 건강, 생활, IT, 여행 등 금융/정책 외 주제에 '지원금', '대출', '정부 혜택', '100만원 손해', '환급 신청' 등 엉뚱한 금융 후킹 문구를 절대로 넣지 마세요!
+- 독자가 검색창에 "{topic}"을 쳤을 때 찾고자 하는 정보의 본질을 명확히 관통하는 매력적인 헤드라인을 작성하세요.
 
 [절대 금지 규칙]:
-
 - '완벽 가이드', '누구나 쉽게 따라하는 3단계 실천법', '총정리: 필수 지침서' 같은 지루하고 뻔한 교과서식 기계어 절대 금지!
-
 - 오직 순수 JSON 형식만 출력:
-
 {{"title": "독자의 호기심을 폭발시키는 매력적인 후킹 제목", "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]}}"""
 
 
@@ -761,45 +770,55 @@ class AgentLeeWriter:
      * 본문 내 주요 핵심 포인트는 하이라이트 박스(<div>)와 번호 매기기(<ol>/<ul>)를 적극 활용하세요."""
 
         category_specific_guide = ""
-
         low = (clean_topic + " " + title).lower()
 
-        if category == "tech_ai" or any(w in low for w in ["ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬"]):
+        if category == "health_wellness" or any(w in low for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압"]):
+            category_specific_guide = """- [건강/의학/웰빙 전문 지침]:
+  1) 증상의 근본 원인(위산 역류의 하부식도괄약근 이완 메커니즘 등)을 알기 쉽게 설명하고, 증상 완화에 좋은 핵심 음식(양배추, 바나나, 오트밀 등) vs 피해야 할 악화 음식(커피, 기름진 야식, 탄산 등)을 비교표로 상세히 정리하세요.
+  2) 취침 시 베개 황금 각도(상체 15~20도 경사각 유지 원리), 수면 방향(왼쪽으로 눕기 해부학적 원리), 식후 3시간 공복 등 일상 속 즉시 실천 가능한 검증된 솔루션을 구체적 숫자로 제시하세요.
+  3) 약물 복용 시 주의사항 및 반드시 병원 진료가 필요한 경고 증상(연하 곤란, 체중 감소 등)을 균형 있게 안내하세요.
+  4) [절대 금지]: 정부지원금, 대출, 보조금 신청, 세무 환급 등 주제와 무관한 금융 용어를 1글자도 포함하지 마세요."""
 
+        elif category == "tech_life" or any(w in low for w in ["아이폰", "갤럭시", "배터리", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업"]):
+            category_specific_guide = """- [스마트폰/전자기기/IT 생활 전문 지침]:
+  1) 기종별(iOS/안드로이드/윈도우) 정확한 설정 메뉴 진입 경로('설정 > 배터리 > ...')를 1단계부터 상세히 기재하세요.
+  2) 배터리 수명 연장, 저장 공간 확보 등 독자가 직접 따라 해서 즉각 체감할 수 있는 실전 최적화 팁을 비교표와 함께 제공하세요.
+  3) 잘못 알려진 민간요법이나 기기 고장을 유발하는 주의사항을 짚어주세요.
+  4) [절대 금지]: 정부지원금, 대출, 보조금 신청 등 금융 용어를 일절 포함하지 마세요."""
+
+        elif category == "travel_flight" or any(w in low for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "기차", "캐리어", "면세점"]):
+            category_specific_guide = """- [여행/항공/출입국 전문 지침]:
+  1) 2026년 최신 항공 보안 및 출입국 규정(기내 반입 가능 vs 위탁 수하물 전용 vs 반입 절대 불가 품목)을 액체류(100ml), 보조배터리(Wh 규정) 등 정확한 규격 수치와 함께 표로 깔끔하게 정리하세요.
+  2) 공항 검색대 통과 시간 단축 팁, 위탁 수하물 파손/분실 방지 꿀팁, 모바일 체크인 노하우를 상세히 안내하세요.
+  3) 여행객들이 공항에서 가장 흔하게 실수하여 압수당하는 물품 목록과 대처법을 포함하세요."""
+
+        elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁"]):
+            category_specific_guide = """- [살림/생활 꿀팁/쇼핑 전문 지침]:
+  1) 다이소 품번, 추천 제품명, 가성비 대체템, 살림 청소 원리(과탄산소다, 구연산, 베이킹소다 등 화학적 원리와 비율)를 정량적 수치로 제시하세요.
+  2) 청소/정리/세탁 전후(Before & After) 체크포인트와 시간을 50% 단축하는 단계별 루틴을 표로 정리하세요.
+  3) 잘못된 방법으로 인한 가전제품 손상이나 변색을 방지하는 주의사항을 명확히 안내하세요."""
+
+        elif category == "tech_ai" or any(w in low for w in ["ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬"]):
             category_specific_guide = """- [IT/AI/테크 전문 지침]:
-
   1) 실제 실무에서 바로 복사하여 사용할 수 있는 '실전 프롬프트 예시(또는 코드 스니펫)'를 3개 이상 상세히 제공하세요.
-
   2) 실제 설정 파일(.cursorrules, settings.json 등)이나 환경 구축 방법, 유용한 단축키를 구체적으로 명시하세요.
-
   3) 실무자 입장에서 겪는 흔한 에러나 주의사항, 생산성을 극대화하는 꿀팁을 포함하세요."""
 
         elif category == "policy_youth" or any(w in low for w in ["지원금", "청년", "계좌", "보조금", "수당", "복지", "월세"]):
-
             category_specific_guide = """- [정부지원금/복지 전문 지침]:
-
   1) 실제 공식 신청 포털(복지로, 정부24, 위택스, 고용24 등)의 정확한 사이트명과 접속 메뉴 경로를 명시하세요.
-
   2) 2026년 기준 실제 지원 자격(나이, 가구 소득 기준, 건강보험료 등)과 구체적인 지원 금액/수당을 숫자로 기재하세요.
-
   3) 필수 제출 서류 목록과 심사 반려를 막는 체크포인트, 지급일까지의 처리 기간을 상세히 안내하세요."""
 
         elif category == "blog_adsense" or any(w in low for w in ["애드센스", "블로그", "수익", "cpc"]):
-
             category_specific_guide = """- [애드센스/수익화 전문 지침]:
-
   1) 단순한 원론이 아니라, 고단가 CPC 키워드를 고르는 실전 기준과 광고 클릭률(CTR)을 높이는 서식 배치법을 공개하세요.
-
   2) 검색엔진 체류시간(Dwell Time)을 늘려 상위 노출을 방어하는 실전 글 작성 공식을 제시하세요.
-
   3) 무효 트래픽 방지 및 애드센스 계정 정지 예방 수칙을 꼼꼼히 정리하세요."""
 
         else:
-
             category_specific_guide = """- [일반/생활/재테크/리뷰 전문 지침]:
-
   1) 독자의 실생활에 당장 도움이 되는 구체적인 수치, 스펙 비교표, 장단점 분석을 제공하세요.
-
   2) 뻔한 미사여구 대신 실제 사용/경험자 시각의 솔직한 팁과 유의사항을 안내하세요."""
 
 
@@ -851,7 +870,10 @@ class AgentLeeWriter:
    - 마크다운 백틱(```html 등)이나 불필요한 앞뒤 인사말 없이 오직 <div class="tistory-content-wrapper">로 시작해서 </div>로 끝나는 순수 HTML만 출력하세요.
 4. 완결성 최우선 지침:
    - 중간에 절대 글이 잘리거나 미완성으로 끝나지 않도록 문장 밀도를 높이고, 반드시 [도입부] -> [본문 소제목 4개] -> [자주 묻는 질문 FAQ 3개] -> [총정리 요약 및 실무자 조언 박스] -> [맺음말] 순서로 한 글자도 빠짐없이 완전히 작성한 뒤 </div> 태그로 글을 마무리하세요.
-   - 분량 조절 실패로 문단이 중간에 뚝 끊기는 일이 없도록 기승전결을 끝까지 완결하세요."""
+   - 분량 조절 실패로 문단이 중간에 뚝 끊기는 일이 없도록 기승전결을 끝까지 완결하세요.
+5. 주제 무관 금융/지원금 내용 삽입 절대 금지:
+   - 글의 주제가 정부 정책이나 금융/대출 복지가 아닌 경우, '정부지원금', '보조금 신청', '대출 혜택', '소득공제 환급', '신청 기한', '주민센터 방문' 등의 엉뚱한 금융 후킹 문구를 절대로 삽입하지 마세요.
+   - 오직 독자가 검색한 주제({clean_topic})의 본질적인 내용에만 100% 집중하여 전문적이고 실용적인 지식을 제공하세요."""
 
 
 
@@ -996,7 +1018,11 @@ class AgentLeeWriter:
                     if checkpoint_items:
                         break
 
-        # 4. 카드 1: 인포그래픽 텍스트 빌드 (카테고리별 맞춤 동기화)
+        # 4. 카드 1: 인포그래픽 텍스트 빌드 (카테고리별 100% 밀착 동기화)
+        is_health_wellness = any(k in t_low for k in ['식도염', '역류', '베개', '위산', '속쓰림', '혈당', '당뇨', '영양제', '비타민', '오메가', '유산균', '다이어트', '수면', '불면증', '관절', '스트레칭', '혈압', '건강', '탈모', '두통', '통증', '소화', '마그네슘'])
+        is_tech_life = any(k in t_low for k in ['아이폰', '갤럭시', '배터리', '카톡', '카카오톡', '스마트폰', '애플워치', '윈도우', '맥북', '블루투스', '저장공간', '백업', '핫스팟'])
+        is_living_tips = any(k in t_low for k in ['다이소', '세탁기', '에어컨', '청소', '곰팡이', '냄새', '정리', '냉장고', '건조기', '주방', '인테리어', '생활꿀팁', '얼룩'])
+        is_flight_travel = any(k in t_low for k in ['비행기', '여권', '기내', '수하물', '반입', '환전', '공항', 'ktx', '기차', '캐리어', '면세점', '출입국'])
         is_it_tech = any(k in t_low for k in ['ai', 'gpt', 'chatgpt', '제미나이', 'gemini', '클로드', 'claude', '파이썬', 'python', '코딩', '개발', '에디터', 'cursor', '프롬프트', 'llm', '크롤링', '셀레니움', 'api', '소프트웨어', 'gpu', '프로그래밍', '자동화', 'n8n'])
         is_blog_adsense = any(k in t_low for k in ['애드센스', 'adsense', '블로그', '티스토리', 'cpc', '고단가', '수익화'])
         is_tax_finance = any(k in t_low for k in ['연말정산', '세액', '소득공제', '환급', '세금', '국세청', '월급', '급여', '대출', '금리', '주택담보', '특례', '디딤돌', '버팀목'])
@@ -1004,7 +1030,59 @@ class AgentLeeWriter:
         is_health = any(k in t_low for k in ['건강보험', '피부양자', '본인부담', '보험료', '실손'])
         is_travel_life = any(k in t_low for k in ['여행', '단풍', '호텔', '펜션', '숙소', '맛집', '카페', '힐링', '코스', '캠핑', '명소'])
 
-        if is_it_tech:
+        if is_health_wellness:
+            tag = "🌿 2026 건강 & 웰빙 라이프 솔루션"
+            s1_t, s1_d, s1_b = "🎯 원인 분석 & 좋은 음식", "위벽 보호 및 영양 흡수 촉진 식단", "위벽 보호 100% 매칭"
+            s2_t, s2_d, s2_b = "📋 생활 습관 & 각도 조절", "식후 3시간 공복 및 상체 15도 유지", "역류 원천 차단"
+            s3_t, s3_d, s3_b = "💊 예방 수칙 & 주의사항", "자극적 음식 차단 및 올바른 수면 자세", "속쓰림 0% 완치 루틴"
+            detail_tag = "📋 2026 건강 관리 필수 점검표"
+            detail_title = f"☑️ [증상 완화 필수 체크포인트] {safe_topic}"
+            d1_c, d1_t, d1_v, d1_s, d1_b = "CHECK 01", "01. 식습관 & 식후 행동 점검", "식사 후 최소 3시간 공복 유지", "식후 바로 눕기 금지 및 가벼운 산책", "[✓] 식사 루틴 점검 완료"
+            d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 위벽 보호 추천 식단 구성", "양배추·바나나·마즙 섭취", "카페인·탄산·기름진 야식 차단", "[✓] 위벽 보호 식단 완비"
+            d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 취침 시 상체 각도 조절", "경사베개 활용 상체 15~20도 거상", "위 해부학 구조상 왼쪽으로 눕기", "[✓] 수면 자세 세팅 완료"
+            d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 지속 관리 & 경고 징후 점검", "증상 호전 여부 매일 모니터링", "지속 시 소화기내과 전문의 진료", "[✓] 일상 속 완치 루틴 완성"
+            st1_text, st2_text, st3_text, st4_text = "원인 파악 ✔", "식단 조절 ✔", "자세 교정 ✔", "호전 달성 ✔"
+            footer_checklist_note = "🛡️ 2026 HEALTH & WELLNESS VERIFIED | 올바른 식습관 및 수면 자세로 건강한 일상 회복"
+        elif is_tech_life:
+            tag = "📱 2026 스마트 라이프 최적화 가이드"
+            s1_t, s1_d, s1_b = "🎯 설정 경로 & 배터리 수명", "OS 버전별 배터리 및 디스플레이 설정", "기기 성능 100% 최적화"
+            s2_t, s2_d, s2_b = "📋 용량 확보 & 캐시 삭제", "앱별 데이터 정리 및 클라우드 백업", "저장 공간 2배 확보"
+            s3_t, s3_d, s3_b = "⚡ 숨겨진 기능 & 단축키", "작업 속도 단축 실무 꿀팁 적용", "스마트 편의성 3배"
+            detail_tag = "📋 2026 기기 최적화 점검표"
+            detail_title = f"☑️ [최적화 필수 체크포인트] {safe_topic}"
+            d1_c, d1_t, d1_v, d1_s, d1_b = "CHECK 01", "01. 설정 메뉴 및 OS 버전 확인", "최신 펌웨어 업데이트 상태 점검", "기기 배터리 성능 상태 확인", "[✓] 기기 상태 점검 완료"
+            d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 백그라운드 앱 및 동기화", "불필요한 위치 서비스 및 백그라운드 제한", "배터리 광탈 요소 사전 차단", "[✓] 전력 소모 최적화 완료"
+            d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 캐시 데이터 및 용량 정리", "메신저 미디어 캐시 및 대용량 파일 정리", "시스템 저장 공간 여유 확보", "[✓] 저장 공간 정리 완료"
+            d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 정기 백업 및 보안 설정", "클라우드 및 로컬 이중 백업", "이중 인증 및 분실 대비 설정", "[✓] 데이터 안전 보호 완료"
+            st1_text, st2_text, st3_text, st4_text = "기기 점검 ✔", "전력 최적화 ✔", "용량 정리 ✔", "백업 완비 ✔"
+            footer_checklist_note = "🛡️ 2026 SMART TECH GUIDE | 스마트 기기 최적화 점검 100% 완료"
+        elif is_living_tips:
+            tag = "🏠 2026 슬기로운 살림 & 생활 가이드"
+            s1_t, s1_d, s1_b = "🎯 살림 원리 & 추천 아이템", "가성비 꿀템 및 오염 제거 화학 원리", "효율 극대화 100%"
+            s2_t, s2_d, s2_b = "📋 단계별 청소·정리 루틴", "시간 단축 30분 쾌속 정리법", "시행착오 0% 실천"
+            s3_t, s3_d, s3_b = "💡 유지 관리 & 고장 예방", "재오염 방지 코팅 및 가전 수명 연장", "청결 지속 루틴 완성"
+            detail_tag = "📋 2026 살림 필수 점검표"
+            detail_title = f"☑️ [살림 꿀팁 필수 체크포인트] {safe_topic}"
+            d1_c, d1_t, d1_v, d1_s, d1_b = "CHECK 01", "01. 준비물 및 희석 비율 점검", "과탄산소다/구연산 안전 취급 요령", "환기 상태 및 고무장갑 구비", "[✓] 안전 준비 완료"
+            d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 오염 부위별 맞춤 처리", "찌든 때 및 곰팡이 불림 시간 준수", "가전 소재 손상 방지 사전 테스트", "[✓] 맞춤 세척 준비 완료"
+            d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 세척 및 헹굼 마무리", "미온수 세척 및 잔여물 완전 건조", "냄새 원인균 완벽 제거", "[✓] 살균 건조 완료"
+            d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 정기 관리 및 곰팡이 차단", "사용 후 문 열어두기 환기 습관", "주기적 필터 점검 루틴 확립", "[✓] 청결 유지 루틴 완성"
+            st1_text, st2_text, st3_text, st4_text = "안전 준비 ✔", "오염 분해 ✔", "세척 건조 ✔", "유지 관리 ✔"
+            footer_checklist_note = "🛡️ 2026 LIVING GUIDE COMPLETE | 검증된 살림 노하우로 쾌적한 공간 완성"
+        elif is_flight_travel:
+            tag = "✈️ 2026 항공·공항 출입국 가이드"
+            s1_t, s1_d, s1_b = "🎯 기내 반입 vs 위탁 수하물", "액체류 100ml 규정 & 보조배터리 용량", "보안 검색 통과 100%"
+            s2_t, s2_d, s2_b = "📋 수하물 분실 방지 & 패킹", "네임택 부착 및 파손 방지 완충 포장", "안전 운송 준비 완비"
+            s3_t, s3_d, s3_b = "💎 스마트 출국 & 시간 단축", "모바일 체크인 & 스마트패스 활용", "대기 시간 50% 단축"
+            detail_tag = "📋 2026 출국 전 수하물 점검표"
+            detail_title = f"☑️ [항공 출입국 필수 체크포인트] {safe_topic}"
+            d1_c, d1_t, d1_v, d1_s, d1_b = "CHECK 01", "01. 기내 반입 액체류 규격 확인", "개별 100ml 이하 & 1L 투명 지퍼백", "미개봉 화장품 및 면세품 영수증 점검", "[✓] 액체류 규격 확인 완료"
+            d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 배터리 및 전자제품 분류", "보조배터리(160Wh 이하) 반드시 기내 휴대", "노트북·태블릿 등 보안검색 사전 분리", "[✓] 배터리 휴대 분류 완료"
+            d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 위탁 수하물 전용 품목 포장", "날카로운 물품·대용량 액체류 위탁 처리", "귀중품 및 파손 위험 물품 기내 소지", "[✓] 위탁 전용 패킹 완료"
+            d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 여권 유효기간 및 모바일 탑승권", "여권 만료 6개월 이상 잔여 확인", "모바일 체크인 탑승권 캡처 저장", "[✓] 출국 탑승 준비 완성"
+            st1_text, st2_text, st3_text, st4_text = "액체류 점검 ✔", "배터리 휴대 ✔", "위탁 패킹 ✔", "탑승 완비 ✔"
+            footer_checklist_note = "🛡️ 2026 AIRPORT SECURITY VERIFIED | 안전하고 신속한 항공 출입국 준비 완료"
+        elif is_it_tech:
             tag = "💻 2026 IT·AI 실전 기술 가이드"
             s1_t, s1_d, s1_b = "🎯 핵심 개념 & 도구 설치", "필수 개발 환경 및 호환성 세팅", "환경 구축 100% 완료"
             s2_t, s2_d, s2_b = "📋 실전 활용 & 프롬프트", "실무 적용 코드 및 핵심 사용 팁", "생산성 300% 향상"
@@ -1015,6 +1093,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 필수 설정 및 의존성 구성", "필수 라이브러리 및 확장 도구 세팅", "설정 파일 및 API 연동 상태 점검", "[✓] 필수 의존성 구성 100% 완료"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 실무 예제 및 코드 검증", "실전 예제 코드 및 프롬프트 동작 테스트", "예외 상황 및 오류 사전 방어", "[✓] 실전 테스트 및 검증 완료"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 자동화 및 생산성 극대화", "반복 작업 자동화 및 유지보수 규칙", "단축키 및 실무 최적화 팁 적용", "[✓] 생산성 3배 극대화 달성"
+            st1_text, st2_text, st3_text, st4_text = "환경 점검 ✔", "의존성 세팅 ✔", "코드 검증 ✔", "생산성 완성 ✔"
+            footer_checklist_note = "🛡️ 2026 OFFICIAL TECH GUIDE | 개발 환경 및 실무 적용 사전 점검 100% 완료"
         elif is_blog_adsense:
             tag = "📈 2026 블로그 수익화 & 애드센스 가이드"
             s1_t, s1_d, s1_b = "🎯 고단가 키워드 발굴", "경쟁도 낮고 클릭단가 높은 키워드", "황금 키워드 발굴 100%"
@@ -1026,6 +1106,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. H태그 및 문서 구조 설계", "H2/H3 계층 구조 및 모바일 가독성", "핵심 요약 박스 및 비교표 구성", "[✓] SEO 최적화 문서 구조 완비"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 광고 스마트 슬롯 최적화", "본문 상단/중간/하단 최적 배치", "체류시간 방어 및 무효클릭 방지", "[✓] 클릭률 극대화 슬롯 세팅 완료"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 색인 급행 등록 및 모니터링", "구글 서치콘솔 및 네이버 웹마스터 색인", "실시간 유입 트래픽 및 성과 분석", "[✓] 검색엔진 급행 색인 신호 완료"
+            st1_text, st2_text, st3_text, st4_text = "키워드 분석 ✔", "문서 구조 ✔", "슬롯 세팅 ✔", "색인 신호 ✔"
+            footer_checklist_note = "🛡️ 2026 OFFICIAL BLOG ADSENSE GUIDE | 검색엔진 최적화 및 광고 배치 완비"
         elif is_tax_finance:
             tag = "💰 2026 세무·금융 핵심 가이드"
             s1_t, s1_d, s1_b = "🎯 공제 항목 및 금리 분석", "누락되기 쉬운 공제 및 우대금리 발굴", "적용율 100% 매칭"
@@ -1037,6 +1119,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 필수 증빙서류 사전 완비", "국세청 소득금액증명원 및 등본 준비", "금융거래확인서 등 필수 서류 구비", "[✓] 원클릭 서류 제출 준비 완료"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 우대 혜택 및 금리 비교", "카드·통장 실적별 우대 혜택 총정리", "최적 금융 상품 및 절세 경로 선택", "[✓] 최저 비용/최고 환급 경로 확정"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 최종 신청 및 환급 확인", "신청 마감일 준수 및 사후 환급 점검", "5월 경정청구 및 추가 환급액 확인", "[✓] 절세 및 자산관리 완성"
+            st1_text, st2_text, st3_text, st4_text = "자격 확인 ✔", "서류 구비 ✔", "금리 비교 ✔", "절세 완성 ✔"
+            footer_checklist_note = "🛡️ 2026 OFFICIAL FINANCE GUIDE | 세무·금융 기준 점검 완료 (절세 혜택 극대화)"
         elif is_welfare_youth:
             tag = "🌱 2026 정부 정책지원금 실전 가이드"
             s1_t, s1_d, s1_b = "🎯 지원 자격 및 대상 판별", "연령 및 소득 기준 정밀 적합도 검토", "적합도 99% 매칭"
@@ -1048,6 +1132,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 필수 구비서류 사전 준비", "주민등록등본 및 소득증빙서류 발급", "신분증 및 모바일 간편인증 준비", "[✓] 무서류/간편 접수 준비 완료"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 공식 접수처 원클릭 신청", "복지로·정부24 전용 온라인 창구 접수", "접수 번호 및 처리 현황 실시간 확인", "[✓] 온라인 접수 채널 검증 완료"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 최대 지원금 및 혜택 수령", "매월 지원금 입금 계좌 유효성 점검", "만기 혜택 및 비과세 혜택 완성", "[✓] 정부 지원금 수령 플랜 완성"
+            st1_text, st2_text, st3_text, st4_text = "대상 확인 ✔", "서류 준비 ✔", "온라인 접수 ✔", "혜택 확보 ✔"
+            footer_checklist_note = "🛡️ 2026 OFFICIAL PRE-CHECKLIST COMPLETE | 모든 필수 체크포인트 점검 완료 (서류 반려율 0%)"
         elif is_health:
             tag = "🛡️ 2026 국민건강보험 핵심 가이드"
             s1_t, s1_d, s1_b = "🎯 피부양자 자격 기준", "연소득 2,000만원 & 재산 요건 분석", "탈락 위험 0% 방어"
@@ -1059,6 +1145,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 재산세 과세표준 기준 점검", "재산과표 5.4억원 이하 안전 구간 확인", "공시가격 변동분 및 지분 소유 검증", "[✓] 재산 요건 안전 구간 확인"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 임의계속가입 제도 활용", "지역가입 전환 시 기존 보험료 36개월 유지", "첫 고지서 수령 후 2개월 내 신청", "[✓] 보험료 폭탄 방어 제도 확인"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 본인부담상한제 환급금 조회", "초과 의료비 전액 사후환급 신청", "국민건강보험공단 즉시 입금 신청", "[✓] 의료비 미환급금 조회 완료"
+            st1_text, st2_text, st3_text, st4_text = "소득 점검 ✔", "재산 확인 ✔", "제도 신청 ✔", "환급 조회 ✔"
+            footer_checklist_note = "🛡️ 2026 HEALTH INSURANCE GUIDE | 건강보험 자격 요건 및 환급 점검 완료"
         elif is_travel_life:
             tag = "✈️ 2026 실전 힐링 여행 가이드"
             s1_t, s1_d, s1_b = "🎯 최적 방문 시기 & 코스", "핵심 명소 및 추천 이동 동선", "만족도 99% 추천 코스"
@@ -1070,6 +1158,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 이동 경로 및 주차 정보", "대중교통 환승 및 내비게이션 경로", "무료/공영 주차장 위치 사전 확보", "[✓] 주차 및 이동 동선 완비"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 사전 예약 및 티켓 확인", "모바일 입장권 및 현장 대기 예약", "지역 화폐 및 할인 쿠폰 적용", "[✓] 입장 및 예약권 준비 완료"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 주변 맛집 및 편의시설", "동선 내 검증된 로컬 맛집 선정", "화장실·휴게시설 등 편의 인프라", "[✓] 완벽 힐링 코스 완성"
+            st1_text, st2_text, st3_text, st4_text = "일정 최적화 ✔", "동선 완비 ✔", "예약 준비 ✔", "힐링 완성 ✔"
+            footer_checklist_note = "🛡️ 2026 TRAVEL & HEALING GUIDE | 실패 없는 일정 및 준비물 점검 완료"
         else:
             tag = "⚡ 2026 OFFICIAL VERIFIED GUIDE"
             s1_t, s1_d, s1_b = "🎯 핵심 개요 및 주요 포인트", "핵심 기준 및 최신 동향 정밀 분석", "정확도 99% 신뢰도"
@@ -1081,6 +1171,8 @@ class AgentLeeWriter:
             d2_c, d2_t, d2_v, d2_s, d2_b = "CHECK 02", "02. 단계별 실행 순서 확인", "시행착오 없는 추천 실행 순서 숙지", "상황별 맞춤 선택 가이드 적용", "[✓] 실행 프로세스 점검 완료"
             d3_c, d3_t, d3_v, d3_s, d3_b = "CHECK 03", "03. 핵심 비교 및 혜택 극대화", "가성비 및 효율성 최우선 선택", "불필요한 지출 및 시간 낭비 차단", "[✓] 최대 효율 선택 완료"
             d4_c, d4_t, d4_v, d4_s, d4_b = "CHECK 04", "04. 최종 확인 및 사후 관리", "예외 상황 및 유의사항 최종 체크", "장기적인 유지 및 관리 꿀팁 적용", "[✓] 완벽 실행 완료"
+            st1_text, st2_text, st3_text, st4_text = "사전 확인 ✔", "실천 준비 ✔", "단계 적용 ✔", "목표 달성 ✔"
+            footer_checklist_note = "🛡️ 2026 OFFICIAL GUIDE COMPLETE | 검증된 노하우로 실패 없는 완벽 실천"
 
         # 본문 실제 소제목이 있으면 Step 1, 2, 3 제목에 실시간 100% 동기화!
         if len(raw_h2_list) >= 1 and raw_h2_list[0]:
@@ -1154,7 +1246,7 @@ class AgentLeeWriter:
         e_d3_c, e_d3_t, e_d3_v, e_d3_s, e_d3_b = _html.escape(d3_c), _html.escape(d3_t), _html.escape(d3_v), _html.escape(d3_s), _html.escape(d3_b)
         e_d4_c, e_d4_t, e_d4_v, e_d4_s, e_d4_b = _html.escape(d4_c), _html.escape(d4_t), _html.escape(d4_v), _html.escape(d4_s), _html.escape(d4_b)
 
-        detail_svg_content = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="100%" height="100%" style="border-radius: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Malgun Gothic', sans-serif;"><defs><linearGradient id="chkBgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#061224"/><stop offset="50%" stop-color="#0b172a"/><stop offset="100%" stop-color="#022c22"/></linearGradient><radialGradient id="chkGlow" cx="50%" cy="10%" r="50%"><stop offset="0%" stop-color="#10b981" stop-opacity="0.2"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="675" fill="url(#chkBgGrad)"/><rect width="1200" height="675" fill="url(#chkGlow)"/><rect x="24" y="24" width="1152" height="627" rx="16" fill="none" stroke="#10b981" stroke-opacity="0.4" stroke-width="2"/><g transform="translate(600, 60)"><rect x="-180" y="-16" width="360" height="32" rx="16" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/><text x="0" y="5" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800" letter-spacing="1">{e_d_tag}</text></g><text x="600" y="122" text-anchor="middle" fill="#ffffff" font-size="27" font-weight="900" letter-spacing="-0.5">{e_d_title}</text><g transform="translate(60, 162)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#10b981" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="900">✅ {e_d1_c}</text><text x="505" y="33" text-anchor="end" fill="#34d399" font-size="12" font-weight="800">점검 상태: 확인 완료 ✔</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d1_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d1_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d1_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#065f46" fill-opacity="0.45" stroke="#059669" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800">{e_d1_b}</text></g><g transform="translate(615, 162)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#0284c7" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#075985" stroke="#38bdf8" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#f0f9ff" font-size="12" font-weight="900">✅ {e_d2_c}</text><text x="505" y="33" text-anchor="end" fill="#38bdf8" font-size="12" font-weight="800">점검 상태: 서류 준비 ✔</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d2_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d2_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d2_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#075985" fill-opacity="0.45" stroke="#0284c7" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#7dd3fc" font-size="12.5" font-weight="800">{e_d2_b}</text></g><g transform="translate(60, 394)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#d97706" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#78350f" stroke="#fbbf24" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#fefce8" font-size="12" font-weight="900">✅ {e_d3_c}</text><text x="505" y="33" text-anchor="end" fill="#fbbf24" font-size="12" font-weight="800">점검 상태: 전산 인증 ✔</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d3_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d3_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d3_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#78350f" fill-opacity="0.45" stroke="#d97706" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">{e_d3_b}</text></g><g transform="translate(615, 394)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#ec4899" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#831843" stroke="#f472b6" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#fdf2f8" font-size="12" font-weight="900">✅ {e_d4_c}</text><text x="505" y="33" text-anchor="end" fill="#f472b6" font-size="12" font-weight="800">점검 상태: 혜택 확보 ✔</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d4_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d4_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d4_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#831843" fill-opacity="0.45" stroke="#ec4899" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#fbcfe8" font-size="12.5" font-weight="800">{e_d4_b}</text></g><text x="600" y="626" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">🛡️ 2026 OFFICIAL PRE-CHECKLIST COMPLETE | 모든 필수 체크포인트 점검 완료 (서류 반려율 0%)</text></svg>"""
+        detail_svg_content = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="100%" height="100%" style="border-radius: 14px; font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Malgun Gothic', sans-serif;"><defs><linearGradient id="chkBgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#061224"/><stop offset="50%" stop-color="#0b172a"/><stop offset="100%" stop-color="#022c22"/></linearGradient><radialGradient id="chkGlow" cx="50%" cy="10%" r="50%"><stop offset="0%" stop-color="#10b981" stop-opacity="0.2"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="675" fill="url(#chkBgGrad)"/><rect width="1200" height="675" fill="url(#chkGlow)"/><rect x="24" y="24" width="1152" height="627" rx="16" fill="none" stroke="#10b981" stroke-opacity="0.4" stroke-width="2"/><g transform="translate(600, 60)"><rect x="-180" y="-16" width="360" height="32" rx="16" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/><text x="0" y="5" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800" letter-spacing="1">{e_d_tag}</text></g><text x="600" y="122" text-anchor="middle" fill="#ffffff" font-size="27" font-weight="900" letter-spacing="-0.5">{e_d_title}</text><g transform="translate(60, 162)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#10b981" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#065f46" stroke="#34d399" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="900">✅ {e_d1_c}</text><text x="505" y="33" text-anchor="end" fill="#34d399" font-size="12" font-weight="800">점검 상태: {st1_text}</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d1_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d1_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d1_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#065f46" fill-opacity="0.45" stroke="#059669" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#6ee7b7" font-size="12.5" font-weight="800">{e_d1_b}</text></g><g transform="translate(615, 162)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#0284c7" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#075985" stroke="#38bdf8" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#f0f9ff" font-size="12" font-weight="900">✅ {e_d2_c}</text><text x="505" y="33" text-anchor="end" fill="#38bdf8" font-size="12" font-weight="800">점검 상태: {st2_text}</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d2_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d2_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d2_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#075985" fill-opacity="0.45" stroke="#0284c7" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#7dd3fc" font-size="12.5" font-weight="800">{e_d2_b}</text></g><g transform="translate(60, 394)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#d97706" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#78350f" stroke="#fbbf24" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#fefce8" font-size="12" font-weight="900">✅ {e_d3_c}</text><text x="505" y="33" text-anchor="end" fill="#fbbf24" font-size="12" font-weight="800">점검 상태: {st3_text}</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d3_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d3_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d3_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#78350f" fill-opacity="0.45" stroke="#d97706" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#fde68a" font-size="12.5" font-weight="800">{e_d3_b}</text></g><g transform="translate(615, 394)"><rect width="525" height="208" rx="14" fill="#0b1329" fill-opacity="0.95" stroke="#ec4899" stroke-width="1.8"/><rect x="20" y="16" width="94" height="26" rx="6" fill="#831843" stroke="#f472b6" stroke-width="1"/><text x="67" y="33" text-anchor="middle" fill="#fdf2f8" font-size="12" font-weight="900">✅ {e_d4_c}</text><text x="505" y="33" text-anchor="end" fill="#f472b6" font-size="12" font-weight="800">점검 상태: {st4_text}</text><text x="22" y="70" fill="#ffffff" font-size="17" font-weight="800">{e_d4_t}</text><line x1="20" y1="84" x2="505" y2="84" stroke="#334155" stroke-width="1"/><text x="24" y="112" fill="#e2e8f0" font-size="14.5" font-weight="600">▶ {e_d4_v}</text><text x="24" y="140" fill="#94a3b8" font-size="13.5">• {e_d4_s}</text><rect x="20" y="164" width="485" height="28" rx="6" fill="#831843" fill-opacity="0.45" stroke="#ec4899" stroke-width="1"/><text x="262" y="183" text-anchor="middle" fill="#fbcfe8" font-size="12.5" font-weight="800">{e_d4_b}</text></g><text x="600" y="626" text-anchor="middle" fill="#64748b" font-size="12" font-weight="700">{footer_checklist_note}</text></svg>"""
 
         img1_url = "data:image/svg+xml;utf8," + urllib.parse.quote(svg_content)
         img2_url = "data:image/svg+xml;utf8," + urllib.parse.quote(detail_svg_content)
