@@ -1533,44 +1533,73 @@ class TopicContentExtractor:
         # 1. 역류성 식도염 / 위 건강 / 베개 각도 / 위산
         if any(k in t_low for k in ["식도염", "역류", "베개", "위산", "속쓰림"]):
             return {
+                "category_type": "health",
+                "layout_mode": "timeline",
                 "brand_name": "위 건강 & 생활습관 연구소",
                 "subhead": "위산 역류 속쓰림 완화 & 수면 자세 솔루션",
                 "line1": "역류성 식도염",
                 "line2_strong": "증상 완화 가이드",
-                "banner_text": "식도염 완화 좋은 음식 vs 피할 음식 & 베개 황금 각도",
+                "line2_color": (5, 150, 105),
+                "banner_text": "식도염 완화 추천 음식 vs 피할 음식 & 베개 황금 각도",
                 "sec1_badge": "01 추천음식", "sec1_title": "위벽 보호",
                 "sec1_items": [
-                    ("양배추/브로콜리", "위점막 재생", (225, 29, 72)),
+                    ("양배추/브로콜리", "위점막 재생", (5, 150, 105)),
                     ("바나나/마즙", "천연 제산", (30, 58, 138)),
-                    ("오트밀/감자", "위산 흡수", (30, 58, 138)),
-                    ("생강차/미온수", "소화 촉진", (225, 29, 72))
+                    ("오트밀/감자", "위산 흡수", (13, 148, 136)),
+                    ("생강차/미온수", "소화 촉진", (5, 150, 105))
                 ],
                 "sec2_badge": "02 수면자세", "sec2_title": "각도 조절",
                 "sec2_items": [
-                    ("베개 각도", "상체 15~20도", (30, 58, 138)),
-                    ("수면 방향", "왼쪽으로 눕기", (225, 29, 72)),
-                    ("취침 시간", "식후 3시간 공복", (225, 29, 72)),
-                    ("야식 습관", "기름진 음식 금지", (30, 58, 138))
+                    ("베개 각도", "상체 15~20도", (29, 78, 216)),
+                    ("수면 방향", "왼쪽으로 눕기", (5, 150, 105)),
+                    ("취침 시간", "식후 3시간 공복", (30, 58, 138)),
+                    ("야식 습관", "기름진 음식 금지", (225, 29, 72))
                 ],
-                "sec3_badge": "03 실천 수칙",
-                "sec3_title": "역류성 식도염 단계별 완치 수칙",
-                "headers": ["단계", "실천 행동", "기대 효과", "주의 사항", "핵심 수칙"],
-                "rows": [
-                    ("1단계: 기상", "미온수 + 양배추", "위벽 코팅 보호", "공복 커피 금지", "자극 최소화"),
-                    ("2단계: 식사", "소식 & 30회 씹기", "위장 압력 감소", "국물 밥 말기 금지", "천천히 식사"),
-                    ("3단계: 식후", "20분 가벼운 산책", "위산 역류 차단", "식후 바로 눕기X", "상체 세우기"),
-                    ("4단계: 저녁", "기름기 적은 식단", "소화 부담 완화", "취침 3시간 전 식사", "야식 차단"),
-                    ("5단계: 취침", "상체 15도 베개", "위산 누출 방어", "일반 높은베개X", "경사베개 활용"),
-                    ("6단계: 수면", "왼쪽으로 눕기", "위-식도 해부학 방어", "오른쪽 눕기X", "숙면 유지")
+                "sec3_badge": "03 실천 루틴",
+                "sec3_title": "역류성 식도염 3단계 완치 루틴",
+                "sec3_badge_color": (5, 150, 105),
+                "timeline_cards": [
+                    {
+                        "badge": "STEP 01 기상 루틴",
+                        "title": "공복 미온수 & 양배추 위벽 코팅",
+                        "action": "기상 직후 체온과 유사한 미온수 1잔 음용 후 양배추즙/브로콜리 섭취",
+                        "caution": "공복 모닝커피 및 산도 높은 과일(오렌지/자몽) 섭취 절대 금지",
+                        "bar_color": (245, 158, 11),
+                        "border_color": (254, 240, 138),
+                        "bg_color": (255, 253, 245)
+                    },
+                    {
+                        "badge": "STEP 02 식후 루틴",
+                        "title": "식후 3시간 공복 유지 & 가벼운 산책",
+                        "action": "식사는 30회 이상 천천히 꼭꼭 씹고, 소식 위주의 식단 유지",
+                        "caution": "식사 후 바로 눕기 절대 금지 & 식후 20분간 가벼운 보행 산책",
+                        "bar_color": (16, 185, 129),
+                        "border_color": (187, 247, 208),
+                        "bg_color": (240, 253, 244)
+                    },
+                    {
+                        "badge": "STEP 03 수면 루틴",
+                        "title": "상체 15~20도 경사 베개 & 왼쪽 수면",
+                        "action": "머리만 꺾는 높은 베개 대신 상체 전체를 받쳐주는 경사 베개 활용",
+                        "caution": "위-식도 해부학적 구조상 반드시 왼쪽으로 누워 위산 역류 물리적 차단",
+                        "bar_color": (14, 165, 233),
+                        "border_color": (186, 230, 253),
+                        "bg_color": (240, 249, 255)
+                    }
                 ],
                 "footnote": "* 기준: 소화기내과 전문의 권고 식습관 및 수면 자세 임상 가이드",
                 "quote_title": "“ 역류성 식도염은 약보다 '식후 3시간 공복'과 '수면 베개 각도'가 핵심입니다! ”",
+                "quote_bg": (240, 253, 244),
+                "quote_border": (167, 243, 208),
+                "quote_color": (4, 120, 87),
                 "bullets": [
                     "식사 후 최소 3시간 동안 눕지 않고 가벼운 산책으로 위산 역류 원천 차단",
                     "수면 시 머리만 높이는 베개 대신 상체 전체를 15~20도 높여주는 경사 베개 사용",
                     "위의 해부학적 구조상 왼쪽으로 누워 자야 위산이 식도로 역류하지 않음"
                 ],
+                "tip_heading": "◆ 2026 생활 속 실천 핵심 키워드",
                 "tips": ["상체 15도", "양배추즙", "왼쪽 수면", "식후 3시간", "야식 금지"],
+                "footer_text": "[저장] 건강한 일상을 위해 저장해두고 매일 실천하세요",
                 "caption_summary": "역류성 식도염을 완화하는 검증된 음식 4가지와 밤새 속 쓰리지 않는 베개 황금 각도 & 수면 자세 완벽 정리"
             }
 
@@ -2009,8 +2038,9 @@ class CardNewsReelsGenerator:
             self.f_table_val = ImageFont.truetype(f_xbold, 27)
             self.f_card_val = ImageFont.truetype(f_xbold, 28)
             self.f_quote = ImageFont.truetype(f_xbold, 29)
+            self.f_card_head = ImageFont.truetype(f_xbold, 25)
         else:
-            self.f_sec_head = self.f_badge_pill = self.f_table_val = self.f_card_val = self.f_quote = ImageFont.load_default()
+            self.f_sec_head = self.f_badge_pill = self.f_table_val = self.f_card_val = self.f_quote = self.f_card_head = ImageFont.load_default()
 
         if os.path.exists(f_bold):
             self.f_table_head = ImageFont.truetype(f_bold, 26)
@@ -2024,8 +2054,9 @@ class CardNewsReelsGenerator:
             self.f_top_brand = ImageFont.truetype(f_semi, 23)
             self.f_table_body = ImageFont.truetype(f_semi, 25)
             self.f_tip = ImageFont.truetype(f_semi, 22)
+            self.f_card_sub = ImageFont.truetype(f_semi, 20)
         else:
-            self.f_subhead = self.f_top_brand = self.f_table_body = self.f_tip = ImageFont.load_default()
+            self.f_subhead = self.f_top_brand = self.f_table_body = self.f_tip = self.f_card_sub = ImageFont.load_default()
 
         if os.path.exists(f_med):
             self.f_card_label = ImageFont.truetype(f_med, 25)
@@ -2043,6 +2074,18 @@ class CardNewsReelsGenerator:
         draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(245, 158, 11), outline=(217, 119, 6), width=1)
         draw.ellipse([cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3], fill=(251, 191, 36))
         draw.text((cx, cy - 1), "W", fill=(180, 83, 9), font=self.f_icon_won, anchor="mm")
+
+    def _draw_item_icon(self, draw, cx, cy, category="health", r=13):
+        if category == "health":
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(209, 250, 229), outline=(16, 185, 129), width=1)
+            draw.line([(cx - 4, cy), (cx - 1, cy + 4), (cx + 5, cy - 3)], fill=(5, 150, 105), width=2)
+        elif category == "finance":
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(245, 158, 11), outline=(217, 119, 6), width=1)
+            draw.ellipse([cx - r + 3, cy - r + 3, cx + r - 3, cy + r - 3], fill=(251, 191, 36))
+            draw.text((cx, cy - 1), "W", fill=(180, 83, 9), font=self.f_icon_won, anchor="mm")
+        else:
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(241, 245, 249), outline=(203, 213, 225), width=1)
+            draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(30, 58, 138))
 
     def _draw_vector_check(self, draw, cx, cy, r=13):
         draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(16, 185, 129))
@@ -2078,7 +2121,7 @@ class CardNewsReelsGenerator:
         draw.text((105, 81), brand_name, fill=(51, 65, 85), font=self.f_top_brand, anchor="lm")
         draw.text((self.WIDTH - 70, 81), "2026 OFFICIAL GUIDE", fill=(148, 163, 184), font=self.f_top_brand, anchor="rm")
 
-        # 2. 우측 상단 3D 일러스트 에셋 합성 (금융/부동산 주제에만 적용)
+        # 2. 우측 상단 3D 일러스트 에셋 합성 (금융/부동산/건강 주제별 맞춤 적용)
         t_low = topic.lower()
         sprite_path = None
         base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -2086,6 +2129,8 @@ class CardNewsReelsGenerator:
             sprite_path = os.path.join(base_dir, "assets", "sprites", "savings_3d_icon.jpg")
         elif any(k in t_low for k in ["주담대", "대출", "아파트", "매매", "내집마련"]):
             sprite_path = os.path.join(base_dir, "assets", "sprites", "apartment_3d_icon.jpg")
+        elif any(k in t_low for k in ["식도염", "역류", "베개", "위산", "속쓰림", "건강", "수면", "영양제"]):
+            sprite_path = os.path.join(base_dir, "assets", "sprites", "health_wellness_3d_icon.jpg")
 
         if sprite_path and os.path.exists(sprite_path):
             try:
@@ -2098,6 +2143,7 @@ class CardNewsReelsGenerator:
         subhead = c.get("subhead", "놓치기 쉬운 핵심 실천 가이드")
         line1 = c.get("line1", topic[:10])
         line2_strong = c.get("line2_strong", "핵심 총정리")
+        line2_color = c.get("line2_color", (225, 29, 72))
         banner_text = c.get("banner_text", "실패 없는 실전 가이드 & 핵심 노하우")
         sec1_badge = c.get("sec1_badge", "01 핵심수칙")
         sec1_title = c.get("sec1_title", "핵심 요건")
@@ -2116,67 +2162,93 @@ class CardNewsReelsGenerator:
 
         draw.text((60, 140), subhead, fill=(100, 116, 139), font=self.f_subhead, anchor="lt")
         draw.text((60, 192), line1, fill=(15, 23, 42), font=self.f_hero, anchor="lt")
-        draw.text((60, 276), line2_strong, fill=(225, 29, 72), font=self.f_super, anchor="lt")
-        self._draw_star_sparkle(draw, 60 + int(len(line2_strong) * 55) + 15, 322, size=15, color=(225, 29, 72))
+        draw.text((60, 276), line2_strong, fill=line2_color, font=self.f_super, anchor="lt")
+        self._draw_star_sparkle(draw, 60 + int(len(line2_strong) * 55) + 15, 322, size=15, color=line2_color)
 
         # 네이비 메인 캡슐 배너 (Pretendard-Black)
         draw.rounded_rectangle([60, 475, 1020, 545], radius=16, fill=(15, 23, 42))
         draw.text((540, 510), banner_text, fill=(255, 255, 255), font=self.f_banner, anchor="mm")
 
         # 4. 2단 그리드 박스
+        cat_type = c.get("category_type", "general")
         draw.rounded_rectangle([60, 565, 525, 920], radius=20, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
-        draw.rounded_rectangle([80, 585, 230, 628], radius=12, fill=(30, 58, 138))
+        draw.rounded_rectangle([80, 585, 230, 628], radius=12, fill=(30, 58, 138) if cat_type != "health" else (5, 150, 105))
         draw.text((155, 606), sec1_badge, fill=(255, 255, 255), font=self.f_badge_pill, anchor="mm")
         draw.text((245, 606), sec1_title, fill=(15, 23, 42), font=self.f_sec_head, anchor="lm")
         y_b1 = 640
         for lbl, val, col in sec1_items:
             self._draw_drop_shadow_box(draw, [80, y_b1, 505, y_b1 + 60], radius=12)
-            self._draw_vector_coin(draw, 105, y_b1 + 30, r=13)
+            self._draw_item_icon(draw, 105, y_b1 + 30, category=cat_type, r=13)
             draw.text((130, y_b1 + 30), lbl, fill=(51, 65, 85), font=self.f_card_label, anchor="lm")
             draw.text((485, y_b1 + 30), val, fill=col, font=self.f_card_val, anchor="rm")
             y_b1 += 67
 
         draw.rounded_rectangle([555, 565, 1020, 920], radius=20, fill=(248, 250, 252), outline=(203, 213, 225), width=2)
-        draw.rounded_rectangle([575, 585, 725, 628], radius=12, fill=(225, 29, 72))
+        draw.rounded_rectangle([575, 585, 725, 628], radius=12, fill=(225, 29, 72) if cat_type != "health" else (13, 148, 136))
         draw.text((650, 606), sec2_badge, fill=(255, 255, 255), font=self.f_badge_pill, anchor="mm")
         draw.text((740, 606), sec2_title, fill=(15, 23, 42), font=self.f_sec_head, anchor="lm")
         y_b2 = 640
         for lbl, val, col in sec2_items:
             self._draw_drop_shadow_box(draw, [575, y_b2, 1000, y_b2 + 60], radius=12)
-            self._draw_star_sparkle(draw, 600, y_b2 + 30, size=9, color=(225, 29, 72))
+            self._draw_star_sparkle(draw, 600, y_b2 + 30, size=9, color=col)
             draw.text((620, y_b2 + 30), lbl, fill=(51, 65, 85), font=self.f_card_label, anchor="lm")
             draw.text((980, y_b2 + 30), val, fill=col, font=self.f_card_val, anchor="rm")
             y_b2 += 67
 
-        # 5. 실전 계산표
-        draw.rounded_rectangle([60, 940, 215, 982], radius=12, fill=(13, 148, 136))
-        draw.text((137, 961), sec3_badge, fill=(255, 255, 255), font=self.f_badge_pill, anchor="mm")
-        draw.text((230, 961), sec3_title, fill=(15, 23, 42), font=self.f_sec_head, anchor="lm")
+        # 5. 실전 로드맵 또는 계산표
+        if c.get("timeline_cards"):
+            sec3_b_col = c.get("sec3_badge_color", (13, 148, 136))
+            draw.rounded_rectangle([60, 940, 225, 982], radius=12, fill=sec3_b_col)
+            draw.text((142, 961), sec3_badge, fill=(255, 255, 255), font=self.f_badge_pill, anchor="mm")
+            draw.text((245, 961), sec3_title, fill=(15, 23, 42), font=self.f_sec_head, anchor="lm")
 
-        cols = [60, 235, 430, 625, 825, 1020]
-        draw.rounded_rectangle([60, 995, 1020, 1055], radius=12, fill=(241, 245, 249))
-        for i in range(len(headers)):
-            mid_x = (cols[i] + cols[i+1]) // 2
-            draw.text((mid_x, 1025), headers[i], fill=(30, 41, 59), font=self.f_table_head, anchor="mm")
+            y_c = 998
+            for tc in c["timeline_cards"]:
+                bg_col = tc.get("bg_color", (255, 255, 255))
+                bdr_col = tc.get("border_color", (226, 232, 240))
+                bar_col = tc.get("bar_color", (16, 185, 129))
+                self._draw_drop_shadow_box(draw, [60, y_c, 1020, y_c + 120], radius=16, fill=bg_col, outline=bdr_col)
+                draw.rounded_rectangle([60, y_c, 74, y_c + 120], radius=8, fill=bar_col)
+                draw.rounded_rectangle([86, y_c + 14, 282, y_c + 46], radius=8, fill=bar_col)
+                draw.text((184, y_c + 30), tc["badge"], fill=(255, 255, 255), font=self.f_tip, anchor="mm")
+                draw.text((298, y_c + 30), tc["title"], fill=(15, 23, 42), font=self.f_card_head, anchor="lm")
+                draw.text((90, y_c + 68), "✓ " + tc["action"], fill=(30, 41, 59), font=self.f_bullet, anchor="lm")
+                caution_color = (225, 29, 72) if any(k in tc["caution"] for k in ["금지", "주의", "차단"]) else (13, 148, 136)
+                draw.text((90, y_c + 98), "▶ " + tc["caution"], fill=caution_color, font=self.f_card_sub, anchor="lm")
+                y_c += 136
+            y_tbl = y_c - 16
+        else:
+            draw.rounded_rectangle([60, 940, 215, 982], radius=12, fill=(13, 148, 136))
+            draw.text((137, 961), sec3_badge, fill=(255, 255, 255), font=self.f_badge_pill, anchor="mm")
+            draw.text((230, 961), sec3_title, fill=(15, 23, 42), font=self.f_sec_head, anchor="lm")
 
-        y_tbl = 1065
-        for idx, (c1, c2, c3, c4, c5) in enumerate(rows):
-            bg_col = (255, 255, 255) if idx % 2 == 0 else (248, 250, 252)
-            draw.rounded_rectangle([60, y_tbl, 1020, y_tbl + 64], radius=10, fill=bg_col, outline=(226, 232, 240), width=1)
-            
-            draw.text(((cols[0] + cols[1]) // 2, y_tbl + 32), c1, fill=(22, 101, 52), font=self.f_table_body, anchor="mm")
-            draw.text(((cols[1] + cols[2]) // 2, y_tbl + 32), c2, fill=(161, 98, 7), font=self.f_table_body, anchor="mm")
-            draw.text(((cols[2] + cols[3]) // 2, y_tbl + 32), c3, fill=(29, 78, 216), font=self.f_table_body, anchor="mm")
-            draw.text(((cols[3] + cols[4]) // 2, y_tbl + 32), c4, fill=(190, 24, 93), font=self.f_table_body, anchor="mm")
-            draw.text(((cols[4] + cols[5]) // 2, y_tbl + 32), c5, fill=(185, 28, 28), font=self.f_table_val, anchor="mm")
-            y_tbl += 69
+            cols = [60, 235, 430, 625, 825, 1020]
+            draw.rounded_rectangle([60, 995, 1020, 1055], radius=12, fill=(241, 245, 249))
+            for i in range(len(headers)):
+                mid_x = (cols[i] + cols[i+1]) // 2
+                draw.text((mid_x, 1025), headers[i], fill=(30, 41, 59), font=self.f_table_head, anchor="mm")
+
+            y_tbl = 1065
+            for idx, (c1, c2, c3, c4, c5) in enumerate(rows):
+                bg_col = (255, 255, 255) if idx % 2 == 0 else (248, 250, 252)
+                draw.rounded_rectangle([60, y_tbl, 1020, y_tbl + 64], radius=10, fill=bg_col, outline=(226, 232, 240), width=1)
+                
+                draw.text(((cols[0] + cols[1]) // 2, y_tbl + 32), c1, fill=(22, 101, 52), font=self.f_table_body, anchor="mm")
+                draw.text(((cols[1] + cols[2]) // 2, y_tbl + 32), c2, fill=(161, 98, 7), font=self.f_table_body, anchor="mm")
+                draw.text(((cols[2] + cols[3]) // 2, y_tbl + 32), c3, fill=(29, 78, 216), font=self.f_table_body, anchor="mm")
+                draw.text(((cols[3] + cols[4]) // 2, y_tbl + 32), c4, fill=(190, 24, 93), font=self.f_table_body, anchor="mm")
+                draw.text(((cols[4] + cols[5]) // 2, y_tbl + 32), c5, fill=(185, 28, 28), font=self.f_table_val, anchor="mm")
+                y_tbl += 69
 
         draw.text((65, y_tbl + 6), footnote, fill=(148, 163, 184), font=self.f_footnote, anchor="lt")
 
         # 6. 인용구 및 정책 콜아웃 카드
         y_q = y_tbl + 38
-        draw.rounded_rectangle([60, y_q, 1020, y_q + 195], radius=20, fill=(254, 242, 242), outline=(254, 205, 211), width=2)
-        draw.text((95, y_q + 36), quote_title, fill=(159, 18, 57), font=self.f_quote, anchor="lm")
+        q_bg = c.get("quote_bg", (254, 242, 242))
+        q_bdr = c.get("quote_border", (254, 205, 211))
+        q_col = c.get("quote_color", (159, 18, 57))
+        draw.rounded_rectangle([60, y_q, 1020, y_q + 195], radius=20, fill=q_bg, outline=q_bdr, width=2)
+        draw.text((95, y_q + 36), quote_title, fill=q_col, font=self.f_quote, anchor="lm")
         
         y_bull = y_q + 80
         for b_text in bullets:
@@ -2184,9 +2256,10 @@ class CardNewsReelsGenerator:
             draw.text((130, y_bull), b_text, fill=(71, 85, 105), font=self.f_bullet, anchor="lm")
             y_bull += 38
 
-        # 7. 실전 신청 팁 5개 뱃지
+        # 7. 실전 핵심 팁 5개 뱃지
         y_t = y_q + 215
-        draw.text((65, y_t + 15), "실전 신청 & 필수 팁", fill=(51, 65, 85), font=self.f_top_brand, anchor="lm")
+        tip_heading = c.get("tip_heading", "실전 핵심 키워드")
+        draw.text((65, y_t + 15), tip_heading, fill=(51, 65, 85), font=self.f_top_brand, anchor="lm")
         x_tip = 60
         box_w = 176
         for tip in tips:
@@ -2195,11 +2268,13 @@ class CardNewsReelsGenerator:
             draw.text((x_tip + 36, y_t + 65), tip, fill=(15, 23, 42), font=self.f_tip, anchor="lm")
             x_tip += box_w + 20
 
-        # 8. 하단 저장 & 프로필 링크 바
+        # 8. 하단 저장 & 안내 바
         y_save = y_t + 110
-        footer_text = c.get("footer_text", "[저장] 누르고 필요할 때 꺼내보세요  |  프로필 링크에서 상세 가이드 확인")
+        footer_text = c.get("footer_text", "[저장] 건강한 일상을 위해 저장해두고 매일 실천하세요")
         draw.rounded_rectangle([60, y_save, 1020, y_save + 60], radius=24, fill=(15, 23, 42))
         draw.text((540, y_save + 30), footer_text, fill=(255, 255, 255), font=self.f_footer, anchor="mm")
+
+        return img
 
         return img
 
