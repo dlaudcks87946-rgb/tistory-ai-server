@@ -278,6 +278,11 @@ class DatabaseManager:
                         html_content TEXT,
                         published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS rnd_research_cache (
+                        key TEXT PRIMARY KEY,
+                        data_json TEXT NOT NULL,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
                 """)
         except Exception as e:
             print(f"[DatabaseManager] PG init tables warning: {e}")
@@ -304,6 +309,11 @@ class DatabaseManager:
                     url TEXT,
                     html_content TEXT,
                     published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS rnd_research_cache (
+                    key TEXT PRIMARY KEY,
+                    data_json TEXT NOT NULL,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
         except Exception as e:
@@ -368,15 +378,58 @@ class DatabaseManager:
                 pass
 
     @classmethod
+    def save_rnd_cache(cls, key: str, data: dict):
+        if not data:
+            return
+        conn, eng = cls.get_connection()
+        try:
+            dumped = json.dumps(data, ensure_ascii=False)
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO rnd_research_cache (key, data_json, updated_at)
+                    VALUES (%s, %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (key) DO UPDATE
+                    SET data_json = EXCLUDED.data_json, updated_at = CURRENT_TIMESTAMP
+                """, (key, dumped))
+            else:
+                cur.execute("""
+                    INSERT INTO rnd_research_cache (key, data_json, updated_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE
+                    SET data_json = excluded.data_json, updated_at = CURRENT_TIMESTAMP
+                """, (key, dumped))
+        except Exception as e:
+            print(f"[DatabaseManager] save_rnd_cache warning: {e}")
+
+    @classmethod
+    def load_rnd_cache(cls, key: str = "main_state") -> Optional[dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT data_json FROM rnd_research_cache WHERE key = %s", (key,))
+            else:
+                cur.execute("SELECT data_json FROM rnd_research_cache WHERE key = ?", (key,))
+            row = cur.fetchone()
+            if row and row[0]:
+                return json.loads(row[0])
+        except Exception as e:
+            pass
+        return None
+
+    @classmethod
     def get_status(cls) -> Dict:
         conn, eng = cls.get_connection()
         kws = cls.get_used_keywords()
         has_pg_env = bool(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL"))
+        rnd_cached = cls.load_rnd_cache("main_state") is not None
         return {
             "connected": True,
             "engine": eng,
             "used_keywords_count": len(kws),
             "railway_pg_configured": has_pg_env,
+            "rnd_cache_persisted": rnd_cached,
             "storage_type": "Railway PostgreSQL (클라우드 영구 DB)" if eng == "postgresql" else "SQLite3 + JSON (로컬 영구 DB)"
         }
 
@@ -2938,39 +2991,43 @@ class RealtimeRndEngine:
 
 
     @classmethod
-
     def load_cache(cls) -> Dict:
+        # 1) Database (Railway PostgreSQL / SQLite) 영구 저장소에서 먼저 복원
+        try:
+            db_data = DatabaseManager.load_rnd_cache("main_state")
+            if db_data and isinstance(db_data, dict):
+                cls._state.update(db_data)
+                return cls._state
+        except Exception:
+            pass
 
+        # 2) 로컬 파일(rnd_live_cache.json)에서 폴백 로드
         if os.path.exists(cls.CACHE_FILE):
-
             try:
-
                 with open(cls.CACHE_FILE, "r", encoding="utf-8") as f:
-
                     data = json.load(f)
-
                     cls._state.update(data)
-
+                    try:
+                        DatabaseManager.save_rnd_cache("main_state", cls._state)
+                    except Exception:
+                        pass
             except Exception:
-
                 pass
-
         return cls._state
 
-
-
     @classmethod
-
     def save_cache(cls):
-
+        # 1) 로컬 JSON 파일에 저장
         try:
-
             with open(cls.CACHE_FILE, "w", encoding="utf-8") as f:
-
                 json.dump(cls._state, f, ensure_ascii=False, indent=2)
-
         except Exception:
+            pass
 
+        # 2) Railway PostgreSQL / SQLite 영구 DB에 저장 (서버 재배포 시에도 100% 지속성 보존)
+        try:
+            DatabaseManager.save_rnd_cache("main_state", cls._state)
+        except Exception:
             pass
 
 
@@ -3077,7 +3134,7 @@ class RealtimeRndEngine:
 
                         f"{seed_q} 핵심 추천 TOP 4",
 
-                        f"{seed_q} 초보자 3단계 신청법"
+                        f"{seed_q} 놓치기 쉬운 핵심 꿀팁"
 
                     ]
 
