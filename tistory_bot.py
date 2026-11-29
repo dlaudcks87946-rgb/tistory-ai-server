@@ -485,91 +485,7 @@ class DatabaseManager:
             pass
         return None
 
-    # --- 2. 오토파일럿 무인 포스팅 설정 및 누적 카운트 영구 저장 ---
-    @classmethod
-    def save_autopilot_config(cls, cfg: dict):
-        if not cfg:
-            return
-        conn, eng = cls.get_connection()
-        try:
-            dumped = json.dumps(cfg, ensure_ascii=False)
-            cur = conn.cursor()
-            if eng == "postgresql":
-                cur.execute("""
-                    INSERT INTO autopilot_config (key, value, updated_at)
-                    VALUES ('autopilot_state', %s, CURRENT_TIMESTAMP)
-                    ON CONFLICT (key) DO UPDATE
-                    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
-                """, (dumped,))
-            else:
-                cur.execute("""
-                    INSERT INTO autopilot_config (key, value, updated_at)
-                    VALUES ('autopilot_state', ?, CURRENT_TIMESTAMP)
-                    ON CONFLICT(key) DO UPDATE
-                    SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
-                """, (dumped,))
-        except Exception as e:
-            print(f"[DatabaseManager] save_autopilot_config warning: {e}")
-
-    @classmethod
-    def load_autopilot_config(cls) -> Optional[dict]:
-        conn, eng = cls.get_connection()
-        try:
-            cur = conn.cursor()
-            if eng == "postgresql":
-                cur.execute("SELECT value FROM autopilot_config WHERE key = 'autopilot_state'")
-            else:
-                cur.execute("SELECT value FROM autopilot_config WHERE key = 'autopilot_state'")
-            row = cur.fetchone()
-            if row and row[0]:
-                return json.loads(row[0])
-        except Exception:
-            pass
-        return None
-
-    # --- 3. 카카오 알림 봇 토큰 및 설정 영구 저장 ---
-    @classmethod
-    def save_kakao_config(cls, config_dict: dict):
-        if not config_dict:
-            return
-        conn, eng = cls.get_connection()
-        try:
-            dumped = json.dumps(config_dict, ensure_ascii=False)
-            cur = conn.cursor()
-            if eng == "postgresql":
-                cur.execute("""
-                    INSERT INTO autopilot_config (key, value, updated_at)
-                    VALUES ('kakao_config', %s, CURRENT_TIMESTAMP)
-                    ON CONFLICT (key) DO UPDATE
-                    SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
-                """, (dumped,))
-            else:
-                cur.execute("""
-                    INSERT INTO autopilot_config (key, value, updated_at)
-                    VALUES ('kakao_config', ?, CURRENT_TIMESTAMP)
-                    ON CONFLICT(key) DO UPDATE
-                    SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
-                """, (dumped,))
-        except Exception as e:
-            print(f"[DatabaseManager] save_kakao_config warning: {e}")
-
-    @classmethod
-    def load_kakao_config(cls) -> Optional[dict]:
-        conn, eng = cls.get_connection()
-        try:
-            cur = conn.cursor()
-            if eng == "postgresql":
-                cur.execute("SELECT value FROM autopilot_config WHERE key = 'kakao_config'")
-            else:
-                cur.execute("SELECT value FROM autopilot_config WHERE key = 'kakao_config'")
-            row = cur.fetchone()
-            if row and row[0]:
-                return json.loads(row[0])
-        except Exception:
-            pass
-        return None
-
-    # --- 4. 최신 생성 보고서(Draft) 임시 보존 ---
+    # --- 2. 최신 생성 보고서(Draft) 영구 보존 ---
     @classmethod
     def save_draft(cls, title: str, html: str, tags: list = None, category: str = "general"):
         conn, eng = cls.get_connection()
@@ -623,17 +539,13 @@ class DatabaseManager:
         has_pg_env = bool(os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL"))
         rnd_cached = cls.load_rnd_cache("main_state") is not None
         articles_count = len(cls.get_published_articles(limit=100))
-        autopilot_persisted = cls.load_autopilot_config() is not None
-        kakao_persisted = cls.load_kakao_config() is not None
         latest_draft_persisted = cls.load_latest_draft() is not None
         return {
             "connected": True,
             "engine": eng,
             "used_keywords_count": len(kws),
             "published_articles_count": articles_count,
-            "autopilot_persisted": autopilot_persisted,
             "rnd_cache_persisted": rnd_cached,
-            "kakao_persisted": kakao_persisted,
             "latest_draft_persisted": latest_draft_persisted,
             "railway_pg_configured": has_pg_env,
             "storage_type": "Railway PostgreSQL (클라우드 영구 DB)" if eng == "postgresql" else "SQLite3 + JSON (로컬 영구 DB)"
@@ -2788,182 +2700,29 @@ from datetime import datetime
 # ========================================================
 
 # ========================================================
-# 💬 KAKAO NOTIFIER (카카오톡 나와의 채팅 발행 알림 봇)
+# 💬 KAKAO NOTIFIER (계정 보호를 위해 알림 봇 연동 해제됨)
 # ========================================================
 class KakaoNotifier:
-    CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kakao_config.json")
-
+    """티스토리 및 카카오 계정 제재(정지) 방지를 위해 외부 알림 봇 토큰 연동은 안전하게 해제되었습니다."""
     @classmethod
     def get_config(cls) -> Dict[str, str]:
-        token = os.getenv("KAKAO_ACCESS_TOKEN", "")
-        refresh_token = os.getenv("KAKAO_REFRESH_TOKEN", "")
-        client_id = os.getenv("KAKAO_REST_API_KEY", "")
-
-        # 1) Database 영구 저장소에서 먼저 복원
-        try:
-            db_cfg = DatabaseManager.load_kakao_config()
-            if db_cfg and isinstance(db_cfg, dict):
-                token = db_cfg.get("access_token", token) or token
-                refresh_token = db_cfg.get("refresh_token", refresh_token) or refresh_token
-                client_id = db_cfg.get("rest_api_key", client_id) or client_id
-                return {"access_token": token, "refresh_token": refresh_token, "rest_api_key": client_id}
-        except Exception:
-            pass
-
-        # 2) 파일 폴백
-        if os.path.exists(cls.CONFIG_FILE):
-            try:
-                with open(cls.CONFIG_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    token = data.get("access_token", token) or token
-                    refresh_token = data.get("refresh_token", refresh_token) or refresh_token
-                    client_id = data.get("rest_api_key", client_id) or client_id
-                    try:
-                        DatabaseManager.save_kakao_config(data)
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-        return {"access_token": token, "refresh_token": refresh_token, "rest_api_key": client_id}
+        return {"access_token": "", "refresh_token": "", "rest_api_key": ""}
 
     @classmethod
     def clean_token(cls, token: str) -> str:
-        if not token:
-            return ""
-        return re.sub(r"^Bearer\s+", "", token.strip(), flags=re.IGNORECASE).strip()
+        return ""
 
     @classmethod
-    def save_config(cls, access_token: str, refresh_token: str = "", rest_api_key: str = ""):
-        cfg = {
-            "access_token": cls.clean_token(access_token),
-            "refresh_token": cls.clean_token(refresh_token),
-            "rest_api_key": rest_api_key.strip()
-        }
-        # 1) 파일에 저장
-        try:
-            with open(cls.CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
-        # 2) Database 영구 저장소에 저장
-        try:
-            DatabaseManager.save_kakao_config(cfg)
-        except Exception:
-            pass
+    def save_config(cls, *args, **kwargs):
+        pass
 
     @classmethod
-    def refresh_access_token_if_needed(cls) -> Optional[str]:
-        cfg = cls.get_config()
-        refresh_token = cfg.get("refresh_token")
-        client_id = cfg.get("rest_api_key")
-        if not refresh_token or not client_id:
-            return cfg.get("access_token")
-
-        url = "https://kauth.kakao.com/oauth/token"
-        data = {
-            "grant_type": "refresh_token",
-            "client_id": client_id,
-            "refresh_token": refresh_token
-        }
-        try:
-            res = requests.post(url, data=data, timeout=5)
-            if res.status_code == 200:
-                res_data = res.json()
-                new_access = res_data.get("access_token")
-                new_refresh = res_data.get("refresh_token", refresh_token)
-                if new_access:
-                    cls.save_config(new_access, new_refresh, client_id)
-                    return new_access
-        except Exception as e:
-            print(f"[카카오 토큰갱신] ⚠️ 갱신 실패: {e}")
-        return cfg.get("access_token")
+    def send_publish_alert(cls, *args, **kwargs) -> bool:
+        return False
 
     @classmethod
-    def send_publish_alert(cls, title: str, category: str, blog_url: str, char_count: int = 0, seo_score: int = 98) -> bool:
-        cfg = cls.get_config()
-        token = cls.clean_token(cfg.get("access_token", ""))
-        if not token:
-            return False
-
-        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        score_badge = "🟢 초록불 (A+ 1% 적격)" if seo_score >= 90 else "🟡 양호 (B)"
-
-        msg_text = f"""🚀 [티스토리 포스팅 완료 알림]
-━━━━━━━━━━━━━━━━━━━━
-📌 제목: {title}
-🏷️ 카테고리: {category}
-📊 본문 분량: {char_count:,}자
-🚦 SEO 검수: {seo_score}점 {score_badge}
-⚡ 검색 색인: 구글·네이버 1초 호출 완료 🚀
-🔗 블로그: {blog_url}
-⏰ 발행 시각: {now_str}
-━━━━━━━━━━━━━━━━━━━━
-✨ 글이 성공적으로 등록되었습니다!"""
-
-        template_obj = {
-            "object_type": "text",
-            "text": msg_text,
-            "link": {
-                "web_url": blog_url,
-                "mobile_web_url": blog_url
-            },
-            "button_title": "📄 포스팅 바로가기"
-        }
-
-        url = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
-
-        try:
-            res = requests.post(url, headers=headers, data={"template_object": json.dumps(template_obj)}, timeout=6)
-            if res.status_code == 401:
-                # 토큰 만료 시 갱신 후 1회 재시도
-                new_token = cls.refresh_access_token_if_needed()
-                if new_token and new_token != token:
-                    headers["Authorization"] = f"Bearer {new_token}"
-                    res = requests.post(url, headers=headers, data={"template_object": json.dumps(template_obj)}, timeout=6)
-
-            success = (res.status_code == 200)
-            if success:
-                print(f"[카카오톡 알림] 💬 '{title}' 카카오톡 나와의 채팅 전송 성공!")
-            return success
-        except Exception as e:
-            print(f"[카카오톡 알림] ⚠️ 전송 실패: {e}")
-            return False
-
-    @classmethod
-    def send_test_message(cls, access_token: str, refresh_token: str = "", rest_api_key: str = "") -> Dict:
-        if not access_token:
-            return {"success": False, "message": "카카오톡 Access Token을 입력해주세요."}
-
-        template_obj = {
-            "object_type": "text",
-            "text": "💬 [연동 성공] 티스토리 AI 오피스 카카오톡 알림 연동이 성공적으로 완료되었습니다!\n앞으로 발행되는 모든 포스팅 결과가 '나와의 채팅'으로 자동 전송됩니다. 🚀",
-            "link": {
-                "web_url": "https://lanchan.tistory.com/",
-                "mobile_web_url": "https://lanchan.tistory.com/"
-            },
-            "button_title": "내 블로그 바로가기"
-        }
-
-        clean_acc = cls.clean_token(access_token)
-        url = "https://kapi.kakao.com/v2/api/talk/memo/default/send"
-        headers = {
-            "Authorization": f"Bearer {clean_acc}",
-            "Content-Type": "application/x-www-form-urlencoded"
-        }
-
-        try:
-            res = requests.post(url, headers=headers, data={"template_object": json.dumps(template_obj)}, timeout=6)
-            if res.status_code == 200:
-                cls.save_config(access_token, refresh_token, rest_api_key)
-                return {"success": True, "message": "카카오톡 '나와의 채팅'으로 테스트 알림이 성공적으로 전송되었습니다! 💬"}
-            else:
-                return {"success": False, "message": f"카카오 응답 에러 ({res.status_code}): {res.text}"}
-        except Exception as e:
-            return {"success": False, "message": f"네트워크 통신 에러: {str(e)}"}
+    def send_test_message(cls, *args, **kwargs) -> Dict:
+        return {"success": False, "message": "계정 보호를 위해 카카오톡 봇 알림 기능은 비활성화되었습니다."}
 
 
 
@@ -3917,225 +3676,45 @@ class CompetitorReverseAnalyzer:
 
 
 # ==========================================
-# 9. [R&D 오토파일럿] 24/7 Railway 클라우드 무인 자동 골든타임 포스팅 엔진
+# 9. [오토파일럿 비활성화] 계정 정지 및 저품질 방지 안전 조치
 # ==========================================
 class AutopilotDaemonEngine:
     """
-    Railway 클라우드 24시간 무인 가동:
-    한국 시간(KST, UTC+9) 기준 검색 트래픽이 폭발하는 골든타임(출근 08:45, 퇴근 18:45 등)에
-    황금 키워드 선정 ➔ 1위 역분석 ➔ AI 원고 작성 ➔ 안전 진단 ➔ 티스토리 발행 ➔ 색인 부스터까지 완전 무인 자율주행
+    무인 자동 포스팅(오토파일럿)은 포털 검색엔진의 매크로/어뷰징 탐지에 걸려
+    블로그 저품질 통누락 및 계정 정지의 가장 큰 원인이 되므로 완전히 안전 비활성화되었습니다.
+    모든 글은 사용자의 1회 검토 후 안전하게 수동 원클릭 발행됩니다.
     """
-    CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "autopilot_config.json")
-    _worker_thread = None
-    _lock = threading.RLock()
-
     @classmethod
-    def get_kst_now(cls) -> datetime:
-        """Railway(UTC)와 로컬 PC 어디서나 정확한 한국 시간(KST, UTC+9) 반환"""
+    def get_kst_now(cls):
         from datetime import datetime, timezone, timedelta
         return datetime.now(timezone.utc) + timedelta(hours=9)
 
     @classmethod
     def load_config(cls) -> Dict:
-        default_cfg = {
-            "enabled": True,
-            "mode": "all_golden_times",  # all_golden_times (08:45, 12:15, 18:45), morning_peak, evening_peak, twice_daily, lunch_peak
-            "schedule_times": ["08:45", "12:15", "18:45"],  # KST 기준 하루 3대 골든타임 전수 포스팅
-            "last_run_key": None,
-            "last_run_at": None,
-            "last_title": None,
-            "last_url": None,
-            "total_autopilot_posts": 0
+        return {
+            "enabled": False,
+            "mode": "disabled",
+            "schedule_times": [],
+            "total_autopilot_posts": 0,
+            "message": "계정 보호를 위해 무인 자동 포스팅이 비활성화되었습니다."
         }
-        # 1) Database 영구 저장소에서 먼저 복원
-        try:
-            db_cfg = DatabaseManager.load_autopilot_config()
-            if db_cfg and isinstance(db_cfg, dict):
-                default_cfg.update(db_cfg)
-                return default_cfg
-        except Exception:
-            pass
-
-        # 2) 파일 폴백
-        if os.path.exists(cls.CONFIG_FILE):
-            try:
-                with open(cls.CONFIG_FILE, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    default_cfg.update(data)
-                    try:
-                        DatabaseManager.save_autopilot_config(default_cfg)
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-        return default_cfg
 
     @classmethod
-    def save_config(cls, cfg: Dict):
-        # 1) 파일에 저장
-        try:
-            with open(cls.CONFIG_FILE, "w", encoding="utf-8") as f:
-                json.dump(cfg, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
-        # 2) Database 영구 저장소에 저장 (서버 재배포 시에도 누적 발행수 및 스케줄 100% 지속)
-        try:
-            DatabaseManager.save_autopilot_config(cfg)
-        except Exception as e:
-            print(f"[오토파일럿] DB 설정 저장 실패: {e}")
+    def save_config(cls, *args, **kwargs):
+        pass
 
     @classmethod
-    def set_golden_time_preset(cls, mode: str) -> Dict:
-        cfg = cls.load_config()
-        cfg["mode"] = mode
-        if mode == "all_golden_times":
-            cfg["schedule_times"] = ["08:45", "12:15", "18:45"]
-        elif mode == "morning_peak":
-            cfg["schedule_times"] = ["08:45"]
-        elif mode == "evening_peak":
-            cfg["schedule_times"] = ["18:45"]
-        elif mode == "twice_daily":
-            cfg["schedule_times"] = ["08:45", "18:45"]
-        elif mode == "lunch_peak":
-            cfg["schedule_times"] = ["12:15"]
-        cls.save_config(cfg)
-        return cfg
+    def set_golden_time_preset(cls, *args, **kwargs) -> Dict:
+        return cls.load_config()
 
     @classmethod
-    def execute_autopilot_cycle(cls, app_instance=None) -> Dict:
-        """1회의 완전 자율주행 무인 포스팅 사이클 실행"""
-        with cls._lock:
-            kst = cls.get_kst_now()
-            print(f"\n{'='*65}")
-            print(f"🤖 [24/7 오토파일럿 자율주행] 골든타임 무인 자동 포스팅 시작! (KST: {kst.strftime('%Y-%m-%d %H:%M:%S')})")
-            print(f"{'='*65}")
-
-            # 1. 고단가 CPC 키워드 및 미사용 황금 키워드 1개 자동 선정
-            target_topic = "2026 청년 지원금 및 혜택 신청 총정리"
-            cpc_items = HighCpcRadarEngine.get_cpc_keywords("all")
-            used = KeywordRadar.get_used_keywords()
-
-            for item in cpc_items:
-                kw = item.get("keyword", "")
-                norm = "".join(kw.lower().split())
-                if norm not in used:
-                    target_topic = kw
-                    break
-
-            print(f"[오토파일럿] 🎯 자동 엄선된 당일 최고 단가 키워드: '{target_topic}'")
-
-            # 2. 1위 경쟁자 실시간 역분석
-            overtake_notes = ""
-            try:
-                comp_res = CompetitorReverseAnalyzer.analyze(target_topic)
-                if comp_res.get("success"):
-                    overtake_notes = f"[경쟁자 1위 '{comp_res.get('competitor_title')}' 탈환 전략 반영]"
-                    print(f"[오토파일럿] 🏆 1위 경쟁자 역분석 완료: {overtake_notes}")
-            except Exception as e:
-                print(f"[오토파일럿] 1위 역분석 참고: {e}")
-
-            # 3. 김대리 기획 및 이과장 집필
-            if not app_instance:
-                app_instance = TistoryAICorporation()
-
-            plan = app_instance.planner.plan(target_topic)
-            raw_html = app_instance.writer.write(plan)
-            seo_res = app_instance.seo.optimize(raw_html, plan["keywords"])
-            final_html = seo_res["optimized_content"]
-            final_title = plan["title"]
-            final_tags = seo_res["keywords"]
-
-            # 4. 한연구원 저품질 안전 진단 검사
-            safety = ContentSafetyGatekeeper.inspect(final_html, target_topic, final_title)
-            print(f"[오토파일럿] 🛡️ 한연구원 안전 진단 결과: {safety['grade_label']} (점수: {safety['safety_score']}점)")
-
-            # 5. 티스토리 실제 자동 발행 실행
-            publish_res = app_instance.publisher.publish(
-                title=final_title,
-                content_html=final_html,
-                tags=final_tags,
-                category=plan.get("category", "general")
-            )
-
-            post_url = publish_res.get("url", f"https://{app_instance.config.TISTORY_BLOG_NAME}.tistory.com")
-
-            # 6. 구글/네이버 급행 색인 부스터 자동 가동
-            try:
-                print(f"[오토파일럿] ⚡ [박팀장] 구글/네이버 급행 색인 신호 즉시 전송...")
-                SearchIndexBooster.boost_all(post_url=post_url, blog_name=app_instance.config.TISTORY_BLOG_NAME)
-            except Exception as e:
-                print(f"[오토파일럿] 색인 부스터 참고: {e}")
-
-            # 7. 키워드 영구 사용 처리 및 영구 DB에 발행 글 저장
-            KeywordRadar.mark_keyword_used(target_topic)
-            KeywordRadar.mark_keyword_used(final_title)
-            try:
-                DatabaseManager.save_published_article(
-                    title=final_title,
-                    keyword=target_topic,
-                    url=post_url,
-                    html_content=final_html,
-                    category=plan.get("category", "general")
-                )
-            except Exception as _db_err:
-                pass
-
-            # 8. 스마트폰 알림 발송 (텔레그램 / 카카오톡)
-            msg = f"🚀 [티스토리 오토파일럿 자율주행 완료]\n- 제목: {final_title}\n- 골든타임: {kst.strftime('%H:%M')} KST\n- 링크: {post_url}\n- 안전점수: {safety['safety_score']}점 ({safety['grade_label']})"
-            try:
-                TelegramNotifier.send_message(msg)
-            except Exception:
-                pass
-
-            # 9. 설정 업데이트
-            cfg = cls.load_config()
-            cfg["last_run_at"] = kst.strftime("%Y-%m-%d %H:%M:%S")
-            cfg["last_title"] = final_title
-            cfg["last_url"] = post_url
-            cfg["total_autopilot_posts"] = cfg.get("total_autopilot_posts", 0) + 1
-            cls.save_config(cfg)
-
-            print(f"[오토파일럿] ✨ 골든타임 자율주행 포스팅 성공 완료! (URL: {post_url})\n{'='*65}\n")
-            return {
-                "success": True,
-                "title": final_title,
-                "url": post_url,
-                "topic": target_topic,
-                "safety_score": safety["safety_score"],
-                "published_at": cfg["last_run_at"]
-            }
+    def execute_autopilot_cycle(cls, *args, **kwargs) -> Dict:
+        return {"success": False, "message": "블로그 계정 보호를 위해 오토파일럿이 안전하게 차단되었습니다."}
 
     @classmethod
-    def start_background_worker(cls, app_instance=None):
-        """24시간 Railway 클라우드 백그라운드 감시 루프"""
-        if cls._worker_thread and cls._worker_thread.is_alive():
-            return
-
-        def _scheduler_loop():
-            print("[오토파일럿] 🛰️ 24/7 골든타임 무인 감시 데몬 가동 시작 (한국시간 KST 기준)")
-            while True:
-                try:
-                    cfg = cls.load_config()
-                    if cfg.get("enabled", True):
-                        kst = cls.get_kst_now()
-                        current_hm = kst.strftime("%H:%M")
-                        today_str = kst.strftime("%Y-%m-%d")
-                        schedule_times = cfg.get("schedule_times", ["08:45"])
-
-                        for sched_t in schedule_times:
-                            sched_key = f"{today_str}_{sched_t}"
-                            # 현재 시각이 스케줄 시각과 일치하고 오늘 해당 타임에 실행 안 된 경우
-                            if current_hm == sched_t and cfg.get("last_run_key") != sched_key:
-                                cfg["last_run_key"] = sched_key
-                                cls.save_config(cfg)
-                                cls.execute_autopilot_cycle(app_instance)
-                                break
-                except Exception as e:
-                    print(f"[오토파일럿 감시 데몬] 주기 점검 예외: {e}")
-                time.sleep(30)  # 30초마다 정밀 시간 감시
-
-        cls._worker_thread = threading.Thread(target=_scheduler_loop, daemon=True)
-        cls._worker_thread.start()
+    def start_background_worker(cls, *args, **kwargs):
+        # 백그라운드 자동 포스팅 루프 영구 제거
+        pass
 
 
 class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
@@ -4853,17 +4432,9 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                             PUBLISH_STATUS["blog_url"] = b_url
                             PUBLISH_STATUS["message"] = "티스토리 블로그에 글이 성공적으로 등록되었습니다!"
 
-                            # 📲 스마트폰 텔레그램 발행 완료 알림 즉시 발송
+                            # 📲 스마트폰 텔레그램 발행 완료 알림 발송 (설정된 경우에만)
                             try:
                                 seo_eval = SeoScoreEvaluator.evaluate(final_html, topic, final_title)
-                                # 💬 스마트폰 카카오톡 나와의 채팅 알림 즉시 발송
-                                KakaoNotifier.send_publish_alert(
-                                    title=final_title,
-                                    category=category,
-                                    blog_url=b_url,
-                                    char_count=seo_eval.get("char_count", len(final_html)),
-                                    seo_score=seo_eval.get("total_score", 98)
-                                )
 
                                 # ⚡ [박팀장] 네이버 & 구글 & Bing 실시간 급행 색인 부스터 자동 가동
                                 try:
@@ -4945,9 +4516,6 @@ def run_web_dashboard(port: int = 8080):
     crawl_interval = int(os.getenv("RND_CRAWL_INTERVAL", "600"))
 
     RealtimeRndEngine.start_background_worker(interval_sec=crawl_interval)
-
-    # 🤖 24/7 Railway 클라우드 오토파일럿 자율주행 무인 포스팅 워커 가동
-    AutopilotDaemonEngine.start_background_worker(app_instance=app)
 
 
 

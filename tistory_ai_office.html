@@ -4587,12 +4587,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>🛡️ 저품질 안전 진단</span>
               </button>
 
-              <!-- 🤖 24/7 오토파일럿 자율주행 관제 버튼 -->
-              <button id="btn-open-autopilot-modal" onclick="openAutopilotModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-700 via-indigo-700 to-slate-900 hover:from-purple-800 hover:to-indigo-800 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer border border-purple-400/40" title="Railway 24시간 골든타임 무인 자동 포스팅 관제">
-                <i class="fa-solid fa-robot text-purple-300 text-xs animate-pulse"></i>
-                <span>🤖 오토파일럿 자율주행</span>
-              </button>
-
               <button id="btn-config-railway-url" onclick="configureRailwayServerUrl()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Railway 24/7 클라우드 R&amp;D 서버 주소 설정">
 
                 <i class="fa-solid fa-cloud text-cyan-400 text-xs"></i>
@@ -5119,11 +5113,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <button id="btn-open-index-booster" onclick="openIndexBoosterModal()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="네이버·구글 검색로봇 1초 호출">
                 <i class="fa-solid fa-bolt text-yellow-100"></i>
                 <span>⚡ 1초 색인 부스터</span>
-              </button>
-
-              <button id="btn-open-kakao" onclick="openKakaoModal()" class="px-3 py-1.5 rounded-lg bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-black transition flex items-center gap-1.5 shadow-sm cursor-pointer" title="스마트폰 카카오톡 알림">
-                <i class="fa-solid fa-comment text-xs"></i>
-                <span>💬 카카오톡 알림</span>
               </button>
 
               <button id="btn-open-seo-diag" onclick="openSeoDiagnosticModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-emerald-500/30 transition flex items-center gap-1.5 cursor-pointer" title="구글 EEAT & 네이버 DIA 실시간 SEO 채점표">
@@ -29905,113 +29894,14 @@ async function triggerRealPublish(payloadData = null) {
     // 📲 TELEGRAM MANAGER
     
     // ========================================================
-    // 💬 KAKAO NOTIFICATION MANAGER (카카오톡 알림 관리자)
+    // 💬 KAKAO NOTIFICATION (계정 보호를 위해 비활성화됨)
     // ========================================================
-    const KakaoManager = {
-      async loadSettings() {
-        const tokenInput = document.getElementById('kakao-access-token');
-        const refreshInput = document.getElementById('kakao-refresh-token');
-        const keyInput = document.getElementById('kakao-rest-key');
-
-        try {
-          const res = await fetch(`${API_BASE}/api/kakao/config`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success && data.data) {
-              if (tokenInput && data.data.access_token) tokenInput.value = data.data.access_token;
-              if (refreshInput && data.data.refresh_token) refreshInput.value = data.data.refresh_token;
-              if (keyInput && data.data.rest_api_key) keyInput.value = data.data.rest_api_key;
-              if (data.data.access_token) localStorage.setItem('kakao_access_token', data.data.access_token);
-              if (data.data.refresh_token) localStorage.setItem('kakao_refresh_token', data.data.refresh_token);
-              if (data.data.rest_api_key) localStorage.setItem('kakao_rest_key', data.data.rest_api_key);
-              return;
-            }
-          }
-        } catch (e) {
-          console.warn('[Kakao] 설정 로드 중 오류:', e);
-        }
-
-        const localToken = localStorage.getItem('kakao_access_token') || '';
-        const localRefresh = localStorage.getItem('kakao_refresh_token') || '';
-        const localKey = localStorage.getItem('kakao_rest_key') || '';
-
-        if (tokenInput && localToken) tokenInput.value = localToken;
-        if (refreshInput && localRefresh) refreshInput.value = localRefresh;
-        if (keyInput && localKey) keyInput.value = localKey;
-      },
-
-      cleanToken(token) {
-        return (token || '').replace(/^Bearer\s+/i, '').trim();
-      },
-
-      async saveSettings() {
-        let token = (document.getElementById('kakao-access-token') ? document.getElementById('kakao-access-token').value.trim() : '');
-        token = this.cleanToken(token);
-        const refresh = (document.getElementById('kakao-refresh-token') ? document.getElementById('kakao-refresh-token').value.trim() : '');
-        const key = (document.getElementById('kakao-rest-key') ? document.getElementById('kakao-rest-key').value.trim() : '');
-
-        localStorage.setItem('kakao_access_token', token);
-        localStorage.setItem('kakao_refresh_token', refresh);
-        localStorage.setItem('kakao_rest_key', key);
-
-        showToast("💾 카카오톡 알림 설정이 저장되었습니다!", "success");
-        closeKakaoModal();
-      },
-
-      async testAlert() {
-        let token = (document.getElementById('kakao-access-token') ? document.getElementById('kakao-access-token').value.trim() : '');
-        token = this.cleanToken(token);
-        const refresh = (document.getElementById('kakao-refresh-token') ? document.getElementById('kakao-refresh-token').value.trim() : '');
-        const key = (document.getElementById('kakao-rest-key') ? document.getElementById('kakao-rest-key').value.trim() : '');
-
-        const btn = document.getElementById('btn-test-kakao');
-        if (btn) {
-          btn.disabled = true;
-          btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> 카톡 전송 중...';
-        }
-
-        try {
-          const res = await fetch(`${API_BASE}/api/kakao/test`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ access_token: token, refresh_token: refresh, rest_api_key: key })
-          });
-          const resData = await res.json();
-          if (resData.success) {
-            if (token) localStorage.setItem('kakao_access_token', token);
-            if (refresh) localStorage.setItem('kakao_refresh_token', refresh);
-            if (key) localStorage.setItem('kakao_rest_key', key);
-            showToast("💬 스마트폰 카카오톡 [나와의 채팅]으로 테스트 알림이 도착했습니다!", "success");
-          } else {
-            showToast(`⚠️ 전송 실패: ${resData.message}`, "warning");
-          }
-        } catch (err) {
-          showToast(`❌ 통신 에러: ${err.message}`, "error");
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-comment"></i> 🔔 카카오톡으로 테스트 발송';
-          }
-        }
-      }
-    };
-    window.KakaoManager = KakaoManager;
-
     window.openKakaoModal = function() {
-      const m = document.getElementById('modal-kakao-settings');
-      if (m) m.classList.remove('hidden');
-      KakaoManager.loadSettings();
+      showToast("🛡️ 계정 보호 및 저품질 방지를 위해 카카오 알림 봇 연동은 안전하게 해제되었습니다.", "info");
     };
-    window.closeKakaoModal = function() {
-      const m = document.getElementById('modal-kakao-settings');
-      if (m) m.classList.add('hidden');
-    };
-    window.testKakaoAlert = function() {
-      KakaoManager.testAlert();
-    };
-    window.saveKakaoSettings = function() {
-      KakaoManager.saveSettings();
-    };
+    window.closeKakaoModal = function() {};
+    window.testKakaoAlert = function() {};
+    window.saveKakaoSettings = function() {};
 
 
     
@@ -36969,78 +36859,6 @@ function closeAllModals() {
   <!-- ======================================================== -->
   <!-- 📲 TELEGRAM SMARTPHONE NOTIFIER MODAL (텔레그램 알림 설정 모달) -->
   <!-- ======================================================== -->
-  <!-- ======================================================== -->
-  <!-- 💬 KAKAO SMARTPHONE NOTIFIER MODAL (카카오톡 나와의 채팅 알림 모달) -->
-  <!-- ======================================================== -->
-  <div id="modal-kakao-settings" onclick="if(event.target === this) closeKakaoModal()" style="cursor: pointer;" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation();" style="cursor: default;" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-      <!-- Header -->
-      <div class="p-5 sm:p-6 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 flex items-center justify-between border-b border-amber-400">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-white/40 border border-white/60 flex items-center justify-center text-slate-950 text-2xl shadow-inner">
-            <i class="fa-solid fa-comment"></i>
-          </div>
-          <div>
-            <h3 class="font-black text-lg sm:text-xl text-slate-950 flex items-center gap-2">
-              <span>카카오톡 나와의 채팅 알림 연동</span>
-            </h3>
-            <p class="text-xs text-amber-950 font-medium mt-0.5">글이 발행되면 내 카톡 [나와의 채팅]으로 즉시 알림이 전송됩니다.</p>
-          </div>
-        </div>
-        <button onclick="closeKakaoModal()" class="w-9 h-9 rounded-xl bg-black/10 hover:bg-black/20 text-slate-950 flex items-center justify-center transition">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="p-6 space-y-4 text-slate-800 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-            <i class="fa-solid fa-key text-amber-600"></i> 카카오 액세스 토큰 (Access Token) <span class="text-rose-500">*필수</span>
-          </label>
-          <input type="text" id="kakao-access-token" placeholder="예: xxxxxxxxxxxxxxxxxxxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-xs bg-slate-50/50">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <i class="fa-solid fa-rotate text-slate-500"></i> 리프레시 토큰 (선택: 2달 연장)
-            </label>
-            <input type="text" id="kakao-refresh-token" placeholder="선택 사항" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-xs bg-slate-50/50">
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <i class="fa-solid fa-code text-slate-500"></i> REST API 키 (선택)
-            </label>
-            <input type="text" id="kakao-rest-key" placeholder="선택 사항" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-xs bg-slate-50/50">
-          </div>
-        </div>
-
-        <!-- Guide Box -->
-        <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-950 space-y-1 leading-relaxed">
-          <div class="font-bold flex items-center gap-1.5 text-amber-900">
-            <i class="fa-solid fa-circle-info"></i> 1분 만에 카카오 토큰 발급받는 방법:
-          </div>
-          <ol class="list-decimal pl-4 space-y-0.5 text-[11px] text-amber-900">
-            <li><a href="https://developers.kakao.com" target="_blank" class="underline font-bold text-amber-950">developers.kakao.com</a> 접속 ➔ [내 애플리케이션] 추가</li>
-            <li>[카카오 로그인] ➔ 활성화(ON) &amp; [동의항목]에서 <b>카카오톡 메시지 전송(talk_message)</b> 활성화</li>
-            <li>[도구] ➔ [REST API 테스트] 또는 토큰 발급기에서 발급받은 <b>Access Token</b>을 복사하여 위 칸에 붙여넣기</li>
-          </ol>
-        </div>
-
-        <!-- Buttons -->
-        <div class="flex items-center gap-2 pt-2">
-          <button onclick="testKakaoAlert()" id="btn-test-kakao" class="flex-1 py-3 rounded-xl bg-[#FEE500] hover:bg-[#FDD800] text-[#191919] font-black text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 cursor-pointer">
-            <i class="fa-solid fa-comment"></i>
-            <span>🔔 카카오톡으로 테스트 발송</span>
-          </button>
-          <button onclick="saveKakaoSettings()" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition active:scale-95 cursor-pointer">
-            <span>💾 설정 저장</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   
   </div>
@@ -39782,133 +39600,16 @@ function closeAllModals() {
 
 
     // ========================================================
-    // 🤖 24/7 Railway 오토파일럿 자율주행 JS 컨트롤러
+    // 🤖 오토파일럿 자율주행 (계정 보호를 위해 비활성화됨)
     // ========================================================
-    let currentAutopilotConfig = null;
-
-    async function openAutopilotModal() {
-      if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
-      const modal = document.getElementById('modal-autopilot-control');
-      if (modal) modal.classList.remove('hidden');
-      await refreshAutopilotStatus();
-    }
-    window.openAutopilotModal = openAutopilotModal;
-
-    function closeAutopilotModal() {
-      const modal = document.getElementById('modal-autopilot-control');
-      if (modal) modal.classList.add('hidden');
-    }
-    window.closeAutopilotModal = closeAutopilotModal;
-
-    async function refreshAutopilotStatus() {
-      try {
-        const res = await fetch(`${API_BASE}/api/autopilot/status`);
-        if (res.ok) {
-          const data = await res.json();
-          currentAutopilotConfig = data.config || {};
-          renderAutopilotStatus(data);
-        }
-      } catch (e) {
-        console.warn('Autopilot status fetch error:', e);
-      }
-    }
-
-    function renderAutopilotStatus(data) {
-      const cfg = data.config || {};
-      const kstElem = document.getElementById('autopilot-live-kst');
-      if (kstElem) kstElem.textContent = data.kst_time || new Date().toLocaleString('ko-KR');
-
-      const nextSched = document.getElementById('autopilot-next-schedule');
-      if (nextSched && cfg.schedule_times) {
-        nextSched.textContent = `매일 ${cfg.schedule_times.join(', ')} KST`;
-      }
-
-      const totalElem = document.getElementById('autopilot-total-count');
-      if (totalElem) totalElem.textContent = `${cfg.total_autopilot_posts || 0}회 완료`;
-
-      const lastTitle = document.getElementById('autopilot-last-title');
-      if (lastTitle && cfg.last_title) {
-        lastTitle.textContent = `${cfg.last_title} (${cfg.last_run_at || ''})`;
-      }
-
-      // Update Power button
-      const powerBtn = document.getElementById('btn-toggle-autopilot');
-      const powerLabel = document.getElementById('autopilot-power-label');
-      if (powerBtn && powerLabel) {
-        if (cfg.enabled) {
-          powerBtn.className = "px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow transition cursor-pointer flex items-center gap-1.5";
-          powerLabel.textContent = "가동 중 (ON)";
-        } else {
-          powerBtn.className = "px-5 py-2 rounded-xl bg-slate-600 hover:bg-slate-700 text-white font-black text-xs shadow transition cursor-pointer flex items-center gap-1.5";
-          powerLabel.textContent = "일시정지 (OFF)";
-        }
-      }
-
-      // Update preset cards
-      const mode = cfg.mode || 'all_golden_times';
-      document.querySelectorAll('.golden-preset-card').forEach(card => {
-        const isMatch = card.getAttribute('onclick').includes(mode);
-        if (isMatch) {
-          card.className = "golden-preset-card active p-3.5 rounded-2xl border-2 border-purple-500 bg-purple-50/60 cursor-pointer transition flex items-center justify-between";
-          const icon = card.querySelector('i');
-          if (icon) icon.className = "fa-solid fa-circle-check text-purple-600 text-base";
-        } else {
-          card.className = "golden-preset-card p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 cursor-pointer transition flex items-center justify-between";
-          const icon = card.querySelector('i');
-          if (icon) icon.className = "fa-regular fa-circle text-slate-300 text-base";
-        }
-      });
-    }
-
-    async function toggleAutopilotState() {
-      if (!currentAutopilotConfig) return;
-      const nextState = !currentAutopilotConfig.enabled;
-      try {
-        const res = await fetch(`${API_BASE}/api/autopilot/config`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ enabled: nextState })
-        });
-        if (res.ok) {
-          showToast(nextState ? "🟢 오토파일럿 자율주행이 활성화되었습니다!" : "⏸️ 오토파일럿이 일시정지되었습니다.", "info");
-          await refreshAutopilotStatus();
-        }
-      } catch (e) {
-        console.warn(e);
-      }
-    }
-    window.toggleAutopilotState = toggleAutopilotState;
-
-    async function selectGoldenTimePreset(mode, card) {
-      try {
-        const res = await fetch(`${API_BASE}/api/autopilot/config`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: mode })
-        });
-        if (res.ok) {
-          showToast("⏰ 골든타임 예약 스케줄이 성공적으로 변경되었습니다!", "success");
-          await refreshAutopilotStatus();
-        }
-      } catch (e) {
-        console.warn(e);
-      }
-    }
-    window.selectGoldenTimePreset = selectGoldenTimePreset;
-
-    async function triggerAutopilotNow() {
-      if (!confirm("지금 즉시 1회의 완전 자율주행 무인 포스팅 사이클을 테스트 실행하시겠습니까?")) return;
-      closeAutopilotModal();
-      showToast("🚀 오토파일럿 무인 자율주행이 백그라운드에서 시작되었습니다!", "info");
-      addLog("정총괄", "🚀 [오토파일럿 시뮬레이션] 당일 최고 단가 키워드 선정 및 1위 탈환 전자동 포스팅을 시작합니다.", "text-purple-400");
-
-      try {
-        await fetch(`${API_BASE}/api/autopilot/trigger_now`, { method: 'POST' });
-      } catch (e) {
-        console.warn(e);
-      }
-    }
-    window.triggerAutopilotNow = triggerAutopilotNow;
+    window.openAutopilotModal = function() {
+      showToast("🛡️ 계정 보호 및 저품질 통누락 방지를 위해 무인 자동 포스팅은 비활성화되었습니다.", "info");
+    };
+    window.closeAutopilotModal = function() {};
+    window.refreshAutopilotStatus = function() {};
+    window.toggleAutopilotState = function() {};
+    window.selectGoldenTimePreset = function() {};
+    window.triggerAutopilotNow = function() {};
 
 </script>
 
@@ -40134,128 +39835,5 @@ function closeAllModals() {
     </div>
   </div>
 
-
-  <!-- ========================================================
-       MODAL: 🤖 24/7 Railway 클라우드 오토파일럿 자율주행 관제 모달
-       ======================================================== -->
-  <div id="modal-autopilot-control" onclick="if(event.target === this) closeAutopilotModal()" style="cursor: pointer;" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" style="cursor: default;" class="bg-white rounded-3xl max-w-2xl w-full border-2 border-purple-500 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <!-- Header -->
-      <div class="bg-gradient-to-r from-slate-900 via-purple-950 to-slate-900 px-6 py-4 border-b border-purple-500/40 flex items-center justify-between text-white">
-        <div class="flex items-center gap-3">
-          <span class="w-10 h-10 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center text-xl shadow-inner border border-purple-400/30">
-            <i class="fa-solid fa-robot"></i>
-          </span>
-          <div>
-            <h3 class="font-black text-base sm:text-lg text-white flex items-center gap-2">
-              <span>24/7 오토파일럿 골든타임 무인 자율주행</span>
-              <span id="autopilot-cloud-badge" class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-black">Railway 가동 중</span>
-            </h3>
-            <p class="text-xs text-purple-200 mt-0.5">PC가 꺼져 있어도 Railway 클라우드가 매일 검색 피크 골든타임에 100% 무인 포스팅</p>
-          </div>
-        </div>
-        <button onclick="closeAutopilotModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition cursor-pointer">
-          <i class="fa-solid fa-xmark text-sm"></i>
-        </button>
-      </div>
-
-      <!-- Body -->
-      <div class="p-6 overflow-y-auto space-y-5 text-xs">
-        <!-- Power Switch -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-          <div>
-            <span class="font-extrabold text-sm text-slate-900 block">무인 자율주행 오토파일럿 활성화</span>
-            <span class="text-slate-500">설정된 매일 골든타임에 고단가 키워드 선정부터 발행·색인까지 완전 자동 수행</span>
-          </div>
-          <button id="btn-toggle-autopilot" onclick="toggleAutopilotState()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow transition cursor-pointer flex items-center gap-1.5">
-            <i class="fa-solid fa-power-off"></i> <span id="autopilot-power-label">가동 중 (ON)</span>
-          </button>
-        </div>
-
-        <!-- Golden Time Presets -->
-        <div>
-          <label class="block font-bold text-slate-700 mb-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-clock text-purple-600"></i> 사람들이 가장 많이 이용하는 포털 검색 골든타임 선택
-          </label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <!-- Preset 0: ALL 3 Golden Times (Recommended) -->
-            <div onclick="selectGoldenTimePreset('all_golden_times', this)" class="golden-preset-card active sm:col-span-2 p-4 rounded-2xl border-2 border-purple-500 bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 cursor-pointer transition flex items-center justify-between shadow-2xs">
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="px-2 py-0.5 rounded-full bg-purple-600 text-white font-black text-[10px]">🔥 현재 활성 / 강력 추천</span>
-                  <span class="font-black text-slate-900 text-xs sm:text-sm">🌟 하루 3회 전 골든타임 자동 포스팅 (08:45, 12:15, 18:45)</span>
-                </div>
-                <span class="text-[11px] text-purple-700 font-semibold block">아침 출근길 + 점심시간 + 저녁 퇴근길 3대 트래픽 피크를 모두 장악하여 방문자 수 3배 폭발!</span>
-              </div>
-              <i class="fa-solid fa-circle-check text-purple-600 text-lg"></i>
-            </div>
-
-            <!-- Preset 1: Morning Peak -->
-            <div onclick="selectGoldenTimePreset('morning_peak', this)" class="golden-preset-card p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 cursor-pointer transition flex items-center justify-between">
-              <div>
-                <span class="font-black text-slate-900 text-xs block">🌅 출근길 오전 골든타임 (08:45)</span>
-                <span class="text-[11px] text-slate-500">대중교통 이동 중 모바일 검색 집중 (1일 1포스팅)</span>
-              </div>
-              <i class="fa-regular fa-circle text-slate-300 text-base"></i>
-            </div>
-
-            <!-- Preset 2: Evening Peak -->
-            <div onclick="selectGoldenTimePreset('evening_peak', this)" class="golden-preset-card p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 cursor-pointer transition flex items-center justify-between">
-              <div>
-                <span class="font-black text-slate-900 text-xs block">🌆 퇴근 및 저녁 피크 (18:45)</span>
-                <span class="text-[11px] text-slate-500">퇴근 후 저녁 시간대 최고 체류시간 확보</span>
-              </div>
-              <i class="fa-regular fa-circle text-slate-300 text-base"></i>
-            </div>
-
-            <!-- Preset 3: Twice Daily -->
-            <div onclick="selectGoldenTimePreset('twice_daily', this)" class="golden-preset-card p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 cursor-pointer transition flex items-center justify-between">
-              <div>
-                <span class="font-black text-slate-900 text-xs block">⚡ 하루 2회 듀얼 포스팅 (08:45 & 18:45)</span>
-                <span class="text-[11px] text-slate-500">오전/오후 피크를 집중 공략하여 트래픽 2배</span>
-              </div>
-              <i class="fa-regular fa-circle text-slate-300 text-base"></i>
-            </div>
-
-            <!-- Preset 4: Lunch Peak -->
-            <div onclick="selectGoldenTimePreset('lunch_peak', this)" class="golden-preset-card p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-purple-300 cursor-pointer transition flex items-center justify-between">
-              <div>
-                <span class="font-black text-slate-900 text-xs block">🍱 점심시간 골든타임 (12:15)</span>
-                <span class="text-[11px] text-slate-500">직장인/학생 점심 식사 전후 검색 집중</span>
-              </div>
-              <i class="fa-regular fa-circle text-slate-300 text-base"></i>
-            </div>
-          </div>
-        </div>
-
-        <!-- Real-Time Monitoring Box -->
-        <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white border border-purple-500/30 space-y-2.5">
-          <div class="flex items-center justify-between border-b border-purple-500/20 pb-2">
-            <span class="text-slate-300 flex items-center gap-1.5"><i class="fa-solid fa-satellite text-cyan-300"></i> 현재 한국 표준시 (KST):</span>
-            <span id="autopilot-live-kst" class="font-mono font-bold text-cyan-300 text-xs">확인 중...</span>
-          </div>
-          <div class="flex items-center justify-between border-b border-purple-500/20 pb-2">
-            <span class="text-slate-300">다음 자동 포스팅 시각:</span>
-            <span id="autopilot-next-schedule" class="font-extrabold text-amber-300">매일 08:45 KST</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-slate-300">누적 자율주행 포스팅:</span>
-            <span id="autopilot-total-count" class="font-bold text-emerald-400">0회 완료</span>
-          </div>
-          <div id="autopilot-last-post-box" class="pt-1 text-[11px] text-slate-400">
-            <span>최근 자동 발행: </span><span id="autopilot-last-title" class="text-slate-200 font-semibold">아직 발행 기록이 없습니다.</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer Action -->
-      <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between">
-        <button onclick="triggerAutopilotNow()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs shadow transition cursor-pointer flex items-center gap-1.5">
-          <i class="fa-solid fa-bolt text-amber-300"></i> 지금 1회 즉시 시뮬레이션 포스팅
-        </button>
-        <button onclick="closeAutopilotModal()" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition cursor-pointer">닫기</button>
-      </div>
-    </div>
-  </div>
 
 </body></html>
