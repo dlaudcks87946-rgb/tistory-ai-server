@@ -5087,18 +5087,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <input type="text" id="input-topic" placeholder="예: 2026 연말정산 환급금 조회 방법, 청년도약계좌 신청 자격 등 원하는 키워드를 입력하세요" value="" class="w-full pl-10 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 text-sm font-bold text-slate-800 placeholder-slate-400 bg-white shadow-sm transition">
             </div>
 
-            <!-- 핵심 발행 실행 버튼군 -->
+            <!-- 핵심 원고 생성 실행 버튼군 (저품질 방지: 자동 발행 비활성화, 원고 생성 & 표시 전용) -->
             <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
               <button id="btn-start-work" class="px-5 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-md shadow-orange-500/25 transition active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
-                <i class="fa-solid fa-paper-plane"></i>
-                <span>업무 지시 &amp; 티스토리 자동 발행</span>
+                <i class="fa-solid fa-pen-nib"></i>
+                <span>업무 지시 &amp; 원고 작성</span>
               </button>
 
-              <!-- [대량 예약 발행 비활성화됨] -->
+              <!-- [자동 발행 비활성화: 원고 즉시 생성 및 미리보기 전용] -->
 
-              <button id="btn-instant-publish" class="px-3.5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer" title="애니메이션 대기 없이 지금 즉시 크롬을 켜서 포스팅">
+              <button id="btn-instant-publish" class="px-3.5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer" title="애니메이션 대기 없이 지금 즉시 원고를 생성해 화면에 표시합니다">
                 <i class="fa-solid fa-bolt text-amber-400"></i>
-                <span>⚡ 즉시 발행</span>
+                <span>⚡ 즉시 원고 보기</span>
               </button>
 
               <button id="btn-reset-work" class="px-3 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-sm transition cursor-pointer" title="원위치로 초기화">
@@ -9056,7 +9056,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                       <p id="boss-alert-message" class="text-xs text-amber-50 mt-0.5 leading-snug">
 
-                        "대표님, 팀원들과 정성껏 준비한 포스팅 검토가 모두 끝났습니다! ✨<br class="hidden sm:inline"> 지금 바로 블로그에 발행해 드릴까요? 😊"
+                        "대표님, 팀원들과 정성껏 준비한 원고 작성이 모두 끝났습니다! ✨<br class="hidden sm:inline"> 지금 바로 완성된 원고를 확인해 보시겠어요? 😊"
 
                       </p>
 
@@ -9068,9 +9068,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                     <button id="btn-alert-publish" class="px-3.5 py-2 rounded-xl bg-white hover:bg-orange-50 text-orange-600 font-black text-xs shadow-md transition active:scale-95 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
 
-                      <i class="fa-solid fa-cloud-arrow-up text-orange-500"></i>
+                      <i class="fa-solid fa-file-lines text-orange-500"></i>
 
-                      <span>네, 바로 발행해주세요!</span>
+                      <span>완성 원고 바로 보기</span>
 
                     </button>
 
@@ -9697,7 +9697,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
               <div class="text-emerald-400">[최엔지니어] 🛡️ 시스템 오류대응팀 가동: 티스토리 팝업 차단 및 크롬 무장애 세션 관제 중입니다.</div>
 
-              <div class="text-slate-400">[안내] [업무 지시 &amp; 티스토리 자동 발행]을 누르면 6명의 캐릭터가 직접 걸어서 회의합니다.</div>
+              <div class="text-slate-400">[안내] [업무 지시 &amp; 원고 작성]을 누르면 6명의 캐릭터가 직접 걸어서 회의하고 완성 원고를 보여드립니다. (저품질 방지 수동 발행 모드)</div>
 
             <div class="leading-relaxed flex items-start gap-1.5"><span class="text-slate-500 font-normal">[11:02:00]</span> <span class="font-bold text-amber-400">[최엔지니어]</span> <span>⚠️ [자동 예외 격리] 스크립트 오류 감지(Uncaught ReferenceError: Cannot access 't' before initialization) ➔ 무장애 격리 샌드박스로 안전 처리 완료.</span></div><div class="leading-relaxed flex items-start gap-1.5"><span class="text-slate-500 font-normal">[15:09:17]</span> <span class="font-bold text-amber-400">[최엔지니어]</span> <span>⚠️ [자동 예외 격리] 스크립트 오류 감지(Uncaught ReferenceError: Cannot access 't' before initialization) ➔ 무장애 격리 샌드박스로 안전 처리 완료.</span></div><div class="leading-relaxed flex items-start gap-1.5"><span class="text-slate-500 font-normal">[20:29:02]</span> <span class="font-bold text-purple-400">[정부장]</span> <span>🎉 [연구원 특채 영입] 실시간 블로그 진단 결과 'AI 딥서치 &amp; 네이버 스마트블록 0순위 탈환' 분야 보강을 위해 [고연구원 (고단가 애드센스 CPC &amp; 수익화 연구)] 특채 배치 완료! (특채 연구원: 6/15명)</span></div><div class="leading-relaxed flex items-start gap-1.5"><span class="text-slate-500 font-normal">[20:29:02]</span> <span class="font-bold text-purple-400">[정부장]</span> <span>🔬 [최신보고서 R&amp;D 전략 보고] 블로그 조회수 10배 및 광고 클릭률 5.8% 극대화 전략 보고서 갱신 완료! (독자용 포스팅 글에는 내부 R&amp;D 표기 제외) [특채: 고연구원 (고단가 애드센스 CPC &amp; 수익화 연구)] R&amp;D 연구소 즉시 착석!</span></div><div class="leading-relaxed flex items-start gap-1.5"><span class="text-slate-500 font-normal">[20:29:02]</span> <span class="font-bold text-purple-400">[정부장]</span> <span>🔬 [연구소 특채 5인 기본 배치 완료] 배연구원(CVR), 강연구원(체류시간), 문연구원(AI 딥서치), 서연구원(디스커버), 백연구원(초고속 색인) 5명이 R&amp;D 연구소에 배치되어 연구 성과를 원고에 주입했습니다! (현재 특채: 5/15명)</span></div></div>
 
@@ -9755,7 +9755,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           <p class="text-xs sm:text-sm text-slate-500 mt-1">
 
-            에이전트들이 협업 작성 및 SEO 최적화 완료한 최종 원고입니다. 검토 후 즉시 티스토리에 발행하세요.
+            에이전트들이 협업 작성 및 SEO 최적화 완료한 최종 원고입니다. <span class="text-emerald-700 font-semibold">(저품질 방지: 자동 발행 OFF · 복사 후 직접 발행해 주세요)</span>
 
           </p>
 
@@ -9765,15 +9765,23 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         <div class="flex flex-wrap items-center gap-2">
 
-          <button id="btn-copy-html" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+          <button onclick="copyArticleTitle()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
 
-            <i class="fa-solid fa-copy"></i>
+            <i class="fa-solid fa-heading"></i>
 
-            <span>HTML 복사</span>
+            <span>제목 복사</span>
 
           </button>
 
-          <button id="btn-copy-md" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+          <button onclick="copyArticleTags()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+
+            <i class="fa-solid fa-hashtag"></i>
+
+            <span>태그 복사</span>
+
+          </button>
+
+          <button id="btn-copy-md" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
 
             <i class="fa-brands fa-markdown"></i>
 
@@ -9789,11 +9797,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           </button>
 
-          <button id="btn-publish-tistory" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition flex items-center gap-1.5">
+          <button id="btn-copy-html" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition flex items-center gap-1.5 cursor-pointer">
 
-            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <i class="fa-solid fa-copy"></i>
 
-            <span>티스토리 즉시 발행</span>
+            <span>본문 HTML 복사</span>
 
           </button>
 
@@ -10052,11 +10060,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                 </button>
 
-                <button onclick="triggerRealPublish()" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/30 transition flex items-center gap-1.5 cursor-pointer flex-1 sm:flex-initial justify-center">
+                <button onclick="copyArticleTitle()" class="px-3.5 py-2.5 rounded-xl border border-slate-600 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
 
-                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  <i class="fa-solid fa-heading text-xs"></i>
 
-                  <span>티스토리 즉시 발행</span>
+                  <span>제목 복사</span>
+
+                </button>
+
+                <button onclick="copyCleanArticleHtml()" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/30 transition flex items-center gap-1.5 cursor-pointer flex-1 sm:flex-initial justify-center">
+
+                  <i class="fa-solid fa-copy"></i>
+
+                  <span>원고 HTML 복사</span>
 
                 </button>
 
@@ -17707,7 +17723,7 @@ if __name__ == "__main__":
 
         percent: 100,
 
-        title: "6단계: 대표님 앞 정중한 90도 폴더 인사 & 실시간 연구 원고 종합 반영 및 자동 발행",
+        title: "6단계: 대표님 앞 정중한 90도 폴더 인사 & 실시간 연구 완성 원고 보고",
 
         action: async () => {
 
@@ -17719,7 +17735,7 @@ if __name__ == "__main__":
 
 
 
-          addLog("정부장", "🏆 [실시간 연구 통합 완료] 실시간 포털 연관어 검색 및 R&D 10대 최적화가 100% 반영된 완성 원고를 결재 보고합니다. 최신 보고서로 자동 이동하여 티스토리 자동 발행을 진행합니다.", "text-emerald-400");
+          addLog("정부장", "🏆 [실시간 연구 통합 완료] 실시간 포털 연관어 검색 및 R&D 10대 최적화가 100% 반영된 완성 원고를 결재 보고합니다. 자동 발행 없이 원고 화면으로 바로 안내해 드립니다.", "text-emerald-400");
 
           setBubble(elements.charJung, "대표님, 실시간 연구 성과를 100% 담은 완성 원고를 올립니다! ✨", 4500);
 
@@ -17743,39 +17759,25 @@ if __name__ == "__main__":
 
           elements.btnStart.disabled = false;
 
-          elements.btnStart.innerHTML = `<i class="fa-solid fa-check-double text-emerald-400"></i><span>포스팅 완료 (최신 보고서 확인)</span>`;
+          elements.btnStart.innerHTML = `<i class="fa-solid fa-check-double text-emerald-400"></i><span>원고 완성 (최신 보고서 확인)</span>`;
 
 
 
           elements.statusBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5";
 
-          elements.statusBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i>발행 완료 및 최신 보고서 동기화`;
+          elements.statusBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i>원고 작성 완료 (수동 안전 발행 대기)`;
 
 
 
-          // 2. 최신 보고서 탭으로 즉시 자동 이동하여 완성된 원고를 바로 보여줌
+          // 2. 최신 보고서 탭으로 즉시 자동 이동하여 완성된 원고만 깔끔하게 보여줌 (자동 발행 안 함)
 
           switchTab(elements.tabReport);
 
-          showToast("✨ 실시간 연구가 100% 반영된 완성 원고가 최신 보고서에 한 번에 적용되었습니다!", "success");
+          showToast("✨ 완성 원고가 준비되었습니다! 저품질 방지를 위해 확인 후 직접 복사하여 발행해 주세요.", "success");
 
 
 
           if (typeof OfficePersistenceManager !== "undefined") OfficePersistenceManager.saveState();
-
-
-
-          // 3. 티스토리 Edge 자동 발행 즉시 실행 (한 번에 완성된 원고로 발행)
-
-          try {
-
-            await triggerRealPublish();
-
-          } catch (pubErr) {
-
-            console.error("Auto publish error in step 6:", pubErr);
-
-          }
 
         }
 
@@ -18116,7 +18118,7 @@ if __name__ == "__main__":
 
       elements.btnStart.disabled = false;
 
-      elements.btnStart.innerHTML = `<i class="fa-solid fa-person-walking-dashed-line-arrow-right"></i><span>업무 지시 & 티스토리 자동 발행</span>`;
+      elements.btnStart.innerHTML = `<i class="fa-solid fa-pen-nib"></i><span>업무 지시 & 원고 작성</span>`;
 
       showToast("캐릭터들이 각자의 책상 자리로 원위치 복귀했습니다.", "info");
 
@@ -22179,175 +22181,33 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
 
 
 async function triggerRealPublish(payloadData = null) {
+      // [저품질 방지 모드] 자동 글 올리기(자동 발행) 기능 비활성화 — 완성된 원고 표시 및 안전 복사 전용
       sound.playChime();
-      const topic = elements.inputTopic.value.trim() || state.topic;
-      state.topic = topic;
-      UsedKeywordsManager.markUsed(topic, "실제 발행");
-      renderKeywordRadar(currentRadarFilter, false);
+      const topic = (elements.inputTopic && elements.inputTopic.value.trim()) || state.topic;
+      if (topic) {
+        state.topic = topic;
+      }
 
-      const title = (elements.previewTitle ? elements.previewTitle.textContent : '') || topic || '티스토리 블로그 포스팅';
       const htmlContent = elements.previewBody ? getCleanPublishHtml(elements.previewBody.innerHTML) : '';
-      const tags = (elements.previewTagsList && elements.previewTagsList.querySelectorAll)
-        ? Array.from(elements.previewTagsList.querySelectorAll('span')).map(s => s.textContent.replace('#', '').trim())
-        : ['블로그', '티스토리'];
-
-      // 🎯 완성 원고 본문 HTML 클립보드 안전 백업
-      try {
-        copyText(htmlContent, "📋 원고 HTML 서식 본문이 클립보드에 안전하게 자동 백업되었습니다.");
-      } catch (copyErr) {
-        console.warn('Copy warning:', copyErr);
-      }
-
-      addLog("정부장", "🚀 정부장이 Microsoft Edge 브라우저를 기동하여 티스토리(lanchan) 100% 자동 포스팅을 시작합니다! (크롬과 충돌 0% 격리)", "text-emerald-400");
-      showToast("🚀 Microsoft Edge를 띄워 크롬 충돌 없이 100% 자동 포스팅을 시작합니다!", "info");
-
-      const pubModal = document.getElementById('office-publishing-banner');
-      const pubTitle = document.getElementById('publish-modal-title');
-      const pubDesc = document.getElementById('publish-modal-desc');
-      const pubSpinner = document.getElementById('publish-spinner-icon');
-      const pubLinkBox = document.getElementById('publish-modal-link-box');
-      const pubOfflineHelp = document.getElementById('publish-modal-offline-help');
-      const pubBlogLink = document.getElementById('publish-modal-blog-link');
-
-      const s1 = document.getElementById('step-pub-1');
-      const s2 = document.getElementById('step-pub-2');
-      const s3 = document.getElementById('step-pub-3');
-      const s4 = document.getElementById('step-pub-4');
-
-      if (pubModal) {
-        pubModal.classList.remove('hidden');
-        pubSpinner.innerHTML = '<i class="fa-solid fa-robot text-orange-500 text-3xl animate-bounce"></i><div class="absolute -top-1 -right-1 w-4 h-4 bg-orange-500 rounded-full animate-ping"></div>';
-        pubTitle.textContent = '정부장이 Microsoft Edge를 띄워 100% 자동 포스팅 중입니다... 🚀';
-        pubDesc.innerHTML = `티스토리 에디터에 접속하여 <b>'${title}'</b> 글의 제목, 인포그래픽 본문, 태그를 자동으로 입력하고 발행합니다.<br><span class="text-emerald-700 font-bold">💡 크롬이 켜져 있어도 충돌 없이 Microsoft Edge에서 안전하고 빠르게 자동 발행됩니다!</span>`;
-        if (pubLinkBox) pubLinkBox.classList.remove('hidden');
-        if (pubOfflineHelp) pubOfflineHelp.classList.remove('hidden');
-
-        if (s1) s1.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i><span>1단계: 8,000자급 SEO 서식 및 고화질 인포그래픽 생성 완료</span>';
-        if (s2) s2.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-orange-500"></i><span class="text-orange-600 font-bold">2단계: Microsoft Edge 자동화 브라우저 실행 및 티스토리 연결 중...</span>';
-        if (s3) s3.innerHTML = '<i class="fa-regular fa-circle text-slate-400"></i><span class="text-slate-400">3단계: 제목 / HTML 서식 본문 / 핵심 검색 태그 자동 주입</span>';
-        if (s4) s4.innerHTML = '<i class="fa-regular fa-circle text-slate-400"></i><span class="text-slate-400">4단계: 최종 공개 발행 및 블로그 실시간 반영 완료</span>';
-      }
-
-      elements.btnStart.disabled = true;
-      elements.btnStart.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Edge 자동 포스팅 진행 중...</span>`;
-
-      try {
-        const payload = payloadData || {
-          topic: topic,
-          title: title,
-          html: htmlContent,
-          tags: tags,
-          mode: "public"
-        };
-
-        const res = await fetch(`${API_BASE}/api/publish`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) throw new Error('서버와 연결할 수 없습니다. (응답 코드: ' + res.status + ')');
-        
-        // Start live polling for publish status
-        let pollCount = 0;
-        const statusPollInterval = setInterval(async () => {
-          pollCount++;
-          try {
-            const statusRes = await fetch(`${API_BASE}/api/publish_status`, { cache: 'no-cache' });
-            if (statusRes.ok) {
-              const st = await statusRes.json();
-              if (st.message) {
-                pubDesc.innerHTML = `${st.message}<br><span class="text-orange-600 font-bold">💡 카카오 2단계 인증창이 화면에 뜨면 스마트폰 카톡에서 승인해주세요!</span>`;
-              }
-
-              if (st.step >= 2 && s2) {
-                s2.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i><span>2단계: Microsoft Edge 브라우저 실행 및 티스토리 연결 확인</span>';
-              }
-              if (st.step >= 3 && s3) {
-                s3.innerHTML = '<i class="fa-solid fa-spinner animate-spin text-orange-500"></i><span class="text-orange-600 font-bold">3단계: 제목 / HTML 본문 / 핵심 태그 자동 작성 중...</span>';
-              }
-
-              if (st.status === 'completed') {
-                clearInterval(statusPollInterval);
-                sound.playReportAlert();
-                showToast("🎉 티스토리 블로그에 글이 성공적으로 등록되었습니다!", "success");
-                
-                // 사용한 키워드 즉시 소진 & 새 키워드로 교체
-                if (typeof UsedKeywordsManager !== 'undefined') {
-                  UsedKeywordsManager.markUsed(topic);
-                  if (title) UsedKeywordsManager.markUsed(title);
-                  
-                  const freshTopic = UsedKeywordsManager.getFreshKeyword();
-                  if (elements.inputTopic) elements.inputTopic.value = freshTopic;
-                  if (state) state.topic = freshTopic;
-                  if (typeof OfficePersistenceManager !== 'undefined') OfficePersistenceManager.saveState();
-                  addLog("정부장", `🗑️ [키워드 소진] '${topic}' 키워드 사용 완료 처리 및 신규 키워드('${freshTopic}')로 대시보드를 세팅했습니다.`, "text-cyan-400");
-                }
-                setBubble(elements.charJung, "🎉 대표님, 블로그에 예쁘게 발행 완료되었습니다!", 5000);
-
-                if (s3) s3.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i><span>3단계: 제목 / 서식 본문 / 핵심 태그 주입 완료</span>';
-                if (s4) s4.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i><span class="text-emerald-600 font-bold">4단계: 최종 공개 발행 및 블로그 실시간 등록 성공!</span>';
-
-                if (pubModal) {
-                  pubSpinner.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
-                  pubTitle.textContent = '🎉 티스토리 블로그에 글이 등록되었습니다!';
-                  pubDesc.innerHTML = `대표님! <b>'${title}'</b> 글이 블로그에 성공적으로 발행되었습니다. 아래 버튼을 눌러 확인하세요.`;
-                  if (pubBlogLink) pubBlogLink.href = st.blog_url || 'https://lanchan.tistory.com/';
-                  if (pubLinkBox) pubLinkBox.classList.remove('hidden');
-                }
-
-                elements.btnStart.innerHTML = `<i class="fa-solid fa-check-double text-emerald-400"></i><span>포스팅 성공 완료!</span>`;
-                elements.btnStart.disabled = false;
-              } else if (st.status === 'error') {
-                clearInterval(statusPollInterval);
-                showToast(`⚠️ 발행 안내: ${st.error || '화면 확인'}`, "warning");
-                addLog("정부장", `⚠️ 발행 참고: ${st.error}`, "text-amber-400");
-                if (pubModal) {
-                  pubSpinner.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-500"></i>';
-                  pubTitle.textContent = '⚠️ 발행 안내';
-                  pubDesc.innerHTML = `안내: ${st.error || '크롬 화면을 확인해주세요.'}`;
-                  if (pubOfflineHelp) pubOfflineHelp.classList.remove('hidden');
-                  const errEl = document.getElementById('publish-modal-error-text');
-                  if (errEl) errEl.innerHTML = `안내: ${st.error || '브라우저 화면을 확인해주세요.'}`;
-                }
-                elements.btnStart.disabled = false;
-              }
-            }
-          } catch (e) {
-            console.warn('Status poll failed:', e);
-          }
-
-          if (pollCount > 180) { // 3 minutes timeout
-            clearInterval(statusPollInterval);
-            elements.btnStart.disabled = false;
-          }
-        }, 1000);
-
-      } catch (err) {
-        showToast("💡 원고 본문이 클립보드에 안전하게 복사되었습니다!", "info");
-        copyCleanArticleHtml();
-        addLog("정부장", `💡 자동 발행 안내: ${err.message || '원고 복사 완료'}`, "text-amber-400");
-
-        if (pubModal) {
-          pubSpinner.innerHTML = '<i class="fa-solid fa-server text-amber-500"></i>';
-          pubTitle.textContent = '💡 자동 발행 안내 및 원고 백업';
-          pubDesc.innerHTML = '원고 본문 HTML이 클립보드에 안전하게 복사되었습니다.<br>로컬 봇 서버(tistory_bot.py)가 실행 중일 때 원클릭 크롬 자동 발행이 가능합니다.';
-          if (pubOfflineHelp) pubOfflineHelp.classList.remove('hidden');
-          const errEl = document.getElementById('publish-modal-error-text');
-          if (errEl) errEl.innerHTML = `상태: ${err.message || '네트워크 연결 확인'}<br><b>[원고 HTML 복사하기]</b>를 눌러 티스토리 에디터에 바로 붙여넣으실 수 있습니다.`;
+      if (htmlContent) {
+        try {
+          copyText(htmlContent, "📋 원고 본문 HTML이 클립보드에 복사되었습니다. 직접 붙여넣어 안전하게 발행하세요!");
+        } catch (copyErr) {
+          console.warn('Copy warning:', copyErr);
         }
-      } finally {
+      }
 
+      if (typeof switchTab === 'function' && elements.tabReport) {
+        switchTab(elements.tabReport);
+      }
+
+      addLog("정부장", "🛡️ [저품질 방지 모드] 자동 발행 기능은 비활성화되어 있습니다. 완성된 원고 화면으로 이동했습니다.", "text-emerald-400");
+      showToast("🛡️ 자동 발행 OFF: 완성된 원고를 확인하고 복사하여 직접 발행해 주세요.", "info");
+
+      if (elements.btnStart) {
         elements.btnStart.disabled = false;
-
-        if (!elements.btnStart.innerHTML.includes('성공')) {
-
-          elements.btnStart.innerHTML = `<i class="fa-solid fa-person-walking-dashed-line-arrow-right"></i><span>업무 지시 & 티스토리 자동 발행</span>`;
-
-        }
-
+        elements.btnStart.innerHTML = `<i class="fa-solid fa-pen-nib"></i><span>업무 지시 & 원고 작성</span>`;
       }
-
     }
 
 
@@ -26034,26 +25894,10 @@ async function triggerRealPublish(payloadData = null) {
 
       btnAlertPublish.addEventListener('click', (e) => {
         e.stopPropagation();
-
-        btnAlertPublish.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>발행 진행 중...</span>`;
-        btnAlertPublish.disabled = true;
-        setBubble(elements.charJung, "네, 대표님! 즉시 티스토리 글쓰기 창을 열고 원고를 클립보드에 복사했습니다! 🚀", 5000);
-        addLog("정부장", "🚀 [대표님 결재 승인] 티스토리(lanchan) 글쓰기 새 탭 오픈 & 원고 자동 복사 완료!", "text-emerald-400");
-        showToast("🚀 티스토리 글쓰기 페이지가 열렸으며, 원고가 복사되었습니다!", "info");
-        
-        setTimeout(() => {
-          if (elements.bossReportAlert) elements.bossReportAlert.classList.add('scale-0');
-          btnAlertPublish.innerHTML = `<i class="fa-solid fa-cloud-arrow-up text-orange-500"></i><span>네, 바로 발행해주세요!</span>`;
-          btnAlertPublish.disabled = false;
-        }, 1500);
-
-        try {
-          triggerRealPublish();
-        } catch (triggerErr) {
-          console.error('triggerRealPublish call error:', triggerErr);
-          btnAlertPublish.innerHTML = `<i class="fa-solid fa-cloud-arrow-up text-orange-500"></i><span>네, 바로 발행해주세요!</span>`;
-          btnAlertPublish.disabled = false;
-        }
+        if (elements.bossReportAlert) elements.bossReportAlert.classList.add('scale-0');
+        setBubble(elements.charJung, "네, 대표님! 완성된 원고 화면으로 바로 안내해 드립니다! ✨", 4000);
+        addLog("정부장", "📋 [원고 확인] 완성된 원고 보고서 화면으로 이동했습니다. (자동 발행 비활성화됨)", "text-emerald-400");
+        switchTab(elements.tabReport);
       });
 
     }
@@ -26218,13 +26062,13 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-    // Instant Publish
+    // Instant Draft View (애니메이션 대기 없이 즉시 원고만 생성하여 보고서 화면 표시)
 
     const btnInstantPub = document.getElementById('btn-instant-publish');
 
     if (btnInstantPub) {
 
-      btnInstantPub.addEventListener('click', () => {
+      btnInstantPub.addEventListener('click', async () => {
 
         const topic = elements.inputTopic.value.trim();
 
@@ -26240,9 +26084,15 @@ async function triggerRealPublish(payloadData = null) {
 
         state.topic = topic;
 
-        addLog("대표이사", `⚡ [즉시 발행 지시] "${topic}" 바로 크롬 실행 및 포스팅`, "text-amber-300");
+        UsedKeywordsManager.markUsed(topic, "원고 작성");
 
-        triggerRealPublish();
+        renderKeywordRadar(currentRadarFilter, false);
+
+        addLog("대표이사", `⚡ [즉시 원고 생성] "${topic}" 원고를 즉시 작성해 화면에 표시합니다.`, "text-amber-300");
+
+        switchTab(elements.tabReport);
+
+        await generateFinalReport(topic);
 
       });
 
@@ -30374,81 +30224,15 @@ async function triggerRealPublish(payloadData = null) {
             ? Array.from(elements.previewTagsList.querySelectorAll('span')).map(s => s.textContent.replace('#', '').trim())
             : ["정보공유", "실전가이드", "트렌드분석", "생활꿀팁"];
 
-          // 4. 백엔드 발행 API 호출 (메인 발행과 100% 동일한 고품질 완성 원고 전달)
-          nextItem.stepMsg = '크롬 브라우저 실행 중...';
+          // 4. [저품질 방지 모드] 자동 발행 비활성화 — 완성된 원고 화면 표시 전용
+          nextItem.status = 'done';
+          nextItem.stepMsg = '원고 생성 완료 (직접 복사/발행)';
           this.renderQueue();
-          this.updateStatus(`스케줄러: 크롬 브라우저를 띄워 '${finalTitle.substring(0, 15)}...' 티스토리 자동 포스팅을 진행합니다...`, true);
-
-          const res = await fetch(`${API_BASE}/api/publish`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              topic: nextItem.topic,
-              title: finalTitle,
-              category: finalCategory,
-              html: publishPayloadHtml,
-              tags: finalTags,
-              mode: "public"
-            })
-          });
-
-          if (!res.ok) {
-            throw new Error(`백엔드 서버 응답 오류 (${res.status})`);
-          }
-
-          // 6. 실제 크롬 자동화 완료 상태를 실시간 폴링으로 추적
-          let pollSeconds = 0;
-          const maxWaitSeconds = 180; // 최대 3분 대기
-          let isFinished = false;
-
-          while (pollSeconds < maxWaitSeconds && this.isRunning) {
-            await new Promise(r => setTimeout(r, 2000));
-            pollSeconds += 2;
-
-            try {
-              const statusRes = await fetch(`${API_BASE}/api/publish_status`, { cache: 'no-cache' });
-              if (statusRes.ok) {
-                const st = await statusRes.json();
-                if (st.message) {
-                  nextItem.stepMsg = st.message.substring(0, 18) + '...';
-                  this.updateStatus(`[Edge 자동화] ${st.message}`, true);
-                  this.renderQueue();
-                }
-
-                if (st.status === 'completed') {
-                  nextItem.status = 'done';
-                  nextItem.link = st.blog_url || 'https://lanchan.tistory.com/';
-                  addLog("정부장", `✅ [발행 성공] '${nextItem.topic}' 티스토리 블로그 글 등록 완료!`, "text-emerald-400");
-                  showToast(`🎉 [${nextItem.topic.substring(0, 15)}...] 티스토리 포스팅 성공!`, "success");
-                  
-                  // 사용 키워드 소진 및 입력창 정리
-                  if (typeof UsedKeywordsManager !== 'undefined') {
-                    UsedKeywordsManager.markUsed(nextItem.topic);
-                    const ta = document.getElementById('batch-scheduler-topics');
-                    if (ta) {
-                      const remLines = ta.value.split('\n')
-                        .map(l => l.trim())
-                        .filter(l => l && !UsedKeywordsManager.isSameKeyword(l, nextItem.topic));
-                      ta.value = remLines.join('\n');
-                    }
-                  }
-                  isFinished = true;
-                  break;
-                } else if (st.status === 'error') {
-                  nextItem.status = 'failed';
-                  addLog("오류대응팀", `❌ [포스팅 실패] ${st.error || '티스토리 자동화 오류'}`, "text-rose-400");
-                  isFinished = true;
-                  break;
-                }
-              }
-            } catch (pollErr) {
-              console.warn("Publish status poll error:", pollErr);
-            }
-          }
-
-          if (!isFinished && nextItem.status === 'processing') {
-            nextItem.status = 'done'; // 시간 초과 시 다음 작업으로 연계
-          }
+          this.updateStatus(`원고 완성: '${finalTitle.substring(0, 18)}...' (자동 발행 비활성화됨)`, false);
+          addLog("정부장", `📋 [원고 생성 완료] '${nextItem.topic}' 완성 원고가 화면에 준비되었습니다. (저품질 방지: 자동 발행 OFF)`, "text-emerald-400");
+          showToast(`✨ [${nextItem.topic.substring(0, 15)}...] 원고 생성 완료! 확인 후 직접 발행하세요.`, "success");
+          if (typeof switchTab === 'function' && elements.tabReport) switchTab(elements.tabReport);
+          this.isRunning = false;
 
         } catch (err) {
           console.error("Scheduler process item error:", err);
@@ -34811,9 +34595,9 @@ function closeAllModals() {
 
           } else if (low.includes('발행') || low.includes('포스팅') || low.includes('publish')) {
 
-            replyText = `대표님, 실제 티스토리 블로그 포스팅 엔진을 즉시 호출합니다! 🚀 잠시만 기다려주세요...`;
+            replyText = `대표님, 검색엔진 저품질 방지를 위해 자동 발행 기능은 비활성화되어 있습니다. 최신 보고서 탭에서 완성된 원고를 바로 보실 수 있도록 이동해 드렸습니다! 📋`;
 
-            triggerRealPublish();
+            switchTab(elements.tabReport);
 
             handled = true;
 
@@ -35677,7 +35461,7 @@ function closeAllModals() {
 
       <!-- Footer Action -->
       <div class="w-full flex items-center justify-between pt-1 border-t border-slate-100">
-        <span class="text-[11px] text-slate-400">티스토리 블로그 자동 발행 시스템 (lanchan)</span>
+        <span class="text-[11px] text-slate-400">티스토리 블로그 AI 원고 연구 &amp; 작성 시스템 (수동 안전 발행 모드)</span>
         <button id="btn-close-publish-modal" onclick="closePublishModal()" class="text-xs text-slate-500 hover:text-slate-800 font-semibold py-1.5 px-3 rounded-lg hover:bg-slate-100 transition cursor-pointer">
           닫기 (ESC)
         </button>

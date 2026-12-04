@@ -4425,122 +4425,28 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
 
 
         if self.path == "/api/publish":
+            # [저품질 방지 모드] 자동 글 올리기(자동 발행) 기능 영구 비활성화 — 원고 생성 및 화면 표시 전용
             content_length = int(self.headers.get("Content-Length", 0))
-            post_data = self.rfile.read(content_length).decode("utf-8")
-            try:
-                payload = json.loads(post_data)
-            except Exception:
-                payload = {}
+            if content_length > 0:
+                _ = self.rfile.read(content_length)
 
-            topic = payload.get("topic", "2026 건강보험료 피부양자 탈락 기준")
-            publish_mode = payload.get("mode", self.app_instance.config.PUBLISH_MODE)
-            custom_title = payload.get("title")
-            custom_html = payload.get("html")
-            custom_tags = payload.get("tags")
-
-            # Reset publish status
             global PUBLISH_STATUS
-            PUBLISH_STATUS["status"] = "starting"
-            PUBLISH_STATUS["step"] = 1
-            PUBLISH_STATUS["message"] = "원고 검토를 완료하고 Microsoft Edge 자동화 브라우저를 기동합니다..."
+            PUBLISH_STATUS["status"] = "disabled"
+            PUBLISH_STATUS["step"] = 0
+            PUBLISH_STATUS["message"] = "검색엔진 저품질 방지를 위해 자동 발행 기능이 비활성화되었습니다. 대시보드에서 완성된 원고를 복사해 직접 발행해 주세요."
             PUBLISH_STATUS["blog_url"] = None
             PUBLISH_STATUS["error"] = None
 
-            def run_async_publish():
-                global IS_PUBLISHING
-                with PUBLISHING_LOCK:
-                    IS_PUBLISHING = True
-                    try:
-                        final_title = custom_title
-                        final_html = custom_html
-                        final_tags = custom_tags if custom_tags else ["블로그자동화", "티스토리"]
-
-                        # 배너 제거 및 클린 정제
-                        if final_html:
-                            import re as _re_strip
-                            final_html = _re_strip.sub(r'<div id="ai-generating-notice-banner".*?</div>\s*</div>', '', final_html, flags=_re_strip.DOTALL).strip()
-
-                        # 본문이 이미 충분한 경우 지체 없이 0.5초 만에 크롬 즉시 실행!
-                        is_dummy = not final_html or len(final_html) < 300
-
-                        if not final_title or is_dummy:
-                            PUBLISH_STATUS["message"] = "원고를 확인하고 Microsoft Edge 자동화 브라우저를 기동합니다..."
-                            try:
-                                plan = self.app_instance.planner.plan(topic)
-                                raw_article = self.app_instance.writer.write(plan)
-                                seo_result = self.app_instance.seo.optimize(raw_article, plan["keywords"])
-                                final_title = plan["title"]
-                                final_html = seo_result["optimized_content"]
-                                final_tags = seo_result["keywords"]
-                            except Exception as ai_gen_err:
-                                print(f"[정부장 (총괄)] ⚠️ AI 집필 예외 처리, 기존 원고로 즉시 진행: {ai_gen_err}")
-
-                        PUBLISH_STATUS["step"] = 2
-                        PUBLISH_STATUS["message"] = "Microsoft Edge 브라우저를 실행했습니다. 화면의 엣지 창을 확인해주세요!"
-
-                        res = self.app_instance.publisher.publish_via_browser(
-                            title=final_title,
-                            html_content=final_html,
-                            tags=final_tags,
-                            publish_mode=publish_mode
-                        )
-
-                        if res.get("success", False):
-                            b_url = res.get("blog_url", f"https://{self.app_instance.config.TISTORY_BLOG_NAME}.tistory.com/")
-                            PUBLISH_STATUS["status"] = "completed"
-                            PUBLISH_STATUS["step"] = 4
-                            PUBLISH_STATUS["blog_url"] = b_url
-                            PUBLISH_STATUS["message"] = "티스토리 블로그에 글이 성공적으로 등록되었습니다!"
-
-                            # 📲 스마트폰 텔레그램 발행 완료 알림 발송 (설정된 경우에만)
-                            try:
-                                seo_eval = SeoScoreEvaluator.evaluate(final_html, topic, final_title)
-
-                                # ⚡ [박팀장] 네이버 & 구글 & Bing 실시간 급행 색인 부스터 자동 가동
-                                try:
-                                    print(f"[박팀장 (색인 부스터)] 🚀 신규 발행 글 '{final_title}' 구글/네이버/Bing 실시간 급행 색인 등록 시작...")
-                                    boost_res = SearchIndexBooster.boost_all(post_url=b_url or res.get("url", ""), blog_name=self.app_instance.config.TISTORY_BLOG_NAME)
-                                    print(f"[박팀장 (색인 부스터)] ✨ 급행 색인 신호 전송 완료! ({len(boost_res.get('engines', []))}개 검색엔진 로봇 호출)")
-                                except Exception as idx_err:
-                                    print(f"[색인 부스터] ⚠️ 호출 중 참고: {idx_err}")
-                            except Exception as tel_err:
-                                print(f"[텔레그램] 알림 발송 중 참고: {tel_err}")
-                            # 사용한 키워드 및 발행 원고 영구 DB에 등록
-                            if topic:
-                                KeywordRadar.mark_keyword_used(topic)
-                            if final_title:
-                                KeywordRadar.mark_keyword_used(final_title)
-                            try:
-                                DatabaseManager.save_published_article(
-                                    title=final_title,
-                                    keyword=topic,
-                                    url=b_url,
-                                    html_content=final_html,
-                                    category=category if 'category' in locals() else "general"
-                                )
-                            except Exception as _db_pub_err:
-                                pass
-                        else:
-                            PUBLISH_STATUS["status"] = "error"
-                            PUBLISH_STATUS["error"] = res.get("error", "발행 실패")
-                            PUBLISH_STATUS["message"] = f"발행 안내: {res.get('error', '상태 확인')}"
-
-                    except Exception as err:
-                        PUBLISH_STATUS["status"] = "error"
-                        PUBLISH_STATUS["error"] = str(err)
-                        PUBLISH_STATUS["message"] = f"발행 중 안내: {str(err)}"
-                    finally:
-                        IS_PUBLISHING = False
-
-            t = threading.Thread(target=run_async_publish, daemon=True)
-            t.start()
-
-            # Immediate response to browser
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self._send_cors_headers()
             self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "status": "started", "message": "크롬 자동 발행이 시작되었습니다."}, ensure_ascii=False).encode("utf-8"))
+            self.wfile.write(json.dumps({
+                "success": False,
+                "disabled": True,
+                "status": "disabled",
+                "message": "검색엔진 저품질 방지를 위해 자동 발행 기능이 비활성화되었습니다. 완성된 원고만 화면에 표시합니다."
+            }, ensure_ascii=False).encode("utf-8"))
             return
 
         self.send_response(404)
