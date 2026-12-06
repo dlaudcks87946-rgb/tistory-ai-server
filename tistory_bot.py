@@ -3993,7 +3993,7 @@ class RndPersistenceStore:
                 "gemini_api": bool(Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")),
                 "postgresql_db": db_status.get("engine") == "postgresql",
                 "edge_tts": has_edge_tts,
-                "pexels_api": bool(os.getenv("PEXELS_API_KEY")),
+                "stock_photo_pro": bool(os.getenv("PIXABAY_API_KEY") or os.getenv("UNSPLASH_ACCESS_KEY") or os.getenv("PEXELS_API_KEY")),
                 "naver_api": bool(os.getenv("NAVER_CLIENT_ID") and os.getenv("NAVER_CLIENT_SECRET"))
             },
             "competitor_history": comp_items[:20],
@@ -4221,28 +4221,25 @@ class MediaAndVoiceStudio:
 
     @staticmethod
     def search_stock_photos(query: str, orientation: str = "landscape") -> Dict:
-        pexels_key = (os.getenv("PEXELS_API_KEY") or "").strip()
-        if not pexels_key:
-            return {
-                "success": True,
-                "needs_key": True,
-                "env_var": "PEXELS_API_KEY",
-                "message": "Railway 환경변수에 무료 PEXELS_API_KEY를 추가하면 주제별 저작권 무료 고화질 실사 사진이 자동 검색됩니다!",
-                "photos": []
-            }
-
+        """
+        무료 상업용 고화질 실사 사진 멀티 엔진 검색:
+        1) PIXABAY_API_KEY (무료 즉시 발급)
+        2) UNSPLASH_ACCESS_KEY (무료 즉시 발급)
+        3) PEXELS_API_KEY (보유 시)
+        4) Openverse 공식 무료 상업용 API (API 키 전혀 없이도 즉시 작동!)
+        """
         # 한국어 주제를 깔끔한 영어 사진 검색어로 변환
         en_query = (query or "lifestyle").strip()
         if re.search(r"[가-힣]", en_query):
             low = en_query.lower()
             quick_map = [
-                (["날씨", "비", "눈", "우산", "하늘"], "seoul weather city sky"),
-                (["카페", "커피", "맛집", "음식", "요리"], "aesthetic korean cafe food"),
-                (["건강", "수면", "영양제", "운동", "식도염"], "healthy morning wellness lifestyle"),
-                (["아이폰", "갤럭시", "스마트폰", "노트북", "코딩", "ai"], "modern smartphone workspace desk"),
-                (["여행", "비행기", "공항", "기차", "호텔"], "travel airport window aesthetic"),
-                (["금융", "세금", "보험", "대출", "지원금", "재테크"], "finance desk calculator coffee"),
-                (["청소", "살림", "인테리어", "정리"], "clean cozy minimalist home")
+                (["날씨", "비", "눈", "우산", "하늘", "옷차림", "일교차"], "seoul city sky weather"),
+                (["카페", "커피", "맛집", "음식", "요리", "레시피"], "korean cafe coffee food"),
+                (["건강", "수면", "영양제", "운동", "식도염", "베개"], "healthy morning wellness lifestyle"),
+                (["아이폰", "갤럭시", "스마트폰", "노트북", "코딩", "ai", "통화녹음"], "modern smartphone workspace desk"),
+                (["여행", "비행기", "공항", "기차", "호텔", "ktx"], "travel airplane window aesthetic"),
+                (["금융", "세금", "보험", "대출", "지원금", "재테크", "피부양자", "연말정산"], "finance desk coffee notebook"),
+                (["청소", "살림", "인테리어", "정리", "청소기"], "clean cozy minimalist home")
             ]
             mapped = None
             for kws, en in quick_map:
@@ -4266,24 +4263,124 @@ class MediaAndVoiceStudio:
                     pass
             en_query = mapped or "minimalist lifestyle workspace"
 
+        # 1) Pixabay API (무료 · 즉시 발급)
+        pixabay_key = (os.getenv("PIXABAY_API_KEY") or "").strip()
+        if pixabay_key:
+            try:
+                p_ori = "vertical" if orientation == "portrait" else "horizontal"
+                r = requests.get("https://pixabay.com/api/", params={
+                    "key": pixabay_key,
+                    "q": en_query,
+                    "image_type": "photo",
+                    "orientation": p_ori,
+                    "safesearch": "true",
+                    "per_page": 6
+                }, timeout=8)
+                if r.status_code == 200:
+                    hits = r.json().get("hits", [])
+                    photos = [{
+                        "id": p.get("id"),
+                        "thumb": p.get("webformatURL"),
+                        "large": p.get("largeImageURL") or p.get("webformatURL"),
+                        "photographer": p.get("user", "Pixabay"),
+                        "provider": "Pixabay"
+                    } for p in hits if p.get("webformatURL")]
+                    if photos:
+                        return {"success": True, "provider": "Pixabay", "query_en": en_query, "photos": photos}
+            except Exception:
+                pass
+
+        # 2) Unsplash API (무료 · 즉시 발급)
+        unsplash_key = (os.getenv("UNSPLASH_ACCESS_KEY") or "").strip()
+        if unsplash_key:
+            try:
+                r = requests.get("https://api.unsplash.com/search/photos", params={
+                    "query": en_query,
+                    "per_page": 6,
+                    "orientation": orientation
+                }, headers={"Authorization": f"Client-ID {unsplash_key}"}, timeout=8)
+                if r.status_code == 200:
+                    results = r.json().get("results", [])
+                    photos = [{
+                        "id": p.get("id"),
+                        "thumb": p.get("urls", {}).get("small"),
+                        "large": p.get("urls", {}).get("regular"),
+                        "photographer": p.get("user", {}).get("name", "Unsplash"),
+                        "provider": "Unsplash"
+                    } for p in results if p.get("urls", {}).get("regular")]
+                    if photos:
+                        return {"success": True, "provider": "Unsplash", "query_en": en_query, "photos": photos}
+            except Exception:
+                pass
+
+        # 3) Pexels API (기존 키 보유 시)
+        pexels_key = (os.getenv("PEXELS_API_KEY") or "").strip()
+        if pexels_key:
+            try:
+                url = f"https://api.pexels.com/v1/search?query={urllib.parse.quote(en_query)}&per_page=6&orientation={orientation}"
+                r = requests.get(url, headers={"Authorization": pexels_key}, timeout=8)
+                if r.status_code == 200:
+                    photos = [{
+                        "id": p.get("id"),
+                        "thumb": p.get("src", {}).get("medium"),
+                        "large": p.get("src", {}).get("large2x") or p.get("src", {}).get("large"),
+                        "photographer": p.get("photographer", "Pexels"),
+                        "provider": "Pexels"
+                    } for p in r.json().get("photos", []) if p.get("src", {}).get("large")]
+                    if photos:
+                        return {"success": True, "provider": "Pexels", "query_en": en_query, "photos": photos}
+            except Exception:
+                pass
+
+        # 4) Openverse 무료 상업용 실사 API (API 키 전혀 없이도 100% 즉시 작동!)
         try:
-            url = f"https://api.pexels.com/v1/search?query={urllib.parse.quote(en_query)}&per_page=6&orientation={orientation}"
-            r = requests.get(url, headers={"Authorization": pexels_key}, timeout=8)
+            r = requests.get("https://api.openverse.org/v1/images/", params={
+                "q": en_query,
+                "license_type": "commercial",
+                "page_size": 8
+            }, headers={"User-Agent": "TistoryAIStudio/1.0"}, timeout=8)
             if r.status_code == 200:
                 photos = []
-                for p in r.json().get("photos", []):
-                    src = p.get("src", {})
-                    photos.append({
-                        "id": p.get("id"),
-                        "thumb": src.get("medium") or src.get("small"),
-                        "large": src.get("large2x") or src.get("large") or src.get("original"),
-                        "photographer": p.get("photographer", "Pexels"),
-                        "url": p.get("url", "https://www.pexels.com")
-                    })
-                return {"success": True, "needs_key": False, "query_en": en_query, "photos": photos}
-            return {"success": False, "error": f"Pexels API HTTP {r.status_code}", "photos": []}
+                for p in r.json().get("results", []):
+                    u = p.get("url") or ""
+                    if u.startswith("https://") and any(h in u for h in ["live.staticflickr.com", "upload.wikimedia.org", "images.unsplash.com", "cdn.pixabay.com"]):
+                        photos.append({
+                            "id": p.get("id"),
+                            "thumb": p.get("thumbnail") or u,
+                            "large": u,
+                            "photographer": p.get("creator") or "Openverse CC",
+                            "provider": "Openverse (무료)"
+                        })
+                if photos:
+                    return {"success": True, "provider": "Openverse (무료 · 키 불필요)", "query_en": en_query, "photos": photos[:6]}
         except Exception as e:
             return {"success": False, "error": str(e), "photos": []}
+
+        return {"success": False, "error": "실사 사진을 찾지 못했습니다. 잠시 후 다시 시도해 주세요.", "photos": []}
+
+    @staticmethod
+    def fetch_proxied_photo(raw_url: str):
+        """신뢰 스톡 사진 CDN 화이트리스트 전용 동일 출처 프록시 (Canvas CORS 오염 방지)"""
+        from urllib.parse import urlparse
+        parsed = urlparse(raw_url or "")
+        allowed_hosts = {
+            "pixabay.com", "cdn.pixabay.com",
+            "images.unsplash.com",
+            "images.pexels.com",
+            "live.staticflickr.com",
+            "upload.wikimedia.org"
+        }
+        if parsed.scheme != "https" or parsed.hostname not in allowed_hosts:
+            return None, None
+        try:
+            r = requests.get(raw_url, headers={"User-Agent": "TistoryAIStudio/1.0"}, timeout=10)
+            if r.status_code == 200 and r.content:
+                ctype = r.headers.get("Content-Type", "image/jpeg").split(";")[0]
+                if ctype.startswith("image/"):
+                    return r.content, ctype
+        except Exception:
+            pass
+        return None, None
 
 
 class CompetitorReverseAnalyzer:
@@ -4733,6 +4830,24 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps(radar, ensure_ascii=False).encode("utf-8"))
+            return
+
+        elif self.path.startswith("/api/media/proxy"):
+            from urllib.parse import urlparse, parse_qs
+            qs = parse_qs(urlparse(self.path).query)
+            raw_u = (qs.get("url") or [""])[0]
+            data_bytes, ctype = MediaAndVoiceStudio.fetch_proxied_photo(raw_u)
+            if data_bytes:
+                self.send_response(200)
+                self.send_header("Content-Type", ctype or "image/jpeg")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(data_bytes)
+            else:
+                self.send_response(404)
+                self._send_cors_headers()
+                self.end_headers()
             return
 
         elif self.path.startswith("/api/media/photos"):

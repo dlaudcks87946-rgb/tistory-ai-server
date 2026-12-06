@@ -43127,13 +43127,11 @@ function closeAllModals() {
 
         async searchPexelsBg() {
           const q = (this.data.hookTitle || 'lifestyle').slice(0, 32);
+          if (typeof showToast === 'function') showToast('🔍 주제에 맞는 무료 고화질 실사 배경을 찾는 중입니다...', 'info');
           try {
-            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/media/photos?q=${encodeURIComponent(q)}&orientation=portrait`);
+            const base = typeof API_BASE !== 'undefined' ? API_BASE : '';
+            const res = await fetch(`${base}/api/media/photos?q=${encodeURIComponent(q)}&orientation=portrait`);
             const j = await res.json();
-            if (j && j.needs_key) {
-              if (typeof showToast === 'function') showToast('💡 Railway 환경변수에 무료 PEXELS_API_KEY를 추가하면 주제별 실사 사진이 자동 검색됩니다! 지금은 [🖼️ 배경 사진 올리기]로 바로 적용할 수 있어요.', 'info');
-              return;
-            }
             if (j && j.photos && j.photos.length > 0) {
               const pick = j.photos[Math.floor(Math.random() * j.photos.length)];
               const img = new Image();
@@ -43143,10 +43141,16 @@ function closeAllModals() {
                 const clr = document.getElementById('vs-btn-clear-bg');
                 if (clr) clr.classList.remove('hidden');
                 this.renderFrame(this.currentTime);
-                if (typeof showToast === 'function') showToast(`📸 Pexels 무료 실사 배경 적용 완료! (Photo by ${pick.photographer})`, 'success');
+                if (typeof showToast === 'function') showToast(`📸 ${pick.provider || '무료 실사'} 배경 적용 완료! (다시 누르면 다른 사진으로 변경)`, 'success');
               };
-              img.src = pick.large;
+              img.onerror = () => {
+                if (typeof showToast === 'function') showToast('이미지 로드에 실패했습니다. [🔍 실사 배경]을 한 번 더 눌러주세요!', 'warning');
+              };
+              // 동일 출처 프록시로 로드하여 9:16 영상 저장(.webm) 시 CORS 오류 0%!
+              img.src = `${base}/api/media/proxy?url=${encodeURIComponent(pick.large)}`;
+              return;
             }
+            if (typeof showToast === 'function') showToast('적합한 실사 사진을 찾지 못했습니다. [🖼️ 배경 사진 올리기]를 이용해 보세요!', 'warning');
           } catch (e) {}
         },
 
@@ -44156,7 +44160,7 @@ function closeAllModals() {
               { ok: !!integ.gemini_api, name: '🧠 Gemini AI 원고·제목·다듬기', tip: 'GEMINI_API_KEY (필수 · 연결됨)' },
               { ok: !!integ.edge_tts, name: '🎙️ 한국어 AI 성우 (Edge-TTS)', tip: 'API 키 불필요 · 무료 고음질 내장!' },
               { ok: !!integ.postgresql_db, name: '🗄️ Railway PostgreSQL 영구 DB', tip: 'DATABASE_URL (원고·R&D 영구보존)' },
-              { ok: !!integ.pexels_api, name: '📸 Pexels 무료 고화질 실사 사진', tip: '선택: Railway에 PEXELS_API_KEY 추가 (무료)' },
+              { ok: true, name: '📸 무료 실사 사진 (Openverse 내장)', tip: '키 없이 즉시 작동! (선택: PIXABAY_API_KEY / UNSPLASH_ACCESS_KEY)' },
               { ok: !!integ.naver_api, name: '🟢 네이버 검색·트렌드 공식 API', tip: '선택: NAVER_CLIENT_ID / SECRET (무료)' }
             ];
             intBox.innerHTML = rows.map(r => `
