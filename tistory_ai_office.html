@@ -4512,7 +4512,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
               <div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
 
                   <span class="font-bold text-xs sm:text-sm text-slate-900">김대리의 실시간 트렌드 키워드 레이더</span>
 
@@ -4520,6 +4520,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
                     <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>LIVE
 
+                  </span>
+
+                  <span id="golden-live-timestamp" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800 border border-amber-300 font-bold flex items-center gap-1" title="2분마다 네이버·구글·시그널 실시간 황금키워드를 자동 갱신합니다">
+                    <i class="fa-solid fa-crown text-[9px] text-amber-600"></i>황금키워드 실시간 연동 대기 중...
                   </span>
 
                 </div>
@@ -14867,15 +14871,19 @@ if __name__ == "__main__":
 
 
 
-    // Append to Activity Log
+    // Append to Activity Log (영구 보존: localStorage에 최근 30건 자동 저장하여 새로고침해도 유지)
 
-    function addLog(sender, text, colorClass = 'text-slate-300') {
+    const OFFICE_LOGS_STORAGE_KEY = 'tistory_office_logs_v1';
+
+    function addLog(sender, text, colorClass = 'text-slate-300', skipSave = false, customTime = null) {
+
+      if (!elements.logContainer) return;
 
       const row = document.createElement('div');
 
       row.className = 'leading-relaxed flex items-start gap-1.5';
 
-      const time = new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const time = customTime || new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
       row.innerHTML = `<span class="text-slate-500 font-normal">[${time}]</span> <span class="font-bold ${colorClass}">[${sender}]</span> <span>${text}</span>`;
 
@@ -14883,6 +14891,28 @@ if __name__ == "__main__":
 
       elements.logContainer.scrollTop = elements.logContainer.scrollHeight;
 
+      if (!skipSave) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(OFFICE_LOGS_STORAGE_KEY) || '[]');
+          saved.push({ time, sender, text, colorClass });
+          const trimmed = saved.slice(-30);
+          localStorage.setItem(OFFICE_LOGS_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch (e) {}
+      }
+
+    }
+
+    function restorePersistentLogs() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(OFFICE_LOGS_STORAGE_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length > 0 && elements.logContainer) {
+          saved.forEach(item => {
+            if (item && item.sender && item.text) {
+              addLog(item.sender, item.text, item.colorClass || 'text-slate-300', true, item.time);
+            }
+          });
+        }
+      } catch (e) {}
     }
 
 
@@ -22312,7 +22342,132 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-    function mergeLiveKeywordsIntoRadar(liveList) {
+    const LIVE_GOLDEN_STORAGE_KEY = 'tistory_live_golden_keywords_v1';
+    const LIVE_RND_STORAGE_KEY = 'tistory_live_rnd_keywords_v1';
+    let lastGoldenSyncTs = 0;
+
+    function updateGoldenLiveTimestampBadge(updatedAt, count, isLiveServer = true) {
+      const el = document.getElementById('golden-live-timestamp');
+      if (!el) return;
+      const timeLabel = updatedAt ? (String(updatedAt).split(' ')[1] || updatedAt) : new Date().toLocaleTimeString('ko-KR', { hour12: false });
+      if (isLiveServer) {
+        el.className = "px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold flex items-center gap-1";
+        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>👑 황금키워드 LIVE ${count}건 · ${timeLabel} 갱신 (2분 자동)`;
+      } else {
+        el.className = "px-2 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800 border border-amber-300 font-bold flex items-center gap-1";
+        el.innerHTML = `<i class="fa-solid fa-database text-[9px] text-amber-600"></i>👑 캐시 황금키워드 ${count}건 (${timeLabel} 저장)`;
+      }
+    }
+
+    function mergeLiveGoldenKeywords(goldenList, updatedAt = '', persist = true) {
+      if (!Array.isArray(goldenList) || goldenList.length === 0) return 0;
+
+      // 기존에 주입된 이전 실시간 황금키워드 교체 (실시간 변화가 즉시 눈에 보이도록)
+      for (let i = RADAR_KEYWORDS_POOL.length - 1; i >= 0; i--) {
+        if (RADAR_KEYWORDS_POOL[i] && RADAR_KEYWORDS_POOL[i].isLiveGolden) {
+          shownKeywordIds.delete(RADAR_KEYWORDS_POOL[i].id);
+          RADAR_KEYWORDS_POOL.splice(i, 1);
+        }
+      }
+
+      let added = 0;
+      const nowHhmm = updatedAt ? (String(updatedAt).split(' ')[1] || '').slice(0, 5) : new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+
+      [...goldenList].reverse().forEach((item, idx) => {
+        if (!item || !item.keyword) return;
+        if (typeof UsedKeywordsManager !== 'undefined' && UsedKeywordsManager.isUsed(item.keyword)) return;
+
+        const newId = item.id || `live_golden_${Date.now()}_${idx}`;
+        const isSurge = (item.badge || '').includes('급상승') || (item.badge || '').includes('실검');
+        RADAR_KEYWORDS_POOL.unshift({
+          id: newId,
+          category: 'golden',
+          catLabel: item.category || '황금키워드',
+          keyword: item.keyword,
+          traffic: item.est_cpc_krw ? `${item.traffic || 'LIVE'} · ${item.est_cpc_krw}` : (item.traffic || '🔥 실시간 급상승'),
+          badge: item.badge || `🔴 LIVE ${nowHhmm}`,
+          badgeColor: isSurge
+            ? 'bg-rose-100 text-rose-800 border-rose-300'
+            : 'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-900 border-amber-400',
+          desc: item.desc || `[${item.source || '포털 실시간'} · ${nowHhmm}] 지금 검색량이 증가 중인 고단가 황금 키워드`,
+          isLive: true,
+          isLiveGolden: true,
+          updatedAt: item.updated_at || updatedAt
+        });
+        shownKeywordIds.delete(newId);
+        added++;
+      });
+
+      if (persist && added > 0) {
+        try {
+          localStorage.setItem(LIVE_GOLDEN_STORAGE_KEY, JSON.stringify({
+            keywords: goldenList.slice(0, 16),
+            updated_at: updatedAt || new Date().toLocaleTimeString('ko-KR', { hour12: false })
+          }));
+        } catch (e) {}
+      }
+
+      return added;
+    }
+
+    function restoreCachedLiveKeywords() {
+      try {
+        const savedGolden = JSON.parse(localStorage.getItem(LIVE_GOLDEN_STORAGE_KEY) || 'null');
+        if (savedGolden && Array.isArray(savedGolden.keywords) && savedGolden.keywords.length > 0) {
+          const cnt = mergeLiveGoldenKeywords(savedGolden.keywords, savedGolden.updated_at || '', false);
+          if (cnt > 0) updateGoldenLiveTimestampBadge(savedGolden.updated_at, cnt, false);
+        }
+      } catch (e) {}
+      try {
+        const savedRnd = JSON.parse(localStorage.getItem(LIVE_RND_STORAGE_KEY) || 'null');
+        if (Array.isArray(savedRnd) && savedRnd.length > 0) {
+          mergeLiveKeywordsIntoRadar(savedRnd, false);
+        }
+      } catch (e) {}
+    }
+
+    async function syncRealtimeGoldenKeywords(forceRefresh = false, silent = true) {
+      const base = getRndServerBase();
+      const nowMs = Date.now();
+      if (!forceRefresh && (nowMs - lastGoldenSyncTs) < 15000) return false;
+
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(`${base}/api/golden/realtime?refresh=${forceRefresh ? '1' : '0'}`, {
+          method: 'GET',
+          cache: 'no-cache',
+          signal: controller.signal
+        });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error('Golden API HTTP ' + res.status);
+        const json = await res.json();
+        const data = json.data || {};
+        const list = data.keywords || [];
+        if (list.length > 0) {
+          lastGoldenSyncTs = Date.now();
+          const added = mergeLiveGoldenKeywords(list, data.updated_at || '', true);
+          updateGoldenLiveTimestampBadge(data.updated_at, added, true);
+          if (currentRadarFilter === 'golden' || currentRadarFilter === 'all' || forceRefresh) {
+            renderKeywordRadar(currentRadarFilter, false);
+          }
+          if (!silent) {
+            showToast(`👑 실시간 황금키워드 ${added}건이 네이버·구글·시그널 기준으로 방금 갱신되었습니다!`, 'success');
+            addLog("김대리", `👑 [황금키워드 실시간 갱신] 포털 급상승·자동완성 기반 LIVE 황금키워드 ${added}건 교체 완료 (${data.updated_at || 'LIVE'})`, "text-amber-400");
+          }
+          return true;
+        }
+      } catch (e) {
+        console.warn('[Golden LIVE] Sync skipped/offline:', e);
+        if (!silent) {
+          showToast("💡 서버 미연결 상태: 저장된 최근 황금키워드를 표시합니다. (웹으로_실행.bat 또는 Railway 연동 시 2분마다 실시간 갱신)", "info");
+        }
+      }
+      return false;
+    }
+    window.syncRealtimeGoldenKeywords = syncRealtimeGoldenKeywords;
+
+    function mergeLiveKeywordsIntoRadar(liveList, persist = true) {
 
       if (!Array.isArray(liveList) || liveList.length === 0) return 0;
 
@@ -22362,7 +22517,9 @@ async function triggerRealPublish(payloadData = null) {
 
             traffic: item.traffic || '월 6.4만회',
 
-            desc: `${item.source || 'Google/Naver LIVE'} 실시간 수집 연관 키워드 (경쟁도 낮음·상위노출 유망)`
+            desc: `${item.source || 'Google/Naver LIVE'} 실시간 수집 연관 키워드 (경쟁도 낮음·상위노출 유망)`,
+
+            isLive: true
 
           });
 
@@ -22373,6 +22530,12 @@ async function triggerRealPublish(payloadData = null) {
         }
 
       });
+
+      if (persist && liveList.length > 0) {
+        try {
+          localStorage.setItem(LIVE_RND_STORAGE_KEY, JSON.stringify(liveList.slice(0, 16)));
+        } catch (e) {}
+      }
 
       return added;
 
@@ -22398,17 +22561,23 @@ async function triggerRealPublish(payloadData = null) {
 
         const added = mergeLiveKeywordsIntoRadar(data.live_keywords || []);
 
-        if (added > 0) {
+        let goldenAdded = 0;
+        if (Array.isArray(data.golden_keywords) && data.golden_keywords.length > 0) {
+          goldenAdded = mergeLiveGoldenKeywords(data.golden_keywords, data.golden_updated_at || data.last_crawled_at || '', true);
+          if (goldenAdded > 0) updateGoldenLiveTimestampBadge(data.golden_updated_at || data.last_crawled_at, goldenAdded, true);
+        }
+
+        if (added > 0 || goldenAdded > 0) {
 
           renderKeywordRadar(currentRadarFilter, false);
 
           if (!silent) {
 
-            showToast(`🔬 실시간 포털 연관키워드 ${added}건을 레이더에 추가했습니다!`, 'success');
+            showToast(`🔬 실시간 키워드 ${added + goldenAdded}건을 레이더에 반영했습니다!`, 'success');
 
           }
 
-          addLog("송연구원", `🔬 [24/7 R&D 서버 동기화] 실시간 포털 연관키워드 ${added}건 신규 반영 완료 (${data.last_crawled_at || 'LIVE'})`, "text-purple-400");
+          addLog("송연구원", `🔬 [24/7 R&D 서버 동기화] 실시간 연관키워드 ${added}건 · 황금키워드 ${goldenAdded}건 갱신 완료 (${data.last_crawled_at || 'LIVE'})`, "text-purple-400");
 
         }
 
@@ -22562,10 +22731,15 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-    // 초기 로드 시 백그라운드 R&D 캐시 동기화 및 60초 주기 자동 폴링
+    // 초기 로드 시 캐시된 실시간 키워드 즉시 복원 + 백그라운드 실시간 황금키워드 & R&D 자동 동기화 (2분 주기 실시간 갱신)
 
-    setTimeout(() => syncRailwayLiveRnd(true), 800);
+    setTimeout(() => {
+      restoreCachedLiveKeywords();
+      syncRealtimeGoldenKeywords(false, true);
+      syncRailwayLiveRnd(true);
+    }, 600);
 
+    setInterval(() => syncRealtimeGoldenKeywords(true, true), 120000);
     setInterval(() => syncRailwayLiveRnd(true), 60000);
 
 
@@ -22907,8 +23081,13 @@ async function triggerRealPublish(payloadData = null) {
       }
 ];
 
-    function generateMoreGoldenKeywords() {
+    async function generateMoreGoldenKeywords() {
       sound.playChime();
+      const liveOk = await syncRealtimeGoldenKeywords(true, false);
+      if (liveOk) {
+        renderKeywordRadar('golden', false);
+        return;
+      }
       let addedCount = 0;
       const shuffledSeeds = [...GOLDEN_SEEDS_POOL].sort(() => 0.5 - Math.random());
       
@@ -22931,8 +23110,7 @@ async function triggerRealPublish(payloadData = null) {
       });
 
       renderKeywordRadar('golden', false);
-      showToast(`👑 실시간 조회수 폭발 황금키워드 ${addedCount}개가 새로 발굴되었습니다!`, "success");
-      addLog("김대리", `👑 [황금키워드 발굴] 포털 유입량이 검증된 고단가 황금 롱테일 키워드 ${addedCount}개를 추천 목록 최상단에 배치했습니다.`, "text-amber-400");
+      showToast(`👑 오프라인 모드 황금키워드 ${addedCount}개가 추가되었습니다!`, "info");
     }
 
     function closePublishModal() {
@@ -25449,7 +25627,47 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-      // 3. 현재 턴에 아직 표시되지 않은 키워드 우선 선발
+      // 3. 실시간 LIVE 황금키워드를 최우선으로 배치하여 매 갱신마다 최신 실시간 키워드가 즉시 눈에 보이도록 구성!
+
+      const liveItems = unUsedPool.filter(k => k.isLiveGolden || k.isLive);
+      const staticItems = unUsedPool.filter(k => !k.isLiveGolden && !k.isLive);
+
+      if (filterCat === 'golden' && liveItems.length > 0) {
+        let liveAvail = liveItems.filter(k => !shownKeywordIds.has(k.id));
+        if (liveAvail.length < Math.min(count, liveItems.length)) {
+          liveItems.forEach(k => shownKeywordIds.delete(k.id));
+          liveAvail = [...liveItems];
+        }
+        const pickedLive = liveAvail.slice(0, count);
+        let picked = [...pickedLive];
+        if (picked.length < count) {
+          const rest = [...staticItems].sort(() => 0.5 - Math.random()).slice(0, count - picked.length);
+          picked = picked.concat(rest);
+        }
+        picked.forEach(k => shownKeywordIds.add(k.id));
+        return picked;
+      }
+
+      // '전체' 탭에서도 실시간 LIVE 황금키워드 최대 3개를 최상단에 우선 노출
+      if (filterCat === 'all' && liveItems.length > 0) {
+        const liveTop = liveItems.slice(0, Math.min(3, liveItems.length));
+        const liveIds = new Set(liveTop.map(k => k.id));
+        let restAvail = unUsedPool.filter(k => !liveIds.has(k.id) && !shownKeywordIds.has(k.id));
+        if (restAvail.length < (count - liveTop.length)) {
+          unUsedPool.forEach(k => shownKeywordIds.delete(k.id));
+          restAvail = unUsedPool.filter(k => !liveIds.has(k.id));
+        }
+        const shuffledRest = [...restAvail];
+        for (let i = shuffledRest.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledRest[i], shuffledRest[j]] = [shuffledRest[j], shuffledRest[i]];
+        }
+        const selected = liveTop.concat(shuffledRest.slice(0, count - liveTop.length));
+        selected.forEach(k => shownKeywordIds.add(k.id));
+        return selected;
+      }
+
+      // 4. 일반 카테고리: 현재 턴에 아직 표시되지 않은 키워드 우선 선발
 
       let available = unUsedPool.filter(k => !shownKeywordIds.has(k.id));
 
@@ -26139,6 +26357,9 @@ async function triggerRealPublish(payloadData = null) {
 
         currentRadarFilter = cat;
         renderKeywordRadar(currentRadarFilter, false);
+        if (cat === 'golden') {
+          syncRealtimeGoldenKeywords(false, true);
+        }
 
       });
 
@@ -26150,7 +26371,7 @@ async function triggerRealPublish(payloadData = null) {
 
     if (btnRefreshRadar) {
 
-      btnRefreshRadar.addEventListener('click', () => {
+      btnRefreshRadar.addEventListener('click', async () => {
 
         sound.playChime();
 
@@ -26160,8 +26381,19 @@ async function triggerRealPublish(payloadData = null) {
 
           refreshIcon.classList.add('fa-spin');
 
-          setTimeout(() => refreshIcon.classList.remove('fa-spin'), 650);
+        }
 
+        if (currentRadarFilter === 'golden' || currentRadarFilter === 'all') {
+          const liveUpdated = await syncRealtimeGoldenKeywords(true, false);
+          if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+          if (liveUpdated) {
+            setBubble(elements.charKim, "👑 네이버·구글·시그널 실시간 황금키워드 갱신 완료!", 2800);
+            return;
+          }
+        }
+
+        if (refreshIcon) {
+          setTimeout(() => refreshIcon.classList.remove('fa-spin'), 450);
         }
 
         renderKeywordRadar(currentRadarFilter, true);
@@ -35310,6 +35542,9 @@ function closeAllModals() {
         try {
 
           localStorage.removeItem(this.STORAGE_KEY);
+          localStorage.removeItem(OFFICE_LOGS_STORAGE_KEY);
+          localStorage.removeItem(LIVE_GOLDEN_STORAGE_KEY);
+          localStorage.removeItem(LIVE_RND_STORAGE_KEY);
 
           showToast("저장된 작업 기록이 초기화되었습니다. 기본 상태로 새로고침합니다.", "info");
 
@@ -35326,6 +35561,8 @@ function closeAllModals() {
 
 
     // Initial Setups (기본화면 기준 및 대사 끔 기본값 유지)
+    if (typeof restorePersistentLogs === 'function') restorePersistentLogs();
+    if (typeof restoreCachedLiveKeywords === 'function') restoreCachedLiveKeywords();
     if (typeof UsedKeywordsManager !== 'undefined') UsedKeywordsManager.syncWithServer();
     if (typeof OfficePersistenceManager !== 'undefined') OfficePersistenceManager.restoreState();
 

@@ -2921,32 +2921,199 @@ class RealtimeTrendingCollector:
         except Exception as e:
             print(f"[트렌드수집기] ⚠️ Signal 실검 수집 참고: {e}")
 
-        # 3. 고단가 황금 롱테일 키워드
-        golden_pool = [
-            {"keyword": "2026 청년도약계좌 조건 및 정부기여금 최대 144만원 수령법", "traffic": "월 12.8만 회", "category": "지원금/복지", "badge": "고단가CPC"},
-            {"keyword": "연말정산 13월의 월급 환급금 조회 방법 및 세액공제 꿀팁", "traffic": "월 15.4만 회", "category": "세금/재테크", "badge": "고단가CPC"},
-            {"keyword": "2026 건강보험료 피부양자 탈락 기준 및 유지 꿀팁", "traffic": "월 9.6만 회", "category": "건강보험", "badge": "트래픽폭발"},
-            {"keyword": "국민건강보험 본인부담상한제 사후환급금 1인당 132만원 신청법", "traffic": "월 8.2만 회", "category": "환급금", "badge": "황금키워드"},
-            {"keyword": "티스토리 구글 애드센스 승인 기간 단축 및 단가 3배 공략법", "traffic": "월 6.5만 회", "category": "블로그수익", "badge": "수익형"},
-            {"keyword": "Cursor AI 및 최신 AI 코딩 도구 실무 생산성 500% 극대화 팁", "traffic": "월 5.1만 회", "category": "IT/AI", "badge": "테크트렌드"},
-            {"keyword": "2026 부모급여 및 아동수당 신청 자격 지급일 총정리", "traffic": "월 11.2만 회", "category": "정부지원금", "badge": "트래픽폭발"},
-            {"keyword": "주택청약 1순위 조건 및 특별공급 가점 계산기 활용법", "traffic": "월 8.7만 회", "category": "부동산/청약", "badge": "고단가CPC"}
-        ]
-        for idx, g in enumerate(golden_pool, 1):
+        # 3. 실시간 고단가 황금 롱테일 키워드 (포털 자동완성 + 급상승 트렌드 실시간 연동)
+        live_golden = cls.collect_live_golden_keywords(force_refresh=False)
+        for idx, g in enumerate(live_golden.get("keywords", [])[:12], 1):
             g_data = {
                 "rank": idx,
-                "keyword": g["keyword"],
-                "traffic": g["traffic"],
-                "source": "황금키워드",
-                "category": g["category"],
-                "badge": g["badge"],
-                "is_used": check_used(g["keyword"])
+                "keyword": g.get("keyword", ""),
+                "traffic": g.get("traffic", "실시간 급상승"),
+                "source": g.get("source", "실시간 황금키워드"),
+                "category": g.get("category", "황금키워드"),
+                "badge": g.get("badge", "👑 LIVE 황금"),
+                "est_cpc_krw": g.get("est_cpc_krw", ""),
+                "is_used": g.get("is_used", check_used(g.get("keyword", "")))
             }
             results["golden_keywords"].append(g_data)
-            if not any(x["keyword"] == g["keyword"] for x in results["all_combined"]):
+            if not any(x["keyword"] == g_data["keyword"] for x in results["all_combined"]):
                 results["all_combined"].append(g_data)
 
+        # 실시간 트렌드 수집 결과 DB 영구 캐시 보존
+        try:
+            DatabaseManager.save_rnd_cache("trends_realtime_cache", results)
+        except Exception:
+            pass
+
         return results
+
+    GOLDEN_SEED_POOL = [
+        {"seed": "연말정산 ", "cat": "세금/절세", "cpc_cat": "tax"},
+        {"seed": "실손보험 청구 ", "cat": "보험/의료", "cpc_cat": "insurance"},
+        {"seed": "주택담보대출 금리 ", "cat": "금융/대출", "cpc_cat": "finance"},
+        {"seed": "건강보험 피부양자 ", "cat": "건강보험", "cpc_cat": "insurance"},
+        {"seed": "청년도약계좌 ", "cat": "정부지원금", "cpc_cat": "finance"},
+        {"seed": "퇴직연금 IRP ", "cat": "금융/절세", "cpc_cat": "finance"},
+        {"seed": "다이렉트 자동차보험 ", "cat": "보험/차량", "cpc_cat": "insurance"},
+        {"seed": "근로장려금 신청 ", "cat": "정부지원금", "cpc_cat": "tax"},
+        {"seed": "종합소득세 환급 ", "cat": "세금/환급", "cpc_cat": "tax"},
+        {"seed": "증여세 면제 ", "cat": "세무/부동산", "cpc_cat": "tax"},
+        {"seed": "K-패스 교통카드 ", "cat": "생활/절약", "cpc_cat": "finance"},
+        {"seed": "전기요금 절약 ", "cat": "생활/절약", "cpc_cat": "finance"},
+        {"seed": "아이폰 배터리 ", "cat": "IT/스마트폰", "cpc_cat": "tech"},
+        {"seed": "갤럭시 통화녹음 ", "cat": "IT/스마트폰", "cpc_cat": "tech"},
+        {"seed": "챗GPT 유료 ", "cat": "IT/AI", "cpc_cat": "tech"},
+        {"seed": "주택청약 1순위 ", "cat": "부동산/청약", "cpc_cat": "tax"},
+        {"seed": "파킹통장 금리 ", "cat": "금융/재테크", "cpc_cat": "finance"},
+        {"seed": "다자녀 혜택 ", "cat": "정부지원금", "cpc_cat": "tax"},
+        {"seed": "소상공인 지원금 ", "cat": "정부지원금", "cpc_cat": "finance"},
+        {"seed": "영양제 복용시간 ", "cat": "건강/웰빙", "cpc_cat": "insurance"}
+    ]
+
+    _golden_lock = threading.RLock()
+
+    @classmethod
+    def collect_live_golden_keywords(cls, force_refresh: bool = False) -> Dict:
+        """구글 트렌드 KR + 시그널 실검 + 네이버/구글 실시간 자동완성 기반 실시간 황금키워드 동적 발굴 & DB 영구 캐싱"""
+        import urllib.request, xml.etree.ElementTree as ET, random
+
+        with cls._golden_lock:
+            now_ts = time.time()
+            cached = None
+            try:
+                cached = DatabaseManager.load_rnd_cache("golden_keywords_live")
+            except Exception:
+                cached = None
+
+            if not force_refresh and cached and isinstance(cached, dict):
+                saved_ts = float(cached.get("timestamp", 0) or 0)
+                if (now_ts - saved_ts) < 90 and cached.get("keywords"):
+                    return cached
+
+            used_list = KeywordRadar.get_used_keywords()
+            used_norm = ["".join(u.lower().split()) for u in used_list]
+
+            def check_used(kw: str) -> bool:
+                if not kw:
+                    return False
+                knorm = "".join(kw.lower().split())
+                return any(knorm == u or (len(knorm) >= 6 and (knorm in u or u in knorm)) for u in used_norm)
+
+            headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36"}
+            live_items = []
+            seen_norms = set()
+            now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            hhmm = datetime.now().strftime("%H:%M")
+
+            def add_item(kw: str, cat_label: str, source: str, traffic: str, cpc_cat: str = "finance", badge_override: str = ""):
+                clean_kw = re.sub(r'\s+', ' ', (kw or '').strip())
+                if len(clean_kw) < 4:
+                    return
+                # 디시/나무위키 등 커뮤니티성 잡음 제외
+                if any(bad in clean_kw.lower() for bad in ['디시', '나무위키', '갤러리', '더쿠', '에펨', '일베', '토토', '카지노']):
+                    return
+                knorm = "".join(clean_kw.lower().split())
+                if knorm in seen_norms or check_used(clean_kw):
+                    return
+                seen_norms.add(knorm)
+
+                cpc_eval = HighCpcRadarEngine.evaluate_cpc(clean_kw)
+                score = cpc_eval.get("cpc_score", 60)
+                est_krw = cpc_eval.get("est_cpc_krw", "약 2,800원")
+                tier = cpc_eval.get("tier", "A급")
+                badge = badge_override or (f"👑 LIVE {tier.split(' ')[0]}" if score >= 70 else "🔴 LIVE 황금")
+
+                live_items.append({
+                    "id": f"live_golden_{int(now_ts)}_{len(live_items)}",
+                    "keyword": clean_kw,
+                    "category": cat_label,
+                    "cpc_category": cpc_cat,
+                    "traffic": traffic,
+                    "source": source,
+                    "badge": badge,
+                    "est_cpc_krw": est_krw,
+                    "est_cpc_usd": cpc_eval.get("est_cpc_usd", "$2.00"),
+                    "cpc_score": score,
+                    "tier": tier,
+                    "updated_at": now_str,
+                    "updated_hhmm": hhmm,
+                    "is_live": True,
+                    "is_used": False,
+                    "desc": f"[{source} · {hhmm} 실시간] 예상 단가 {est_krw} · 지금 검색량 급상승 중인 황금 키워드"
+                })
+
+            # 1) Google Trends KR RSS 실시간 급상승 + 자동완성 롱테일 확장
+            try:
+                req = urllib.request.Request('https://trends.google.co.kr/trending/rss?geo=KR', headers=headers)
+                with urllib.request.urlopen(req, timeout=4) as resp:
+                    root = ET.fromstring(resp.read())
+                gt_entries = []
+                for item in root.findall('.//item')[:10]:
+                    t_el = item.find('title')
+                    a_el = item.find('{https://trends.google.com/trending/rss}approx_traffic')
+                    if t_el is not None and t_el.text:
+                        gt_entries.append((t_el.text.strip(), a_el.text if a_el is not None else "10,000+"))
+                random.shuffle(gt_entries)
+                for title, approx in gt_entries[:4]:
+                    # 스포츠 경기 대진표(A 대 B)나 단순 인명보다 정보성/확장 가능 검색어 우선 확장
+                    if ' 대 ' in title:
+                        continue
+                    suggs = RealtimeRndEngine.fetch_portal_suggestions(title)
+                    chosen = [s for s in suggs if len(s) >= len(title) + 2][:2]
+                    if chosen:
+                        for s in chosen:
+                            add_item(s, "실시간 급상승", "Google Trends+자동완성 LIVE", f"🔥 {approx} 급상승", "tech", "🔥 LIVE 급상승")
+                    else:
+                        add_item(f"{title} 최신 핵심 정리 및 신청·확인 방법", "실시간 급상승", "Google Trends LIVE", f"🔥 {approx} 급상승", "tech", "🔥 LIVE 급상승")
+            except Exception as e:
+                print(f"[황금키워드 LIVE] Google Trends 수집 참고: {e}")
+
+            # 2) Signal 실시간 검색어 중 정보성 이슈 자동 발굴
+            try:
+                req = urllib.request.Request('https://api.signal.bz/news/realtime', headers=headers)
+                with urllib.request.urlopen(req, timeout=4) as resp:
+                    sig_data = json.loads(resp.read().decode('utf-8'))
+                top10 = sig_data.get('top10', [])
+                for row in top10[:10]:
+                    kw = (row.get('keyword') or '').strip()
+                    rank = row.get('rank', 0)
+                    if kw and any(k in kw for k in ['지원', '할인', '혜택', '연금', '세금', '금리', '보험', '환급', '구독', '요금', 'AI', '앱', '신청', '발급', '날씨', '폭우', '교통', '대출', '청약', '건강']):
+                        add_item(kw, "실시간 이슈", "Signal 실검 LIVE", f"⚡ 실검 {rank}위", "finance", f"⚡ 실검 {rank}위")
+            except Exception as e:
+                print(f"[황금키워드 LIVE] Signal 실검 수집 참고: {e}")
+
+            # 3) 고단가 CPC 시드 랜덤 로테이션 → 네이버 & 구글 실시간 자동완성 크롤링
+            rotated_seeds = random.sample(cls.GOLDEN_SEED_POOL, min(6, len(cls.GOLDEN_SEED_POOL)))
+            for s_obj in rotated_seeds:
+                seed_q = s_obj["seed"]
+                suggs = RealtimeRndEngine.fetch_portal_suggestions(seed_q)
+                if suggs:
+                    random.shuffle(suggs)
+                    for idx, kw in enumerate(suggs[:3]):
+                        traffic_str = f"🔥 실시간 TOP{idx + 1}"
+                        add_item(kw, s_obj["cat"], "네이버·구글 실시간 자동완성", traffic_str, s_obj["cpc_cat"])
+
+            # 고단가 CPC 점수 + 실시간 급상승 순으로 정렬 (매 갱신마다 상위 노출 다양성 확보)
+            live_items.sort(key=lambda x: (x.get("cpc_score", 0), 1 if "급상승" in x.get("badge", "") else 0), reverse=True)
+
+            # 만약 외부 네트워크가 완전히 차단된 환경이라면 이전 DB 캐시를 안전하게 재사용
+            if not live_items and cached and cached.get("keywords"):
+                return cached
+
+            result_payload = {
+                "keywords": live_items[:16],
+                "count": len(live_items[:16]),
+                "updated_at": now_str,
+                "updated_hhmm": hhmm,
+                "timestamp": now_ts,
+                "sources": ["Google Trends KR LIVE", "Signal 실검 LIVE", "Naver 실시간 자동완성", "Google 실시간 자동완성"]
+            }
+
+            try:
+                DatabaseManager.save_rnd_cache("golden_keywords_live", result_payload)
+            except Exception:
+                pass
+
+            return result_payload
 
 
 class RealtimeRndEngine:
@@ -3178,6 +3345,14 @@ class RealtimeRndEngine:
 
             cls._state["live_keywords"] = discovered[:12]
 
+            # 실시간 황금키워드도 24/7 백그라운드 크롤링 주기에 맞춰 자동 갱신 & DB 저장
+            try:
+                golden_live = RealtimeTrendingCollector.collect_live_golden_keywords(force_refresh=True)
+                cls._state["golden_keywords"] = golden_live.get("keywords", [])[:12]
+                cls._state["golden_updated_at"] = golden_live.get("updated_at")
+            except Exception as g_err:
+                print(f"[R&D 실시간 크롤러] ⚠️ 황금키워드 동시 갱신 참고: {g_err}")
+
             cls._state["total_analyzed"] = int(cls._state.get("total_analyzed", 18450)) + len(discovered) * 14
 
             cls._state["last_crawled_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -3309,16 +3484,36 @@ class SearchIndexBooster:
         res_entry["google_inspect_url"] = f"https://search.google.com/search-console/inspect?resource_id={urllib.parse.quote(base_blog + '/')}&id={urllib.parse.quote(target_url)}"
         res_entry["naver_console_url"] = "https://searchadvisor.naver.com/console/board"
 
+        cls._load_history()
         cls.RECENT_RESULTS.insert(0, res_entry)
         if len(cls.RECENT_RESULTS) > 20:
             cls.RECENT_RESULTS.pop()
+        try:
+            DatabaseManager.save_rnd_cache("index_boost_history", {
+                "recent_results": cls.RECENT_RESULTS[:20],
+                "last_ping_time": cls.LAST_PING_TIME
+            })
+        except Exception:
+            pass
 
         success_cnt = sum(1 for e in res_entry["engines"] if e.get("success"))
         print(f"[색인 부스터] ⚡ '{target_url}' 검색엔진 로봇 1초 호출 완료 ({success_cnt}/{len(res_entry['engines'])} 채널 성공)")
         return res_entry
 
     @classmethod
+    def _load_history(cls):
+        if not cls.RECENT_RESULTS:
+            try:
+                saved = DatabaseManager.load_rnd_cache("index_boost_history")
+                if saved and isinstance(saved, dict) and isinstance(saved.get("recent_results"), list):
+                    cls.RECENT_RESULTS = saved["recent_results"][:20]
+                    cls.LAST_PING_TIME = float(saved.get("last_ping_time", 0) or 0)
+            except Exception:
+                pass
+
+    @classmethod
     def get_status(cls, blog_name: str = "lanchan") -> Dict[str, Any]:
+        cls._load_history()
         base_blog = f"https://{blog_name}.tistory.com"
         return {
             "success": True,
@@ -3545,10 +3740,33 @@ class HighCpcRadarEngine:
 
     @classmethod
     def get_cpc_keywords(cls, category: str = "all") -> List[Dict]:
-        """카테고리별 고단가 키워드 목록 반환"""
-        if not category or category == "all":
-            return cls.CPC_KEYWORD_DATABASE
-        return [item for item in cls.CPC_KEYWORD_DATABASE if item.get("category") == category]
+        """실시간 크롤링된 고단가 황금 키워드 + 카테고리별 고단가 키워드 통합 반환"""
+        live_rows = []
+        try:
+            live_payload = RealtimeTrendingCollector.collect_live_golden_keywords(force_refresh=False)
+            for item in live_payload.get("keywords", []):
+                if category and category != "all" and item.get("cpc_category") != category:
+                    continue
+                live_rows.append({
+                    "keyword": item.get("keyword", ""),
+                    "category": item.get("cpc_category", "finance"),
+                    "cat_label": f"🔴 LIVE · {item.get('category', '황금키워드')}",
+                    "est_cpc": f"{item.get('est_cpc_usd', '$3.20')} ({item.get('est_cpc_krw', '약 4,500원')})",
+                    "competition": "실시간 수집",
+                    "adsense_tier": item.get("tier", "A급 (실시간)"),
+                    "tag": item.get("badge", "👑 LIVE 황금"),
+                    "is_live": True,
+                    "updated_at": item.get("updated_at", "")
+                })
+        except Exception:
+            pass
+
+        base = cls.CPC_KEYWORD_DATABASE if (not category or category == "all") else [
+            item for item in cls.CPC_KEYWORD_DATABASE if item.get("category") == category
+        ]
+        seen = {r["keyword"] for r in live_rows}
+        merged = live_rows + [b for b in base if b["keyword"] not in seen]
+        return merged
 
     @classmethod
     def evaluate_cpc(cls, keyword: str) -> Dict:
@@ -3821,6 +4039,21 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "success": True,
                 "data": trends_data
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path.startswith("/api/golden/realtime"):
+            query = urllib.parse.urlparse(self.path).query
+            params = urllib.parse.parse_qs(query)
+            force_refresh = params.get("refresh", ["0"])[0] in ("1", "true", "yes")
+            golden_data = RealtimeTrendingCollector.collect_live_golden_keywords(force_refresh=force_refresh)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "data": golden_data
             }, ensure_ascii=False).encode("utf-8"))
             return
 
