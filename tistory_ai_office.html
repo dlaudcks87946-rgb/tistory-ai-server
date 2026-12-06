@@ -10056,6 +10056,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         </div>
       </div>
 
+      <!-- ✨ AI 원고 고퀄리티 3종 원클릭 다듬기 바 -->
+      <div id="report-polish-bar" class="bg-white rounded-2xl px-5 py-3 border border-purple-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-[11px]">✨ 원고 퀄리티 업그레이드</span>
+          <span id="polish-status-msg" class="text-slate-500 text-[11px] font-medium">발행 전 1클릭으로 말투·깊이·내부링크를 프로 에디터 수준으로 다듬어 보세요</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-polish-btn="human_tone" onclick="ArticlePolishStudio.run('human_tone')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition cursor-pointer">🗣️ 진짜 사람 말투로 다듬기</button>
+          <button type="button" data-polish-btn="deepen_examples" onclick="ArticlePolishStudio.run('deepen_examples')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs transition cursor-pointer">📊 예시·수치·표 보강</button>
+          <button type="button" data-polish-btn="internal_links" onclick="ArticlePolishStudio.run('internal_links')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs transition cursor-pointer">🔗 내 DB 관련글 내부링크 추가</button>
+        </div>
+      </div>
+
 
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -39186,12 +39199,13 @@ function closeAllModals() {
         </button>
       </div>
 
-      <!-- 4 Practical R&D Tabs -->
+      <!-- 5 Practical R&D Tabs -->
       <div class="bg-purple-50/80 px-4 sm:px-5 pt-3 pb-2.5 border-b border-purple-200/70 flex flex-wrap items-center gap-1.5 text-xs">
         <button type="button" data-rnd-tab="lsi" onclick="BlogRndLabHub.switchTab('lsi')" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-extrabold cursor-pointer transition shadow-2xs">🔎 롱테일 키워드 발굴</button>
+        <button type="button" data-rnd-tab="season" onclick="BlogRndLabHub.switchTab('season')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🗓️ 시즌 선점 레이더</button>
         <button type="button" data-rnd-tab="competitor" onclick="BlogRndLabHub.switchTab('competitor')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🕵️‍♂️ 경쟁자 역분석 보관함 <span id="rnd-tab-comp-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="cpc" onclick="BlogRndLabHub.switchTab('cpc')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">💰 CPC 평가 보관함 <span id="rnd-tab-cpc-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">0</span></button>
-        <button type="button" data-rnd-tab="status" onclick="BlogRndLabHub.switchTab('status')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">📊 DB 영구 저장 현황</button>
+        <button type="button" data-rnd-tab="status" onclick="BlogRndLabHub.switchTab('status')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">📊 DB · 연동 현황</button>
       </div>
 
       <!-- Body Panels -->
@@ -39221,6 +39235,18 @@ function closeAllModals() {
           </div>
         </div>
 
+        <!-- TAB 1.5: 🗓️ 시즌 · 캘린더 선점 키워드 레이더 -->
+        <div id="rnd-panel-season" class="hidden space-y-3">
+          <div class="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-2xl border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div id="rnd-season-title" class="font-extrabold text-amber-950 text-sm">🗓️ 2~4주 뒤 검색량 폭발 예정 시즌 선점 키워드</div>
+              <p class="text-[11px] text-amber-800 mt-0.5">블로그 상위 노출 1위 비결: 남들이 쓰기 2~4주 전에 미리 발행해 검색 1위 자리를 선점하세요!</p>
+            </div>
+            <span id="rnd-season-date-badge" class="px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-200 text-[11px] font-extrabold">KST 기준</span>
+          </div>
+          <div id="rnd-season-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
         <!-- TAB 2: 🕵️‍♂️ 1위 경쟁자 역분석 보관함 (DB 영구 저장) -->
         <div id="rnd-panel-competitor" class="hidden space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
@@ -39245,9 +39271,13 @@ function closeAllModals() {
           <div id="rnd-cpc-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- TAB 4: 📊 DB 영구 저장 현황 -->
+        <!-- TAB 4: 📊 DB 영구 저장 & 고퀄리티 도구 연동 현황 -->
         <div id="rnd-panel-status" class="hidden space-y-4">
           <div id="rnd-db-stats-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          <div class="bg-white rounded-2xl p-4 border border-purple-200 space-y-2.5">
+            <div class="font-extrabold text-slate-900 text-xs">🔌 고퀄리티 원고·숏폼 도구 연동 체크리스트 (Railway 환경변수)</div>
+            <div id="rnd-integrations-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]"></div>
+          </div>
           <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
               <div class="font-extrabold text-slate-900 text-xs">⚡ 포털 실시간 트렌드 크롤링 즉시 실행</div>
@@ -42364,10 +42394,10 @@ function closeAllModals() {
 
         <!-- Right: Theme Selector, Editable 5-Act Viral Script, Export Actions (7 cols) -->
         <div class="lg:col-span-7 flex flex-col gap-3 text-xs">
-          <!-- Viral Style Theme Picker -->
-          <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-2xs">
-            <div class="flex items-center justify-between mb-2">
-              <span class="font-extrabold text-slate-800 text-sm">🎨 바이럴 영상 스타일 테마</span>
+          <!-- Viral Style Theme & AI Voiceover / Real Photo Controls -->
+          <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-800 text-sm">🎨 바이럴 영상 스타일 · 🎙️ AI 성우 · 🖼️ 배경 사진</span>
               <button type="button" onclick="ViralShortsStudio.syncFromReport()" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[11px] cursor-pointer border border-orange-200">
                 🔄 현재 원고에서 자동 채우기
               </button>
@@ -42376,6 +42406,24 @@ function closeAllModals() {
               <button type="button" data-vs-theme="viral_dark" onclick="ViralShortsStudio.setTheme('viral_dark')" class="px-3 py-2 rounded-xl border-2 border-orange-500 bg-slate-900 text-yellow-300 font-extrabold text-xs cursor-pointer transition">🔥 바이럴 다크 옐로우</button>
               <button type="button" data-vs-theme="toss_clean" onclick="ViralShortsStudio.setTheme('toss_clean')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-blue-700 font-extrabold text-xs cursor-pointer transition">☀️ 토스 클린 화이트</button>
               <button type="button" data-vs-theme="pastel_trend" onclick="ViralShortsStudio.setTheme('pastel_trend')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 font-extrabold text-xs cursor-pointer transition">🌸 파스텔 트렌드</button>
+            </div>
+            <!-- 🎙️ AI 성우 나레이션 (Edge-TTS 무료 고음질) + 🖼️ 실사 배경 사진 -->
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-orange-100/80">
+              <select id="vs-voice-select" class="px-2.5 py-1.5 rounded-xl border border-purple-200 bg-purple-50/70 text-purple-900 font-bold text-[11px] focus:outline-none">
+                <option value="ko-KR-SunHiNeural">👩 선희 (밝은 숏폼 여성 성우)</option>
+                <option value="ko-KR-InJoonNeural">👨 인준 (신뢰감 남성 성우)</option>
+                <option value="ko-KR-HyunsuMultilingualNeural">✨ 현수 (트렌디 나레이터)</option>
+              </select>
+              <button type="button" id="vs-btn-gen-tts" onclick="ViralShortsStudio.generateVoiceover()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-[11px] flex items-center gap-1 cursor-pointer transition shadow-2xs">
+                <i class="fa-solid fa-microphone-lines"></i><span>🎙️ AI 성우 음성 입히기 (무료)</span>
+              </button>
+              <label class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-[11px] flex items-center gap-1 cursor-pointer transition" title="내 PC의 사진을 9:16 숏폼 배경으로 넣습니다">
+                <i class="fa-solid fa-photo-film"></i><span>🖼️ 배경 사진 올리기</span>
+                <input id="vs-bg-file-input" type="file" accept="image/*" onchange="ViralShortsStudio.onBgFileUpload(this)" class="hidden" />
+              </label>
+              <button type="button" onclick="ViralShortsStudio.searchPexelsBg()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer transition" title="Pexels 무료 실사 사진 자동 검색">🔍 실사 배경</button>
+              <button type="button" id="vs-btn-clear-bg" onclick="ViralShortsStudio.clearBgPhoto()" class="hidden px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer">✕ 배경 제거</button>
+              <span id="vs-tts-status-badge" class="text-[11px] font-bold text-slate-400"></span>
             </div>
           </div>
 
@@ -42446,7 +42494,7 @@ function closeAllModals() {
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="vs-btn-export-video" onclick="ViralShortsStudio.exportVideo()" class="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition active:scale-98">
                 <i class="fa-solid fa-video"></i>
-                <span>📥 고화질 숏폼 영상 저장 (.webm · BGM 포함)</span>
+                <span>📥 고화질 숏폼 영상 저장 (.webm · 성우+BGM)</span>
               </button>
               <button type="button" onclick="ViralShortsStudio.downloadCoverPng()" class="py-3 px-3.5 rounded-xl bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition">
                 <i class="fa-solid fa-image text-orange-500"></i><span>9:16 표지 PNG</span>
@@ -42851,6 +42899,10 @@ function closeAllModals() {
         exporting: false,
         audioCtx: null,
         bgmInterval: null,
+        ttsAudioBase64: null,
+        ttsDuration: 0,
+        ttsSourceNode: null,
+        bgPhotoImg: null,
         data: {
           hookBadge: '🚨 모르면 손해 보는 핵심 정리',
           hookTitle: '2026 꼭 알아야 할 생활 핵심 가이드',
@@ -43001,67 +43053,197 @@ function closeAllModals() {
           else if (this.playing) this.startBgm();
         },
 
+        buildNarrationText() {
+          const d = this.data;
+          return [
+            d.hookTitle,
+            `${d.p1Title}. ${d.p1Desc}`,
+            `${d.p2Title}. ${d.p2Desc}`,
+            `핵심 세 가지. 첫째, ${d.checks[0]}. 둘째, ${d.checks[1]}. 셋째, ${d.checks[2]}.`,
+            `나중에 찾지 말고 지금 바로 저장해 두세요!`
+          ].filter(Boolean).join(' ');
+        },
+
+        async generateVoiceover() {
+          const btn = document.getElementById('vs-btn-gen-tts');
+          const badge = document.getElementById('vs-tts-status-badge');
+          const voice = document.getElementById('vs-voice-select')?.value || 'ko-KR-SunHiNeural';
+          if (btn) btn.disabled = true;
+          if (badge) { badge.className = 'text-[11px] font-bold text-purple-600'; badge.textContent = '⏳ AI 성우 음성 생성 중...'; }
+          try {
+            const text = this.buildNarrationText();
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/shorts/tts`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text, voice, rate: '+8%' })
+            });
+            const j = await res.json();
+            if (j && j.success && j.audio_base64) {
+              this.ttsAudioBase64 = j.audio_base64;
+              // Decode duration so timeline fits voiceover naturally
+              try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                const tmp = new AC();
+                const bin = atob(j.audio_base64);
+                const arr = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                const abuf = await tmp.decodeAudioData(arr.buffer.slice(0));
+                this.ttsDuration = abuf.duration || 22.0;
+                this.duration = Math.max(18.0, Math.min(34.0, Math.ceil(this.ttsDuration + 0.8)));
+                const scr = document.getElementById('vs-scrubber');
+                if (scr) scr.max = Math.round(this.duration * 10);
+                tmp.close();
+              } catch (e) {}
+              if (badge) { badge.className = 'text-[11px] font-extrabold text-emerald-700'; badge.textContent = `✅ AI 성우 준비 완료 (${(this.ttsDuration || 20).toFixed(1)}초)`; }
+              if (typeof showToast === 'function') showToast('🎙️ 고음질 한국어 AI 성우 나레이션이 입혀졌습니다! 미리보기 재생 또는 영상 저장을 눌러보세요.', 'success');
+              this.renderFrame(this.currentTime);
+            } else {
+              if (badge) { badge.className = 'text-[11px] font-bold text-rose-600'; badge.textContent = j.error || '생성 실패'; }
+            }
+          } catch (e) {
+            if (badge) { badge.className = 'text-[11px] font-bold text-rose-600'; badge.textContent = '서버 연결 필요'; }
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        },
+
+        onBgFileUpload(input) {
+          const file = input?.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              this.bgPhotoImg = img;
+              const clr = document.getElementById('vs-btn-clear-bg');
+              if (clr) clr.classList.remove('hidden');
+              this.renderFrame(this.currentTime);
+              if (typeof showToast === 'function') showToast('🖼️ 실사 배경 사진이 9:16 숏폼에 적용되었습니다! (Ken-Burns 줌 자동 적용)', 'success');
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        },
+
+        async searchPexelsBg() {
+          const q = (this.data.hookTitle || 'lifestyle').slice(0, 32);
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/media/photos?q=${encodeURIComponent(q)}&orientation=portrait`);
+            const j = await res.json();
+            if (j && j.needs_key) {
+              if (typeof showToast === 'function') showToast('💡 Railway 환경변수에 무료 PEXELS_API_KEY를 추가하면 주제별 실사 사진이 자동 검색됩니다! 지금은 [🖼️ 배경 사진 올리기]로 바로 적용할 수 있어요.', 'info');
+              return;
+            }
+            if (j && j.photos && j.photos.length > 0) {
+              const pick = j.photos[Math.floor(Math.random() * j.photos.length)];
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => {
+                this.bgPhotoImg = img;
+                const clr = document.getElementById('vs-btn-clear-bg');
+                if (clr) clr.classList.remove('hidden');
+                this.renderFrame(this.currentTime);
+                if (typeof showToast === 'function') showToast(`📸 Pexels 무료 실사 배경 적용 완료! (Photo by ${pick.photographer})`, 'success');
+              };
+              img.src = pick.large;
+            }
+          } catch (e) {}
+        },
+
+        clearBgPhoto() {
+          this.bgPhotoImg = null;
+          const clr = document.getElementById('vs-btn-clear-bg');
+          if (clr) clr.classList.add('hidden');
+          const inp = document.getElementById('vs-bg-file-input');
+          if (inp) inp.value = '';
+          this.renderFrame(this.currentTime);
+        },
+
         startBgm(destNode = null) {
           this.stopBgm();
-          if (!this.bgmOn) return null;
+          if (!this.bgmOn && !this.ttsAudioBase64) return null;
           try {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
             const ctx = new AC();
             this.audioCtx = ctx;
             const master = ctx.createGain();
-            master.gain.value = 0.16;
+            master.gain.value = 1.0;
             master.connect(ctx.destination);
             let streamDest = null;
             if (destNode === 'record' && ctx.createMediaStreamDestination) {
               streamDest = ctx.createMediaStreamDestination();
               master.connect(streamDest);
             }
-            // Warm upbeat Korean info-shorts chord loop (Cmaj7 -> Am7 -> Fmaj7 -> G6)
-            const chords = [
-              [261.63, 329.63, 392.00, 493.88],
-              [220.00, 261.63, 329.63, 392.00],
-              [174.61, 220.00, 261.63, 329.63],
-              [196.00, 246.94, 293.66, 392.00]
-            ];
-            let step = 0;
-            const playBeat = () => {
-              if (!this.audioCtx) return;
-              const now = ctx.currentTime;
-              const chord = chords[Math.floor(step / 4) % chords.length];
-              // Soft Rhodes-like pad on beat 0 & 2
-              if (step % 2 === 0) {
-                chord.forEach((freq) => {
-                  const osc = ctx.createOscillator();
-                  const g = ctx.createGain();
-                  osc.type = 'triangle';
-                  osc.frequency.setValueAtTime(freq, now);
-                  g.gain.setValueAtTime(0.001, now);
-                  g.gain.linearRampToValueAtTime(0.14, now + 0.04);
-                  g.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
-                  osc.connect(g);
-                  g.connect(master);
-                  osc.start(now);
-                  osc.stop(now + 0.95);
-                });
-              }
-              // Crisp muted kick / click groove for viral pacing
-              const kick = ctx.createOscillator();
-              const kg = ctx.createGain();
-              kick.type = 'sine';
-              const isDown = step % 2 === 0;
-              kick.frequency.setValueAtTime(isDown ? 135 : 520, now);
-              kick.frequency.exponentialRampToValueAtTime(isDown ? 42 : 180, now + 0.09);
-              kg.gain.setValueAtTime(isDown ? 0.35 : 0.07, now);
-              kg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-              kick.connect(kg);
-              kg.connect(master);
-              kick.start(now);
-              kick.stop(now + 0.12);
-              step++;
-            };
-            playBeat();
-            this.bgmInterval = setInterval(playBeat, 520);
+
+            // 🎙️ Mix Korean Neural TTS Voiceover at 100% clarity (if generated!)
+            if (this.ttsAudioBase64) {
+              try {
+                const bin = atob(this.ttsAudioBase64);
+                const arr = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                ctx.decodeAudioData(arr.buffer.slice(0)).then((abuf) => {
+                  if (!this.audioCtx) return;
+                  const src = ctx.createBufferSource();
+                  const vg = ctx.createGain();
+                  vg.gain.value = 1.05;
+                  src.buffer = abuf;
+                  src.connect(vg);
+                  vg.connect(master);
+                  src.start(0, Math.min(this.currentTime || 0, Math.max(0, abuf.duration - 0.1)));
+                  this.ttsSourceNode = src;
+                }).catch(() => {});
+              } catch (e) {}
+            }
+
+            // 🎵 Warm upbeat Lo-Fi BGM (automatically ducked softly when AI voiceover is active!)
+            if (this.bgmOn) {
+              const bgmBus = ctx.createGain();
+              bgmBus.gain.value = this.ttsAudioBase64 ? 0.065 : 0.16;
+              bgmBus.connect(master);
+              const chords = [
+                [261.63, 329.63, 392.00, 493.88],
+                [220.00, 261.63, 329.63, 392.00],
+                [174.61, 220.00, 261.63, 329.63],
+                [196.00, 246.94, 293.66, 392.00]
+              ];
+              let step = 0;
+              const playBeat = () => {
+                if (!this.audioCtx) return;
+                const now = ctx.currentTime;
+                const chord = chords[Math.floor(step / 4) % chords.length];
+                if (step % 2 === 0) {
+                  chord.forEach((freq) => {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    g.gain.setValueAtTime(0.001, now);
+                    g.gain.linearRampToValueAtTime(0.14, now + 0.04);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+                    osc.connect(g);
+                    g.connect(bgmBus);
+                    osc.start(now);
+                    osc.stop(now + 0.95);
+                  });
+                }
+                const kick = ctx.createOscillator();
+                const kg = ctx.createGain();
+                kick.type = 'sine';
+                const isDown = step % 2 === 0;
+                kick.frequency.setValueAtTime(isDown ? 135 : 520, now);
+                kick.frequency.exponentialRampToValueAtTime(isDown ? 42 : 180, now + 0.09);
+                kg.gain.setValueAtTime(isDown ? 0.35 : 0.07, now);
+                kg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                kick.connect(kg);
+                kg.connect(bgmBus);
+                kick.start(now);
+                kick.stop(now + 0.12);
+                step++;
+              };
+              playBeat();
+              this.bgmInterval = setInterval(playBeat, 520);
+            }
             return streamDest ? streamDest.stream : null;
           } catch (e) {
             return null;
@@ -43226,23 +43408,43 @@ function closeAllModals() {
           const tb = document.getElementById('vs-time-badge');
           if (tb) tb.textContent = `${t.toFixed(1).padStart(4, '0')}s / ${this.duration.toFixed(1)}s`;
 
-          // Find active scene
+          // Scale scene times dynamically to total video duration (adapts smoothly to AI Voiceover length!)
+          const ratio = this.duration / 22.0;
+          const dynTimes = SCENE_TIMES.map(x => x * ratio);
           let sceneIdx = 0;
           for (let i = 0; i < 5; i++) {
-            if (t >= SCENE_TIMES[i] && t < SCENE_TIMES[i + 1]) { sceneIdx = i; break; }
+            if (t >= dynTimes[i] && t < dynTimes[i + 1]) { sceneIdx = i; break; }
           }
-          if (t >= SCENE_TIMES[5]) sceneIdx = 4;
-          const sStart = SCENE_TIMES[sceneIdx];
-          const sDur = SCENE_TIMES[sceneIdx + 1] - sStart;
+          if (t >= dynTimes[5]) sceneIdx = 4;
+          const sStart = dynTimes[sceneIdx];
+          const sDur = Math.max(0.5, dynTimes[sceneIdx + 1] - sStart);
           const localT = Math.max(0, t - sStart);
           const prog = Math.max(0, Math.min(1, localT / sDur));
 
-          // 1. Dynamic Gradient Background + Moving Bokeh Lights
+          // 1. Dynamic Gradient Background + Optional Ken-Burns Real Photo + Moving Bokeh Lights
           const bg = ctx.createLinearGradient(0, 0, W, H);
           bg.addColorStop(0, th.bgTop);
           bg.addColorStop(1, th.bgBot);
           ctx.fillStyle = bg;
           ctx.fillRect(0, 0, W, H);
+
+          if (this.bgPhotoImg) {
+            ctx.save();
+            const zoom = 1.04 + (t / this.duration) * 0.10;
+            const iw = this.bgPhotoImg.naturalWidth || W;
+            const ih = this.bgPhotoImg.naturalHeight || H;
+            const cover = Math.max(W / iw, H / ih) * zoom;
+            const dw = iw * cover, dh = ih * cover;
+            ctx.globalAlpha = this.theme === 'viral_dark' ? 0.42 : 0.24;
+            ctx.drawImage(this.bgPhotoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            ctx.restore();
+            // Editorial readability overlay scrim
+            const scrim = ctx.createLinearGradient(0, 0, 0, H);
+            scrim.addColorStop(0, this.theme === 'viral_dark' ? 'rgba(15,23,42,0.58)' : 'rgba(255,255,255,0.68)');
+            scrim.addColorStop(1, this.theme === 'viral_dark' ? 'rgba(15,23,42,0.82)' : 'rgba(255,255,255,0.82)');
+            ctx.fillStyle = scrim;
+            ctx.fillRect(0, 0, W, H);
+          }
 
           const gx1 = W * 0.22 + Math.sin(t * 0.7) * 55;
           const gy1 = H * 0.20 + Math.cos(t * 0.6) * 40;
@@ -43491,7 +43693,7 @@ function closeAllModals() {
 
           try {
             const videoStream = canvas.captureStream(30);
-            const audioStream = this.bgmOn ? this.startBgm('record') : null;
+            const audioStream = (this.bgmOn || this.ttsAudioBase64) ? this.startBgm('record') : null;
             const tracks = [...videoStream.getVideoTracks()];
             if (audioStream) tracks.push(...audioStream.getAudioTracks());
             const combined = new MediaStream(tracks);
@@ -43731,7 +43933,7 @@ function closeAllModals() {
 
         switchTab(tab) {
           this.activeTab = tab;
-          ['lsi', 'competitor', 'cpc', 'status'].forEach(t => {
+          ['lsi', 'season', 'competitor', 'cpc', 'status'].forEach(t => {
             const p = document.getElementById(`rnd-panel-${t}`);
             if (p) p.classList.toggle('hidden', t !== tab);
             const btn = document.querySelector(`[data-rnd-tab="${t}"]`);
@@ -43743,6 +43945,43 @@ function closeAllModals() {
               }
             }
           });
+          if (tab === 'season') this.loadSeasonRadar();
+        },
+
+        async loadSeasonRadar() {
+          const listEl = document.getElementById('rnd-season-list');
+          const titleEl = document.getElementById('rnd-season-title');
+          const badgeEl = document.getElementById('rnd-season-date-badge');
+          if (!listEl) return;
+          listEl.innerHTML = '<div class="col-span-full p-6 text-center text-slate-400">시즌 선점 키워드를 불러오는 중...</div>';
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/season_radar`, { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              if (titleEl && data.season_label) titleEl.textContent = `🗓️ ${data.season_label}`;
+              if (badgeEl && data.kst_date) badgeEl.textContent = `📅 KST ${data.kst_date}`;
+              listEl.innerHTML = '';
+              (data.keywords || []).forEach(it => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-4 border border-amber-200/80 hover:border-orange-400 shadow-2xs flex flex-col justify-between gap-2.5 transition';
+                card.innerHTML = `
+                  <div>
+                    <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                      <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black">${it.timing || '선점 추천'}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${it.cat || '시즌'}</span>
+                    </div>
+                    <div class="font-extrabold text-slate-900 text-xs sm:text-sm leading-snug">${it.kw}</div>
+                    <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">💡 ${it.why || ''}</p>
+                  </div>
+                  <button type="button" data-season-write="1" class="w-full py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs cursor-pointer transition">✏️ 지금 선점 글쓰기</button>
+                `;
+                card.querySelector('[data-season-write]').addEventListener('click', () => this.applyTopicToWriter(it.kw));
+                listEl.appendChild(card);
+              });
+              return;
+            }
+          } catch (e) {}
+          listEl.innerHTML = '<div class="col-span-full p-6 text-center text-rose-500">시즌 레이더를 불러오지 못했습니다.</div>';
         },
 
         async loadHub(showFeedback = false) {
@@ -43782,7 +44021,7 @@ function closeAllModals() {
           this.renderLsiHistory(data.lsi_history || []);
           this.renderCompHistory(data.competitor_history || []);
           this.renderCpcHistory(data.cpc_history || []);
-          this.renderDbStats(st, db);
+          this.renderDbStats(st, db, data.integrations || {});
         },
 
         renderLsiHistory(items) {
@@ -43892,24 +44131,44 @@ function closeAllModals() {
           });
         },
 
-        renderDbStats(st, db) {
+        renderDbStats(st, db, integ = {}) {
           const grid = document.getElementById('rnd-db-stats-grid');
-          if (!grid) return;
-          const cards = [
-            { icon: '🗄️', label: 'DB 저장 엔진', val: db.engine === 'postgresql' ? 'PostgreSQL (클라우드)' : 'SQLite 영구 DB', sub: '재시작/새로고침에도 유지' },
-            { icon: '📚', label: '영구 보관 원고', val: `${st.articles_count || 0}건`, sub: '원고 보관함 탭 연동' },
-            { icon: '👑', label: '실시간 크롤링 키워드', val: `${st.live_keywords_count || 0}건`, sub: `마지막 수집: ${st.last_crawled_at || '-'}` },
-            { icon: '🔎', label: '롱테일 클러스터 DB', val: `${st.lsi_cluster_count || 0}건`, sub: '네이버·구글 실검색 분류' },
-            { icon: '🕵️‍♂️', label: '경쟁자 역분석 DB', val: `${st.competitor_count || 0}건`, sub: '약점·탈환전략 영구 저장' },
-            { icon: '💰', label: '고단가 CPC 평가 DB', val: `${st.cpc_saved_count || 0}건`, sub: '직접 평가 키워드 보관' }
-          ];
-          grid.innerHTML = cards.map(c => `
-            <div class="bg-white rounded-2xl p-3.5 border border-purple-100 shadow-2xs">
-              <div class="text-xs font-bold text-slate-500">${c.icon} ${c.label}</div>
-              <div class="text-lg font-black text-slate-900 mt-1">${c.val}</div>
-              <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${c.sub}</div>
-            </div>
-          `).join('');
+          if (grid) {
+            const cards = [
+              { icon: '🗄️', label: 'DB 저장 엔진', val: db.engine === 'postgresql' ? 'PostgreSQL (클라우드)' : 'SQLite 영구 DB', sub: '재시작/새로고침에도 유지' },
+              { icon: '📚', label: '영구 보관 원고', val: `${st.articles_count || 0}건`, sub: '원고 보관함 탭 연동' },
+              { icon: '👑', label: '실시간 크롤링 키워드', val: `${st.live_keywords_count || 0}건`, sub: `마지막 수집: ${st.last_crawled_at || '-'}` },
+              { icon: '🔎', label: '롱테일 클러스터 DB', val: `${st.lsi_cluster_count || 0}건`, sub: '네이버·구글 실검색 분류' },
+              { icon: '🕵️‍♂️', label: '경쟁자 역분석 DB', val: `${st.competitor_count || 0}건`, sub: '약점·탈환전략 영구 저장' },
+              { icon: '💰', label: '고단가 CPC 평가 DB', val: `${st.cpc_saved_count || 0}건`, sub: '직접 평가 키워드 보관' }
+            ];
+            grid.innerHTML = cards.map(c => `
+              <div class="bg-white rounded-2xl p-3.5 border border-purple-100 shadow-2xs">
+                <div class="text-xs font-bold text-slate-500">${c.icon} ${c.label}</div>
+                <div class="text-lg font-black text-slate-900 mt-1">${c.val}</div>
+                <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${c.sub}</div>
+              </div>
+            `).join('');
+          }
+          const intBox = document.getElementById('rnd-integrations-list');
+          if (intBox) {
+            const rows = [
+              { ok: !!integ.gemini_api, name: '🧠 Gemini AI 원고·제목·다듬기', tip: 'GEMINI_API_KEY (필수 · 연결됨)' },
+              { ok: !!integ.edge_tts, name: '🎙️ 한국어 AI 성우 (Edge-TTS)', tip: 'API 키 불필요 · 무료 고음질 내장!' },
+              { ok: !!integ.postgresql_db, name: '🗄️ Railway PostgreSQL 영구 DB', tip: 'DATABASE_URL (원고·R&D 영구보존)' },
+              { ok: !!integ.pexels_api, name: '📸 Pexels 무료 고화질 실사 사진', tip: '선택: Railway에 PEXELS_API_KEY 추가 (무료)' },
+              { ok: !!integ.naver_api, name: '🟢 네이버 검색·트렌드 공식 API', tip: '선택: NAVER_CLIENT_ID / SECRET (무료)' }
+            ];
+            intBox.innerHTML = rows.map(r => `
+              <div class="p-2.5 rounded-xl border ${r.ok ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-slate-800">${r.name}</div>
+                  <div class="text-[10px] text-slate-500">${r.tip}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${r.ok ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">${r.ok ? '연동됨' : '선택연동'}</span>
+              </div>
+            `).join('');
+          }
         },
 
         async runLsiCluster() {
@@ -44015,6 +44274,63 @@ function closeAllModals() {
           if (typeof state !== 'undefined') state.topic = topic;
           if (elements && elements.tabOffice && typeof switchTab === 'function') switchTab(elements.tabOffice);
           if (typeof showToast === 'function') showToast(`🎯 "${topic}" 주제가 입력창에 적용되었습니다! 바로 원고를 작성해 보세요.`, 'success');
+        }
+      };
+
+      // ========================================================
+      // 7. ✨ AI 원고 고퀄리티 3종 원클릭 다듬기 (ArticlePolishStudio)
+      // ========================================================
+      window.ArticlePolishStudio = {
+        busy: false,
+        async run(mode) {
+          if (this.busy) return;
+          const bodyEl = document.getElementById('preview-body');
+          const titleEl = document.getElementById('preview-title');
+          const msgEl = document.getElementById('polish-status-msg');
+          if (!bodyEl) return;
+
+          const title = (titleEl ? titleEl.textContent : '').trim();
+          const cleanHtml = typeof getCleanPublishHtml === 'function' ? getCleanPublishHtml(bodyEl.innerHTML) : bodyEl.innerHTML;
+          if (!cleanHtml || cleanHtml.length < 80) {
+            if (typeof showToast === 'function') showToast('먼저 원고를 작성한 뒤 다듬기를 실행해 주세요!', 'warning');
+            return;
+          }
+
+          this.busy = true;
+          document.querySelectorAll('[data-polish-btn]').forEach(b => b.disabled = true);
+          const labels = {
+            human_tone: '🗣️ 진짜 사람 말투로 자연스럽게 다듬는 중...',
+            deepen_examples: '📊 구체적인 예시·수치·표를 보강하는 중...',
+            internal_links: '🔗 DB 보관함에서 관련 글 내부링크를 찾는 중...'
+          };
+          if (msgEl) { msgEl.className = 'text-purple-700 text-[11px] font-extrabold'; msgEl.textContent = labels[mode] || '다듬는 중...'; }
+
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/article/polish`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode, title, html: cleanHtml })
+            });
+            const j = await res.json();
+            if (j && j.success && j.html) {
+              bodyEl.innerHTML = j.html;
+              try {
+                if (typeof ensureVisualMediaOnReport === 'function') ensureVisualMediaOnReport(title, true);
+              } catch (e) {}
+              if (window.ReportQualityBar) window.ReportQualityBar.update();
+              if (window.RealRndReportAudit) window.RealRndReportAudit.update(false);
+              if (msgEl) { msgEl.className = 'text-emerald-700 text-[11px] font-extrabold'; msgEl.textContent = j.message || '✨ 원고 퀄리티 업그레이드 완료!'; }
+              if (typeof showToast === 'function') showToast(j.message || '✨ 원고 다듬기가 완료되었습니다!', 'success');
+            } else {
+              if (msgEl) { msgEl.className = 'text-rose-600 text-[11px] font-bold'; msgEl.textContent = j.error || '다듬기 실패'; }
+              if (typeof showToast === 'function') showToast(j.error || '원고 다듬기에 실패했습니다.', 'warning');
+            }
+          } catch (e) {
+            if (msgEl) { msgEl.className = 'text-rose-600 text-[11px] font-bold'; msgEl.textContent = '서버 연결을 확인해 주세요.'; }
+          } finally {
+            this.busy = false;
+            document.querySelectorAll('[data-polish-btn]').forEach(b => b.disabled = false);
+          }
         }
       };
 

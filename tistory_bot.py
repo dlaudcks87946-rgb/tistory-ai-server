@@ -3972,6 +3972,12 @@ class RndPersistenceStore:
         comp_items = cls._load_list("competitor_history")
         cpc_items = cls._load_list("cpc_eval_history")
         lsi_items = cls._load_list("lsi_cluster_history")
+        has_edge_tts = False
+        try:
+            import importlib.util
+            has_edge_tts = bool(importlib.util.find_spec("edge_tts"))
+        except Exception:
+            pass
         return {
             "success": True,
             "database": db_status,
@@ -3983,10 +3989,301 @@ class RndPersistenceStore:
                 "lsi_cluster_count": len(lsi_items),
                 "last_crawled_at": rnd_state.get("last_crawled_at") or "대기중"
             },
+            "integrations": {
+                "gemini_api": bool(Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")),
+                "postgresql_db": db_status.get("engine") == "postgresql",
+                "edge_tts": has_edge_tts,
+                "pexels_api": bool(os.getenv("PEXELS_API_KEY")),
+                "naver_api": bool(os.getenv("NAVER_CLIENT_ID") and os.getenv("NAVER_CLIENT_SECRET"))
+            },
             "competitor_history": comp_items[:20],
             "cpc_history": cpc_items[:20],
             "lsi_history": lsi_items[:15]
         }
+
+    @classmethod
+    def get_season_radar(cls) -> Dict:
+        """현재 KST 날짜 기준 2~4주 뒤 검색량 폭발 예정 시즌 선점 키워드 레이더"""
+        from datetime import datetime as _dt, timedelta as _td
+        kst_now = _dt.utcnow() + _td(hours=9)
+        m = kst_now.month
+        next_m = 1 if m == 12 else m + 1
+
+        SEASON_CALENDAR = {
+            1: [
+                {"kw": "2026 연말정산 간소화 서비스 조회 및 환급금 많이 받는 법", "timing": "지금~2주 피크", "cat": "세무/환급", "why": "1월 중순 국세청 홈택스 오픈 직전 검색량 10배 폭증"},
+                {"kw": "자동차세 연납 신청 기간 및 4.5% 할인받는 위택스 방법", "timing": "1월 16~31일 마감", "cat": "생활/절세", "why": "매년 1월 말 마감 임박 시 검색량 최상위 고정 키워드"},
+                {"kw": "설날 KTX SRT 기차표 예매 일정 및 취소표 잡는 시간대", "timing": "명절 3주 전 선점", "cat": "교통/예매", "why": "예매 오픈 1~2주 전 선점 시 단일 글로 일 수천 유입"},
+                {"kw": "겨울철 한파 수도계량기 동파 예방법 및 보일러 난방비 절약 설정", "timing": "한파 특보 시즌", "cat": "생활/날씨", "why": "기온 영하권 진입할 때마다 실시간 급상승 반복"}
+            ],
+            2: [
+                {"kw": "신학기 노트북·태블릿 학생 할인 및 가성비 추천 비교", "timing": "입학 3주 전 선점", "cat": "IT/쇼핑", "why": "2월 중하순 대학·초중고 입학 준비 수요 집중"},
+                {"kw": "봄맞이 에어컨·세탁기 사전 청소 및 무료 점검 신청 시기", "timing": "3~4월 대비 선점", "cat": "살림/생활", "why": "성수기 전 미리 검색하는 실속파 유입 선점"},
+                {"kw": "2026 국가장학금 2차 신청 자격 및 소득분위 기준 정리", "timing": "2~3월 접수 피크", "cat": "정책/교육", "why": "신입생·복학생 필수 검색 시즌 키워드"},
+                {"kw": "환절기 큰 일교차 기온별 옷차림 및 미세먼지 대처 요약", "timing": "2월 말~3월 초", "cat": "날씨/생활", "why": "봄 전환기마다 반복 유입되는 스테디셀러"}
+            ],
+            3: [
+                {"kw": "2026 전국 벚꽃 개화 시기 지도 및 서울 숨은 명소 추천", "timing": "개화 3주 전 선점", "cat": "여행/계절", "why": "3월 중순부터 4월 초까지 폭발적 시즌 트래픽"},
+                {"kw": "봄철 황사·초미세먼지 공기청정기 필터 관리 및 환기 타이밍", "timing": "3~4월 피크", "cat": "건강/생활", "why": "미세먼지 경보 발령일마다 검색량 수직 상승"},
+                {"kw": "5월 종합소득세 미리 준비하는 프리랜서 3.3% 환급 체크", "timing": "4주 전 선점", "cat": "세무/고단가", "why": "고단가 CPC 세무 시즌을 남들보다 한 달 먼저 선점"},
+                {"kw": "근로장려금 반기 신청 기간 및 지급일·자격 요건 정리", "timing": "3월 상반기 접수", "cat": "복지/지원금", "why": "매년 3월과 5월 최상위 검색량 보장 키워드"}
+            ],
+            4: [
+                {"kw": "5월 종합소득세 홈택스 셀프 신고 방법 및 누락 공제 찾기", "timing": "5월 1일 오픈 선점", "cat": "세무/고단가", "why": "4월 중순 선점 발행 시 5월 한 달 내내 고단가 유입"},
+                {"kw": "5월 어린이날·어버이날 부모님 선물 추천 및 연령대별 비교", "timing": "기념일 3주 전", "cat": "선물/리뷰", "why": "가정의 달 선물 검색량이 4월 중순부터 급증"},
+                {"kw": "여름 대비 에어컨 전기세 아끼는 인버터·정속형 운전법 비교", "timing": "5~6월 대비 선점", "cat": "살림/가전", "why": "첫 더위 오기 전 미리 상위 노출 선점 유리"}
+            ],
+            5: [
+                {"kw": "장마철 제습기 전기요금 비교 및 빨래 쉰내 제거 핵심 팁", "timing": "장마 3주 전 선점", "cat": "날씨/살림", "why": "6월 장마 시작 전 5월 하순 선점이 가장 효과적"},
+                {"kw": "여름 휴가 항공권 싸게 사는 요일·시간대 및 수하물 규정", "timing": "휴가 4주 전 선점", "cat": "여행/항공", "why": "성수기 항공권 예약이 5~6월에 집중"},
+                {"kw": "자외선 차단제 선크림 유기자차·무기자차 차이 및 선택 기준", "timing": "초여름 진입 피크", "cat": "뷰티/건강", "why": "자외선 지수 높아지는 5~7월 꾸준한 유입"}
+            ],
+            6: [
+                {"kw": "장마 기간 지역별 강수 전망 및 침수·습기 대비 생활 요약", "timing": "장마철 실시간 피크", "cat": "날씨/생활", "why": "장마전선 북상 기간 검색량 최고조"},
+                {"kw": "여름철 에어컨 곰팡이 냄새 없애는 송풍 관리 및 필터 세척법", "timing": "본격 가동 시즌", "cat": "살림/꿀팁", "why": "에어컨 첫 가동 시점 검색량 폭증"},
+                {"kw": "7월 재산세 납부 기간 및 카드 무이자·할인 혜택 비교", "timing": "7월 납부 2주 전", "cat": "세무/고단가", "why": "7월·9월 재산세 시즌 고단가 금융 트래픽"}
+            ],
+            7: [
+                {"kw": "폭염·열대야 숙면 돕는 침실 온도 설정 및 냉방병 예방법", "timing": "7~8월 피크", "cat": "건강/날씨", "why": "열대야 지속 기간 매일 유입 발생"},
+                {"kw": "추석 KTX·SRT 기차표 예매 일정 및 성공 확률 높이는 법", "timing": "명절 4주 전 선점", "cat": "교통/예매", "why": "8월 예매 시작 전에 7월 말 미리 선점 유리"},
+                {"kw": "여름철 전기세 누진세 구간 계산 및 한전 에너지캐시백 신청", "timing": "8월 고지서 대비", "cat": "생활/절약", "why": "냉방비 폭탄 걱정 시즌 필수 검색어"}
+            ],
+            8: [
+                {"kw": "추석 선물세트 가성비 추천 및 고속도로 통행료 면제 기간", "timing": "추석 2~3주 전", "cat": "명절/생활", "why": "명절 직전 2주간 압도적 트래픽 발생"},
+                {"kw": "환절기 독감 무료 예방접종 대상자·일정 및 유료 가격 비교", "timing": "9~10월 접종 선점", "cat": "건강/의료", "why": "9월 중순 접종 개시 전 미리 상위 노출 선점"},
+                {"kw": "가을 단풍 절정 시기 예측 및 국내 당일치기 코스 추천", "timing": "단풍 4주 전 선점", "cat": "여행/계절", "why": "9~10월 가을 여행 수요 선점"}
+            ],
+            9: [
+                {"kw": "2026 독감 무료 예방접종 일정 및 접종 후 주의사항 요약", "timing": "지금~10월 피크", "cat": "건강/의료", "why": "어린이·어르신 무료접종 개시와 동시에 검색 급증"},
+                {"kw": "가을 일교차 10도 이상 기온별 옷차림 가이드 및 환절기 관리", "timing": "9~10월 피크", "cat": "날씨/생활", "why": "아침저녁 쌀쌀해질 때마다 검색량 폭발"},
+                {"kw": "연말정산 미리보기 서비스로 10~12월 카드·IRP 절세 채우기", "timing": "연말 2개월 전 선점", "cat": "세무/고단가", "why": "10월 말~11월 절세 고단가 CPC 키워드"}
+            ],
+            10: [
+                {"kw": "김장철 절임배추 고르는 기준 및 김치냉장고 보관 온도 팁", "timing": "11월 김장 선점", "cat": "생활/요리", "why": "10월 하순~11월 중순 검색량 급상승"},
+                {"kw": "겨울 대비 보일러 난방비 30% 아끼는 외출모드·온돌 설정법", "timing": "초겨울 3주 전 선점", "cat": "살림/절약", "why": "첫 추위 오기 직전 선점 시 겨울 내내 유입"},
+                {"kw": "연금저축·IRP 세액공제 900만원 연말 마감 전 절세 전략", "timing": "12월 마감 선점", "cat": "금융/초고단가", "why": "연말 금융·세무 최고단가 CPC 시즌"}
+            ],
+            11: [
+                {"kw": "겨울철 한파·눈 예보 시 추천 옷차림 및 자동차 배터리 방전 예방", "timing": "12월 초겨울 선점", "cat": "날씨/자동차", "why": "첫눈·한파 주의보마다 실시간 트래픽 폭발"},
+                {"kw": "2026 연말정산 달라지는 공제 항목 및 미리 챙길 절세 요약", "timing": "1월 대비 4주 전", "cat": "세무/고단가", "why": "12~1월 블로그 최대 성수기 선점 키워드"},
+                {"kw": "크리스마스·연말 홈파티 메뉴 추천 및 가성비 선물 BEST 5", "timing": "12월 초 피크", "cat": "생활/리뷰", "why": "11월 말~12월 중순 선물·모임 수요 집중"}
+            ],
+            12: [
+                {"kw": "2026 연말정산 간소화 서비스 일정 및 환급금 최대화 전략", "timing": "1월 오픈 3주 전 선점", "cat": "세무/초고단가", "why": "12월 중순에 미리 써두면 1월 내내 검색 1위 독점 가능"},
+                {"kw": "1월 자동차세 연납 신청 기간 및 위택스 카드 할인 비교", "timing": "1월 중순 대비 선점", "cat": "생활/절세", "why": "매년 1월 고정 폭발 키워드 — 지금 선점이 최적 타이밍"},
+                {"kw": "겨울 한파·눈길 안전운전 요령 및 기온별 방한 옷차림 정리", "timing": "12~1월 한파 피크", "cat": "날씨/생활", "why": "기온 급강하·폭설 예보마다 즉각 트래픽 유입"},
+                {"kw": "새해 건강검진 국가 무료 대상자 조회 및 대장내시경 준비 요약", "timing": "신년 1~2월 선점", "cat": "건강/생활", "why": "연초 홀짝년도 국가건강검진 조회 수요 급증"}
+            ]
+        }
+
+        current_list = SEASON_CALENDAR.get(m, [])
+        upcoming_list = SEASON_CALENDAR.get(next_m, [])[:2]
+        return {
+            "success": True,
+            "kst_date": kst_now.strftime("%Y-%m-%d"),
+            "current_month": m,
+            "next_month": next_m,
+            "season_label": f"{m}월 지금 선점할 키워드 (2~4주 뒤 {next_m}월 폭발 대비)",
+            "keywords": current_list + upcoming_list
+        }
+
+
+class MediaAndVoiceStudio:
+    """고퀄리티 숏폼 AI 성우(Edge-TTS), 원고 AI 다듬기(Polish), 무료 실사 사진(Pexels) 엔진"""
+
+    @staticmethod
+    def synthesize_korean_tts(text: str, voice: str = "ko-KR-SunHiNeural", rate: str = "+8%") -> Dict:
+        clean_text = re.sub(r"[#*_`<>•✓✦★♥⚡📌🚨💡🔥☀️🌸👇✅🌤️🏆🌿✈️]+", " ", (text or "")).strip()
+        clean_text = re.sub(r"\s+", " ", clean_text)[:900]
+        if not clean_text:
+            return {"success": False, "error": "나레이션 텍스트가 비어 있습니다."}
+
+        allowed_voices = {
+            "ko-KR-SunHiNeural",
+            "ko-KR-InJoonNeural",
+            "ko-KR-HyunsuMultilingualNeural"
+        }
+        if voice not in allowed_voices:
+            voice = "ko-KR-SunHiNeural"
+
+        try:
+            import asyncio, base64, edge_tts
+
+            async def _gen():
+                comm = edge_tts.Communicate(clean_text, voice=voice, rate=rate)
+                buf = bytearray()
+                async for chunk in comm.stream():
+                    if chunk["type"] == "audio":
+                        buf.extend(chunk["data"])
+                return bytes(buf)
+
+            audio_bytes = asyncio.run(_gen())
+            if not audio_bytes:
+                return {"success": False, "error": "음성 생성 결과가 비어 있습니다."}
+            b64 = base64.b64encode(audio_bytes).decode("ascii")
+            return {
+                "success": True,
+                "voice": voice,
+                "mime": "audio/mpeg",
+                "byte_len": len(audio_bytes),
+                "audio_base64": b64
+            }
+        except Exception as e:
+            return {"success": False, "error": f"AI 성우 생성 오류: {e}"}
+
+    @staticmethod
+    def polish_article(mode: str, title: str, html: str) -> Dict:
+        clean_html = (html or "").strip()
+        if not clean_html or len(clean_html) < 80:
+            return {"success": False, "error": "다듬을 원고 본문이 충분하지 않습니다."}
+
+        # 모드 3: 내 DB 연관글 내부링크 박스 추가 (API 키 없이도 100% PostgreSQL 기반으로 즉시 작동!)
+        if mode == "internal_links":
+            articles = DatabaseManager.get_published_articles(30)
+            cur_t = (title or "").strip()
+            candidates = [a for a in articles if (a.get("title") or "").strip() and (a.get("title") or "").strip() != cur_t]
+            tokens = [w for w in re.split(r"[\s,.\-!?/()]+", cur_t) if len(w) >= 2]
+            scored = []
+            for a in candidates:
+                at = (a.get("title") or "") + " " + (a.get("keyword") or "")
+                sc = sum(2 for tok in tokens if tok in at)
+                scored.append((sc, a))
+            scored.sort(key=lambda x: x[0], reverse=True)
+            picked = [x[1] for x in scored[:3]]
+            if not picked:
+                return {"success": False, "error": "DB 보관함에 다른 원고가 아직 없습니다. 원고를 2편 이상 저장하면 관련 글 내부링크가 자동 연결됩니다!"}
+
+            # 기존 관련글 박스가 있으면 교체
+            updated_html = re.sub(r'<div[^>]*data-internal-links="1"[^>]*>.*?</div>\s*', '', clean_html, flags=re.S | re.I)
+            li_rows = "".join([
+                f'<li style="margin-bottom:8px;">👉 <strong>{a.get("title","")}</strong> <span style="color:#64748b;font-size:12.5px;">(#{a.get("keyword","") or "관련글"} — 티스토리 발행 시 내 글 링크 연결)</span></li>'
+                for a in picked
+            ])
+            box = f'''
+<div data-internal-links="1" style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:18px 20px;margin:28px 0;">
+  <p style="margin:0 0 10px 0;font-weight:800;color:#9a3412;font-size:15.5px;">📌 함께 읽어보면 도움이 되는 관련 글</p>
+  <ul style="margin:0;padding-left:18px;color:#334155;font-size:14.5px;line-height:1.8;">{li_rows}</ul>
+</div>
+'''
+            if updated_html.rstrip().endswith("</div>"):
+                idx = updated_html.rfind("</div>")
+                updated_html = updated_html[:idx] + box + updated_html[idx:]
+            else:
+                updated_html = updated_html + box
+            return {"success": True, "mode": mode, "html": updated_html, "message": f"DB 보관함에서 관련 글 {len(picked)}편을 골라 내부링크 박스를 추가했습니다!"}
+
+        # 모드 1 & 2: Gemini AI 전문 에디터 리라이팅
+        api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+        if not api_key:
+            return {"success": False, "error": "GEMINI_API_KEY가 설정되어 있지 않습니다."}
+
+        if mode == "human_tone":
+            instruction = """아래 티스토리 블로그 HTML 원고를 '진짜 경험 많은 한국인 블로거가 옆에서 친절하게 알려주는 자연스러운 구어체 존댓말(~해요, ~거든요, ~더라고요)'로 매끄럽게 다듬어 주세요.
+규칙:
+- 딱딱한 번역투·AI 상투어('총정리해 드립니다', '실무자의 마지막 당부', '매우 중요합니다')를 모두 자연스러운 일상 표현으로 교체
+- 기존의 <h2> 소제목 구조, <table> 표, <ul> 목록, 핵심 정보와 수치는 100% 유지
+- 한 문단(<p>)은 2~3문장 이내로 모바일에서 읽기 편하게 유지
+- 코드펜스(```html) 없이 순수 HTML만 반환하세요."""
+        else:
+            instruction = """아래 티스토리 블로그 HTML 원고의 정보 깊이와 실용성을 한 단계 끌어올려 주세요.
+규칙:
+- 추상적인 설명 부분을 실제 한국 독자가 바로 체감할 수 있는 구체적인 예시, 숫자, 실생활 상황으로 보강
+- <table> 비교/정리표가 빈약하거나 없으면 주제에 딱 맞는 실속 있는 표를 1개 이상 보강
+- 기존 소제목과 HTML 스타일 톤을 깔끔하게 유지하고, 주제와 무관한 단어(예: 날씨 글에 서류/체크리스트)는 절대 넣지 마세요
+- 코드펜스(```html) 없이 순수 HTML만 반환하세요."""
+
+        # 이미지 data-URI 등은 토큰 절약을 위해 제거 후 전달 (프론트에서 PNG 3종은 자동 재렌더링됨)
+        stripped = re.sub(r'<figure[^>]*data-media-injected[^>]*>.*?</figure>', '', clean_html, flags=re.S | re.I)
+        stripped = re.sub(r'<div[^>]*data-editorial-studio-bar[^>]*>.*?</div>', '', stripped, flags=re.S | re.I)
+
+        prompt = f"{instruction}\n\n제목: {title}\n\n원본 HTML:\n{stripped[:12000]}"
+        for m in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+                res = requests.post(url, json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.65, "maxOutputTokens": 6144}
+                }, timeout=45)
+                if res.status_code == 200:
+                    out = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+                    out = re.sub(r"^```(?:html)?\s*", "", out, flags=re.I)
+                    out = re.sub(r"```\s*$", "", out).strip()
+                    if len(out) > 400 and "<h2" in out:
+                        return {
+                            "success": True,
+                            "mode": mode,
+                            "html": out,
+                            "message": "🗣️ 진짜 사람 말투로 자연스럽게 다듬었습니다!" if mode == "human_tone" else "📊 구체적인 예시와 수치·표로 원고를 한층 깊게 보강했습니다!"
+                        }
+            except Exception:
+                continue
+        return {"success": False, "error": "AI 다듬기 응답이 지연되었습니다. 잠시 후 다시 시도해 주세요."}
+
+    @staticmethod
+    def search_stock_photos(query: str, orientation: str = "landscape") -> Dict:
+        pexels_key = (os.getenv("PEXELS_API_KEY") or "").strip()
+        if not pexels_key:
+            return {
+                "success": True,
+                "needs_key": True,
+                "env_var": "PEXELS_API_KEY",
+                "message": "Railway 환경변수에 무료 PEXELS_API_KEY를 추가하면 주제별 저작권 무료 고화질 실사 사진이 자동 검색됩니다!",
+                "photos": []
+            }
+
+        # 한국어 주제를 깔끔한 영어 사진 검색어로 변환
+        en_query = (query or "lifestyle").strip()
+        if re.search(r"[가-힣]", en_query):
+            low = en_query.lower()
+            quick_map = [
+                (["날씨", "비", "눈", "우산", "하늘"], "seoul weather city sky"),
+                (["카페", "커피", "맛집", "음식", "요리"], "aesthetic korean cafe food"),
+                (["건강", "수면", "영양제", "운동", "식도염"], "healthy morning wellness lifestyle"),
+                (["아이폰", "갤럭시", "스마트폰", "노트북", "코딩", "ai"], "modern smartphone workspace desk"),
+                (["여행", "비행기", "공항", "기차", "호텔"], "travel airport window aesthetic"),
+                (["금융", "세금", "보험", "대출", "지원금", "재테크"], "finance desk calculator coffee"),
+                (["청소", "살림", "인테리어", "정리"], "clean cozy minimalist home")
+            ]
+            mapped = None
+            for kws, en in quick_map:
+                if any(k in low for k in kws):
+                    mapped = en
+                    break
+            api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+            if not mapped and api_key:
+                try:
+                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key={api_key}"
+                    r = requests.post(u, json={
+                        "contents": [{"parts": [{"text": f"Translate this Korean blog topic into 2 to 4 simple English words for stock photo search. Reply with ONLY the English words: {en_query}"}]}],
+                        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 24}
+                    }, timeout=6)
+                    if r.status_code == 200:
+                        t = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        t = re.sub(r"[^a-zA-Z0-9\s]", "", t).strip()
+                        if t:
+                            mapped = t
+                except Exception:
+                    pass
+            en_query = mapped or "minimalist lifestyle workspace"
+
+        try:
+            url = f"https://api.pexels.com/v1/search?query={urllib.parse.quote(en_query)}&per_page=6&orientation={orientation}"
+            r = requests.get(url, headers={"Authorization": pexels_key}, timeout=8)
+            if r.status_code == 200:
+                photos = []
+                for p in r.json().get("photos", []):
+                    src = p.get("src", {})
+                    photos.append({
+                        "id": p.get("id"),
+                        "thumb": src.get("medium") or src.get("small"),
+                        "large": src.get("large2x") or src.get("large") or src.get("original"),
+                        "photographer": p.get("photographer", "Pexels"),
+                        "url": p.get("url", "https://www.pexels.com")
+                    })
+                return {"success": True, "needs_key": False, "query_en": en_query, "photos": photos}
+            return {"success": False, "error": f"Pexels API HTTP {r.status_code}", "photos": []}
+        except Exception as e:
+            return {"success": False, "error": str(e), "photos": []}
 
 
 class CompetitorReverseAnalyzer:
@@ -4429,6 +4726,28 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(snap, ensure_ascii=False).encode("utf-8"))
             return
 
+        elif self.path.startswith("/api/rnd/season_radar"):
+            radar = RndPersistenceStore.get_season_radar()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(radar, ensure_ascii=False).encode("utf-8"))
+            return
+
+        elif self.path.startswith("/api/media/photos"):
+            from urllib.parse import urlparse, parse_qs
+            qs = parse_qs(urlparse(self.path).query)
+            q = (qs.get("q") or [""])[0]
+            ori = (qs.get("orientation") or ["landscape"])[0]
+            res = MediaAndVoiceStudio.search_stock_photos(q, orientation=ori)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
         elif self.path.startswith("/api/rnd/cpc_radar"):
             query = urllib.parse.urlparse(self.path).query
             params = urllib.parse.parse_qs(query)
@@ -4686,6 +5005,44 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             payload = json.loads(post_data) if post_data else {}
             seed = (payload.get("seed") or payload.get("topic") or "").strip()
             res = RndPersistenceStore.build_lsi_cluster(seed)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/shorts/tts":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            res = MediaAndVoiceStudio.synthesize_korean_tts(
+                text=payload.get("text", ""),
+                voice=payload.get("voice", "ko-KR-SunHiNeural"),
+                rate=payload.get("rate", "+8%")
+            )
+            self.send_response(200 if res.get("success") else 500)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/article/polish":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            res = MediaAndVoiceStudio.polish_article(
+                mode=payload.get("mode", "human_tone"),
+                title=payload.get("title", ""),
+                html=payload.get("html", "")
+            )
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self._send_cors_headers()
