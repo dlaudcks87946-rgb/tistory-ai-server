@@ -4178,23 +4178,32 @@ class MediaAndVoiceStudio:
             return {"success": False, "error": "GEMINI_API_KEY가 설정되어 있지 않습니다."}
 
         if mode == "human_tone":
-            instruction = """아래 티스토리 블로그 HTML 원고를 '진짜 경험 많은 한국인 블로거가 옆에서 친절하게 알려주는 자연스러운 구어체 존댓말(~해요, ~거든요, ~더라고요)'로 매끄럽게 다듬어 주세요.
-규칙:
-- 딱딱한 번역투·AI 상투어('총정리해 드립니다', '실무자의 마지막 당부', '매우 중요합니다')를 모두 자연스러운 일상 표현으로 교체
-- 기존의 <h2> 소제목 구조, <table> 표, <ul> 목록, 핵심 정보와 수치는 100% 유지
-- 한 문단(<p>)은 2~3문장 이내로 모바일에서 읽기 편하게 유지
-- 코드펜스(```html) 없이 순수 HTML만 반환하세요."""
-        else:
-            instruction = """아래 티스토리 블로그 HTML 원고의 정보 깊이와 실용성을 한 단계 끌어올려 주세요.
-규칙:
-- 추상적인 설명 부분을 실제 한국 독자가 바로 체감할 수 있는 구체적인 예시, 숫자, 실생활 상황으로 보강
-- <table> 비교/정리표가 빈약하거나 없으면 주제에 딱 맞는 실속 있는 표를 1개 이상 보강
-- 기존 소제목과 HTML 스타일 톤을 깔끔하게 유지하고, 주제와 무관한 단어(예: 날씨 글에 서류/체크리스트)는 절대 넣지 마세요
-- 코드펜스(```html) 없이 순수 HTML만 반환하세요."""
+            instruction = """당신은 네이버·티스토리 일 방문자 5만 명 이상인 인기 개인 블로거입니다.
+아래 HTML 원고를 AI가 쓴 설명서 티가 1%도 안 나도록, **실제 사람이 직접 겪고 친구나 지인에게 다정하게 알려주는 진짜 사람 말투로 과감하게 전면 리라이팅**하세요!
 
-        # 이미지 data-URI 등은 토큰 절약을 위해 제거 후 전달 (프론트에서 PNG 3종은 자동 재렌더링됨)
+[반드시 체감되게 바꿀 5가지 핵심 규칙]
+1. 도입부 첫 2문단을 완전히 새롭게 쓰세요: "솔직히 처음엔 저도 꽤 헷갈렸는데요", "막상 찾아보려면 은근히 복잡하더라고요"처럼 실제 사람이 공감하며 말 거는 생생한 도입으로 교체!
+2. 딱딱한 문어체·AI체 전면 금지: '~합니다', '~할 수 있습니다', '~하는 것이 중요합니다', '~제공합니다', '~확인하시기 바랍니다' 같은 문장을 단 한 문장도 남기지 말고, 모두 따뜻한 구어체('~해요', '~하더라고요', '~거든요', '~하시면 훨씬 편해요', '~해보니 확실히 달랐어요')로 전면 교체하세요!
+3. 사람 특유의 자연스러운 연결 멘트 삽입: 소제목 아래나 문단 사이에 "그럼 여기서 제일 궁금한 게 하나 있죠?", "저도 처음에 여기서 잠깐 헤맸는데요", "딱 이것만 기억해 두시면 돼요!" 같은 친근한 호흡을 자연스럽게 녹이세요.
+4. 모바일 호흡으로 시원하게 쪼개기: 3문장 이상 긴 문단은 1~2문장씩 짧게 끊어 가독성을 극대화하세요.
+5. 기존 <h2> 소제목 개수, <table> 표, <ul> 핵심 정보와 정확한 숫자는 유지하되, 설명 문장들은 기존 문장을 그대로 복붙하지 말고 반드시 새로운 사람 표현으로 다시 쓰세요.
+- 마크다운 코드펜스(```html) 없이 순수 HTML만 출력하세요."""
+            temp_val = 0.88
+        else:
+            instruction = """아래 티스토리 블로그 HTML 원고의 정보 깊이와 실용성을 독자가 '이 글 진짜 알차다!'고 느낄 수준으로 대폭 보강해 주세요.
+
+[반드시 체감되게 보강할 4가지 규칙]
+1. 각 핵심 섹션에 실제 한국 독자가 바로 공감할 구체적인 실생활 예시나 숫자(금액·시간·비율·단계)를 풍부하게 추가하세요.
+2. 본문 중간에 독자가 바로 참고할 수 있는 <div style="background:#fffbeb;border:1px solid #fde68a;border-left:4px solid #f59e0b;padding:16px 20px;margin:20px 0;border-radius:12px;"><strong>💡 실제 상황 예시</strong><p style="margin:6px 0 0 0;">...</p></div> 박스를 최소 1개 이상 새롭게 추가하세요.
+3. <table> 비교/정리표가 없거나 단순하면 실속 있는 구체적 항목으로 4행 이상 알차게 채워 넣으세요.
+4. 기존 분량보다 최소 25% 이상 더 풍부하게 보강하되, 주제와 무관한 단어(예: 날씨 글에 서류/체크리스트)는 절대 넣지 마세요.
+- 마크다운 코드펜스(```html) 없이 순수 HTML만 출력하세요."""
+            temp_val = 0.72
+
+        # 이미지 data-URI 등은 토큰 절약을 위해 제거 후 전달 (프론트에서 PNG 3종은 즉시 자동 재렌더링됨)
         stripped = re.sub(r'<figure[^>]*data-media-injected[^>]*>.*?</figure>', '', clean_html, flags=re.S | re.I)
         stripped = re.sub(r'<div[^>]*data-editorial-studio-bar[^>]*>.*?</div>', '', stripped, flags=re.S | re.I)
+        before_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', stripped)).strip()
 
         prompt = f"{instruction}\n\n제목: {title}\n\n원본 HTML:\n{stripped[:12000]}"
         for m in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
@@ -4202,18 +4211,39 @@ class MediaAndVoiceStudio:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.65, "maxOutputTokens": 6144}
+                    "generationConfig": {"temperature": temp_val, "maxOutputTokens": 6144}
                 }, timeout=45)
                 if res.status_code == 200:
                     out = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                     out = re.sub(r"^```(?:html)?\s*", "", out, flags=re.I)
                     out = re.sub(r"```\s*$", "", out).strip()
                     if len(out) > 400 and "<h2" in out:
+                        from difflib import SequenceMatcher
+                        after_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', out)).strip()
+                        sim = SequenceMatcher(None, before_plain[:2500], after_plain[:2500]).ratio()
+                        changed_pct = max(1, min(99, int(round((1.0 - sim) * 100))))
+                        char_diff = len(after_plain) - len(before_plain)
+                        # 첫 문단 변화 샘플 추출
+                        b_p = re.search(r'<p[^>]*>(.*?)</p>', stripped, flags=re.S | re.I)
+                        a_p = re.search(r'<p[^>]*>(.*?)</p>', out, flags=re.S | re.I)
+                        b_sample = re.sub(r'<[^>]+>', '', b_p.group(1)).strip()[:55] if b_p else before_plain[:55]
+                        a_sample = re.sub(r'<[^>]+>', '', a_p.group(1)).strip()[:55] if a_p else after_plain[:55]
+
+                        if mode == "human_tone":
+                            msg = f"🗣️ 진짜 사람 말투로 리라이팅 완료! (본문 약 {changed_pct}% 문장 자연스럽게 교체 · 이미지 3장 유지)"
+                        else:
+                            diff_lbl = f"+{char_diff:,}자 보강" if char_diff > 0 else f"문장 {changed_pct}% 심화 보강"
+                            msg = f"📊 구체적 예시·수치·표 보강 완료! ({diff_lbl} · 이미지 3장 유지)"
+
                         return {
                             "success": True,
                             "mode": mode,
                             "html": out,
-                            "message": "🗣️ 진짜 사람 말투로 자연스럽게 다듬었습니다!" if mode == "human_tone" else "📊 구체적인 예시와 수치·표로 원고를 한층 깊게 보강했습니다!"
+                            "changed_pct": changed_pct,
+                            "char_diff": char_diff,
+                            "before_sample": b_sample,
+                            "after_sample": a_sample,
+                            "message": msg
                         }
             except Exception:
                 continue

@@ -30907,7 +30907,7 @@ async function triggerRealPublish(payloadData = null) {
     })();
     window.BlogEditorialImageStudio = BlogEditorialImageStudio;
 
-    // 미디어&비주얼팀: 매거진급 고화질 PNG 3종(대표 썸네일 + 핵심 3단계 카드뉴스 + 실전 체크리스트)을 본문에 자동 배치
+    // 미디어&비주얼팀: 매거진급 고화질 PNG 3종을 본문에 자동 배치
     function injectMediaVisualBlocks(topic) {
       const body = elements.previewBody;
       if (!body) return;
@@ -42629,6 +42629,12 @@ function closeAllModals() {
         }
       }, 400);
 
+      // Global alias so Polish, FactCheck, CTR Title, and Archive ALL reliably re-render the 3 Editorial PNGs!
+      if (typeof injectMediaVisualBlocks === 'function') {
+        window.injectMediaVisualBlocks = injectMediaVisualBlocks;
+        window.ensureVisualMediaOnReport = (t) => injectMediaVisualBlocks(t);
+      }
+
       // 2. 🎯 클릭률(CTR) 폭발 제목 5종 추천기
       window.CtrTitleLab = {
         loading: false,
@@ -44375,12 +44381,20 @@ function closeAllModals() {
             const j = await res.json();
             if (j && j.success && j.html) {
               bodyEl.innerHTML = j.html;
+              // 3장의 에디토리얼 PNG 이미지를 즉시 복원/재렌더링 (사진 사라짐 100% 해결!)
               try {
-                if (typeof ensureVisualMediaOnReport === 'function') ensureVisualMediaOnReport(title, true);
+                if (typeof injectMediaVisualBlocks === 'function') injectMediaVisualBlocks(title);
+                else if (typeof window.ensureVisualMediaOnReport === 'function') window.ensureVisualMediaOnReport(title);
               } catch (e) {}
               if (window.ReportQualityBar) window.ReportQualityBar.update();
               if (window.RealRndReportAudit) window.RealRndReportAudit.update(false);
-              if (msgEl) { msgEl.className = 'text-emerald-700 text-[11px] font-extrabold'; msgEl.textContent = j.message || '✨ 원고 퀄리티 업그레이드 완료!'; }
+              if (msgEl) {
+                msgEl.className = 'text-emerald-700 text-[11px] font-extrabold';
+                const sampleInfo = (j.before_sample && j.after_sample && j.before_sample !== j.after_sample)
+                  ? ` · 도입부 변화: "${j.after_sample}…"`
+                  : '';
+                msgEl.textContent = (j.message || '✨ 원고 퀄리티 업그레이드 완료!') + sampleInfo;
+              }
               if (typeof showToast === 'function') showToast(j.message || '✨ 원고 다듬기가 완료되었습니다!', 'success');
             } else {
               if (msgEl) { msgEl.className = 'text-rose-600 text-[11px] font-bold'; msgEl.textContent = j.error || '다듬기 실패'; }
