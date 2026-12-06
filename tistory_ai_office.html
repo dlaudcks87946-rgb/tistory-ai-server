@@ -36082,7 +36082,9 @@ function closeAllModals() {
       ];
 
       function roundRectPath(c, x, y, w, h, r) {
-        const rr = Math.min(r, w / 2, h / 2);
+        if (w < 0) { x += w; w = -w; }
+        if (h < 0) { y += h; h = -h; }
+        const rr = Math.max(0, Math.min(r, w / 2, h / 2));
         c.beginPath();
         c.moveTo(x + rr, y);
         c.arcTo(x + w, y, x + w, y + h, rr);
@@ -36994,206 +36996,392 @@ function closeAllModals() {
         ctx.fillText('🐾 캣타워', 1098, 589);
       }
 
-      // Draw an ultra-cute procedural 60fps Chibi Employee!
+      // Draw an ULTRA-CUTE Mochi-Kawaii 60fps Chibi Employee!
       function drawChibiAgent(ag) {
         const isWalk = ag.state === 'walking';
         const isTyping = ag.state === 'typing';
         const isBow = ag.state === 'bow';
         const isCeleb = ag.state === 'celebrating';
         const isHover = hoveredAgent === ag;
+        const isFemale = ['이과장', '송연구원', '한연구원', '신디자이너', '강팀장', '윤프로'].includes(ag.name);
 
-        const hopY = isWalk ? -Math.abs(Math.sin(ag.walkPhase)) * 7
-                   : isCeleb ? -Math.abs(Math.sin(elapsed * 9 + ag.walkPhase)) * 14
-                   : isTyping ? Math.sin(elapsed * 7 + ag.walkPhase) * 1.4
-                   : Math.sin(elapsed * 3 + ag.walkPhase) * 1.2;
+        const hopY = isWalk ? -Math.abs(Math.sin(ag.walkPhase)) * 7.5
+                   : isCeleb ? -Math.abs(Math.sin(elapsed * 9.5 + ag.walkPhase)) * 15
+                   : isTyping ? Math.sin(elapsed * 7.5 + ag.walkPhase) * 1.6
+                   : Math.sin(elapsed * 3.2 + ag.walkPhase) * 1.3;
 
-        const legSwing = isWalk ? Math.sin(ag.walkPhase) * 5.5 : 0;
-        const armSwing = isWalk ? Math.sin(ag.walkPhase) * 5
-                       : isTyping ? Math.sin(elapsed * 16 + ag.walkPhase) * 2.8
-                       : isCeleb ? -10 : 0;
+        const squashX = isWalk ? 1 + Math.cos(ag.walkPhase * 2) * 0.045 : (isCeleb ? 1.04 : 1);
+        const squashY = isWalk ? 1 - Math.cos(ag.walkPhase * 2) * 0.045 : (isCeleb ? 0.96 : 1);
+
+        const legSwing = isWalk ? Math.sin(ag.walkPhase) * 5.2 : 0;
+        const armSwing = isWalk ? Math.sin(ag.walkPhase) * 5.5
+                       : isTyping ? Math.sin(elapsed * 18 + ag.walkPhase) * 3.2
+                       : isCeleb ? -11 : 0;
 
         ctx.save();
         ctx.translate(ag.x, ag.y);
 
-        // Hover cute glowing ring
+        // Hover cute glowing pastel halo
         if (isHover) {
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
-          ctx.beginPath(); ctx.ellipse(0, 12, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.38)';
+          ctx.beginPath(); ctx.ellipse(0, 12, 24, 10, 0, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Ground shadow
-        ctx.fillStyle = 'rgba(120, 53, 15, 0.18)';
-        ctx.beginPath(); ctx.ellipse(0, 12, isWalk ? 13 : 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        // Soft warm ground shadow
+        ctx.fillStyle = 'rgba(130, 75, 45, 0.17)';
+        ctx.beginPath(); ctx.ellipse(0, 12, isWalk ? 13 : 16, 5.8, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Body & Head Transform (hop + polite 90-degree bow!)
+        // Body & Head Transform (1.14x adorable chibi scale + squash/stretch + polite bow)
         ctx.save();
         ctx.translate(0, hopY);
+        ctx.scale(1.14 * squashX, 1.14 * squashY);
         if (isBow) {
-          const bowAmt = 0.45 + 0.15 * Math.sin(elapsed * 4);
+          const bowAmt = 0.44 + 0.14 * Math.sin(elapsed * 4.2);
           ctx.rotate(bowAmt * ag.facing);
         }
 
-        const outline = '#5B3E31';
+        const outline = '#5C3D2E'; // Warm cozy cocoa outline!
 
-        // Little Legs / Shoes
-        ctx.fillStyle = '#475569';
+        // ---- 1. BACK HAIR LAYER (Framing behind shoulders) ----
+        ctx.fillStyle = ag.hair;
         ctx.strokeStyle = outline;
-        ctx.lineWidth = 1.8;
-        roundRectPath(ctx, -8 + legSwing * 0.4, 3, 6.5, 9, 3); ctx.fill(); ctx.stroke();
-        roundRectPath(ctx, 1.5 - legSwing * 0.4, 3, 6.5, 9, 3); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1.6;
+        if (ag.hairStyle === 'ponytail') {
+          const ponySway = Math.sin(elapsed * 4 + ag.walkPhase) * 2.2;
+          ctx.beginPath();
+          ctx.ellipse(-15 * ag.facing + ponySway * 0.4, -22, 7.5, 11, 0.35 * ag.facing, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          // Cute Coral Ribbon Bow on Ponytail!
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath(); ctx.ellipse(-11.5 * ag.facing, -30, 4.5, 2.8, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(-15.5 * ag.facing, -27, 4.2, 2.6, 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFE4E6';
+          ctx.beginPath(); ctx.arc(-13 * ag.facing, -28.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else if (ag.hairStyle === 'beret') {
+          // Cute fluffy twin-tails for 신디자이너!
+          ctx.beginPath(); ctx.ellipse(-15.5, -18, 5.5, 8.5, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(15.5, -18, 5.5, 8.5, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Little pink hair ties
+          ctx.fillStyle = '#F472B6';
+          ctx.beginPath(); ctx.arc(-14, -24, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(14, -24, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (ag.hairStyle === 'bob' || ag.hairStyle === 'wavy') {
+          roundRectPath(ctx, -17.5, -35, 35, 24, 13);
+          ctx.fill(); ctx.stroke();
+          if (ag.hairStyle === 'wavy') {
+            ctx.beginPath(); ctx.arc(-14, -13, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(14, -13, 5.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
 
-        // Cute Chibi Torso (Pastel Outfit)
-        roundRectPath(ctx, -12, -14, 24, 19, 9);
+        // ---- 2. CUTE STUBBY MARSHMALLOW SHOES / LEGS ----
+        ctx.fillStyle = isFemale ? '#78350F' : '#475569';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.6;
+        // Left foot
+        ctx.beginPath(); ctx.ellipse(-5.5 + legSwing * 0.45, 7.5, 4.5, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Right foot
+        ctx.beginPath(); ctx.ellipse(5.5 - legSwing * 0.45, 7.5, 4.5, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // ---- 3. PETITE COZY PASTEL OUTFIT (Soft A-line sweater/jacket) ----
+        ctx.beginPath();
+        ctx.moveTo(-9, -12);
+        ctx.lineTo(9, -12);
+        ctx.quadraticCurveTo(13.5, -2, 11.5, 5.5);
+        ctx.quadraticCurveTo(0, 7.5, -11.5, 5.5);
+        ctx.quadraticCurveTo(-13.5, -2, -9, -12);
+        ctx.closePath();
         ctx.fillStyle = ag.outfit;
         ctx.fill();
         ctx.strokeStyle = outline;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        // Shirt collar / accent V-neck or tie
-        ctx.fillStyle = ag.accent;
-        ctx.beginPath();
-        ctx.moveTo(-5, -14); ctx.lineTo(5, -14); ctx.lineTo(0, -6); ctx.closePath();
-        ctx.fill();
-        if (ag.name === '정부장') {
-          ctx.fillStyle = '#F97316';
-          ctx.fillRect(-1.5, -10, 3, 8);
-        }
-
-        // Cute Little Arms
-        ctx.fillStyle = ag.outfit;
-        ctx.strokeStyle = outline;
-        ctx.lineWidth = 1.8;
-        if (isCeleb) {
-          roundRectPath(ctx, -17, -23, 6, 12, 3); ctx.fill(); ctx.stroke();
-          roundRectPath(ctx, 11, -23, 6, 12, 3); ctx.fill(); ctx.stroke();
+        // Outfit cute details (Peter-pan collar / buttons / tie / heart patch!)
+        if (isFemale) {
+          // Cute scalloped white collar
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.ellipse(-4.5, -10.5, 4.2, 2.6, 0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(4.5, -10.5, 4.2, 2.6, -0.3, 0, Math.PI * 2); ctx.fill();
+          if (ag.name === '신디자이너') {
+            ctx.fillStyle = '#FFE4E6';
+            ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('♥', 0, 1);
+          } else if (ag.name === '송연구원') {
+            // Lab coat inner lavender shirt + pocket pen
+            ctx.fillStyle = '#C084FC';
+            ctx.fillRect(-3.5, -10, 7, 15);
+            ctx.fillStyle = '#EC4899';
+            ctx.fillRect(5, -4, 2, 5);
+          } else {
+            // Tiny pastel buttons
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(0, -5, 1.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 0, 1.3, 0, Math.PI * 2); ctx.fill();
+          }
         } else {
-          roundRectPath(ctx, -16, -11 + armSwing * 0.4, 6, 10, 3); ctx.fill(); ctx.stroke();
-          roundRectPath(ctx, 10, -11 - armSwing * 0.4, 6, 10, 3); ctx.fill(); ctx.stroke();
+          // Neat collar + tie / hoodie strings
+          ctx.fillStyle = ag.accent;
+          ctx.beginPath(); ctx.moveTo(-5, -12); ctx.lineTo(5, -12); ctx.lineTo(0, -5.5); ctx.closePath(); ctx.fill();
+          if (ag.name === '정부장' || ag.name === '김대리') {
+            ctx.fillStyle = ag.name === '정부장' ? '#F97316' : '#1D4ED8';
+            ctx.fillRect(-1.4, -8.5, 2.8, 8.5);
+          } else if (ag.name === '최엔지니어' || ag.name === '배PD') {
+            // Cute hoodie drawstrings
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(-2.5, -9); ctx.lineTo(-2.5, -3); ctx.moveTo(2.5, -9); ctx.lineTo(2.5, -3); ctx.stroke();
+          } else if (ag.name === '조매니저') {
+            // Cute bow tie!
+            ctx.fillStyle = '#F43F5E';
+            ctx.beginPath(); ctx.moveTo(-4, -10); ctx.lineTo(0, -8); ctx.lineTo(-4, -6); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(4, -10); ctx.lineTo(0, -8); ctx.lineTo(4, -6); ctx.closePath(); ctx.fill();
+          }
         }
 
-        // Carried Props (Coffee Cup / Golden Approval Folder / Document / Donut!)
+        // ---- 4. LITTLE SLEEVES & ROUND PEACH MITTEN HANDS ----
+        const drawArm = (side, yOff, raised = false) => {
+          ctx.save();
+          const sx = side * 11.5;
+          const sy = raised ? -16 : (-8 + yOff);
+          ctx.fillStyle = ag.outfit;
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 3.8, 5.2, raised ? -side * 0.5 : side * 0.25, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          // Round cute mitten hand!
+          ctx.fillStyle = '#FFE4D0';
+          ctx.beginPath();
+          ctx.arc(sx + (raised ? side * 1.5 : 0), sy + (raised ? -4.5 : 4.2), 2.7, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        };
+        if (isCeleb) {
+          drawArm(-1, 0, true);
+          drawArm(1, 0, true);
+        } else {
+          drawArm(-1, armSwing * 0.42, false);
+          drawArm(1, -armSwing * 0.42, false);
+        }
+
+        // Carried Props (Steaming Cup / Golden Folder / Memo / Pink Donut!)
         if (ag.prop === 'coffee') {
-          roundRectPath(ctx, 11, -13, 9, 11, 2.5);
-          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.5; ctx.stroke();
-          ctx.fillStyle = '#D97706'; ctx.fillRect(11.5, -9, 8, 4);
+          roundRectPath(ctx, 11.5, -10, 8.5, 10.5, 2.5);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = '#D97706'; ctx.fillRect(12, -6, 7.5, 3.8);
+          ctx.fillStyle = '#FDBA74'; roundRectPath(ctx, 10.8, -11.5, 10, 2.2, 1); ctx.fill();
         } else if (ag.prop === 'folder') {
-          roundRectPath(ctx, 9, -12, 13, 10, 2.5);
-          ctx.fillStyle = '#FDE047'; ctx.fill(); ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1.6; ctx.stroke();
+          roundRectPath(ctx, 9.5, -10, 12.5, 9.5, 2.5);
+          ctx.fillStyle = '#FDE047'; ctx.fill(); ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#F59E0B'; ctx.fillRect(12, -6, 7, 2);
         } else if (ag.prop === 'doc') {
-          roundRectPath(ctx, 10, -13, 10, 12, 2);
-          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.4; ctx.stroke();
+          roundRectPath(ctx, 10.5, -11, 9.5, 11.5, 2);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.3; ctx.stroke();
+          ctx.fillStyle = '#94A3B8'; ctx.fillRect(12.5, -8, 5.5, 1.3); ctx.fillRect(12.5, -5, 4.5, 1.3);
         } else if (ag.prop === 'donut') {
-          ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.arc(15, -7, 5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#FFFBEB'; ctx.beginPath(); ctx.arc(15, -7, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.arc(15, -5, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#BE185D'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.fillStyle = '#FFFBEB'; ctx.beginPath(); ctx.arc(15, -5, 1.8, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Back Hair (for ponytail / bob / wavy)
-        ctx.fillStyle = ag.hair;
-        if (ag.hairStyle === 'ponytail') {
-          ctx.beginPath(); ctx.ellipse(-15 * ag.facing, -24, 6, 9, 0.3, 0, Math.PI * 2); ctx.fill();
-        } else if (ag.hairStyle === 'bob' || ag.hairStyle === 'wavy') {
-          roundRectPath(ctx, -16, -34, 32, 21, 11); ctx.fill();
-        }
+        // ---- 5. SQUISHY MOCHI-CHEEK CHIBI HEAD & LITTLE EARS ----
+        // Cute little side ears
+        ctx.fillStyle = '#FFE2CC';
+        ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(-14.5, -22, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(14.5, -22, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        // Big Adorable Round Chibi Head!
-        ctx.fillStyle = '#FFE4D0';
-        ctx.beginPath(); ctx.arc(0, -25, 14.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = outline; ctx.lineWidth = 2; ctx.stroke();
-
-        // Hair Bangs / Top Hair
-        ctx.fillStyle = ag.hair;
+        // Warm peach-cream gradient mochi face (slightly chubbier adorable cheeks!)
+        const faceGrad = ctx.createRadialGradient(-3, -29, 3, 0, -24, 18);
+        faceGrad.addColorStop(0, '#FFF3E8');
+        faceGrad.addColorStop(0.75, '#FFE4CE');
+        faceGrad.addColorStop(1, '#FAD4B8');
+        ctx.fillStyle = faceGrad;
         ctx.beginPath();
-        ctx.arc(0, -27, 14.8, Math.PI * 1.04, Math.PI * 1.96);
-        ctx.quadraticCurveTo(8, -28, 3, -31);
-        ctx.quadraticCurveTo(-4, -27, -14.5, -26);
+        ctx.moveTo(0, -39.5);
+        ctx.bezierCurveTo(13, -39.5, 16.5, -30, 15.8, -20.5);
+        ctx.bezierCurveTo(15.2, -13.5, 8.5, -10.8, 0, -10.8);
+        ctx.bezierCurveTo(-8.5, -10.8, -15.2, -13.5, -15.8, -20.5);
+        ctx.bezierCurveTo(-16.5, -30, -13, -39.5, 0, -39.5);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = outline; ctx.lineWidth = 1.6; ctx.stroke();
-
-        // Special Hats / Accessories
-        if (ag.hairStyle === 'beret') {
-          ctx.fillStyle = '#FB7185';
-          ctx.beginPath(); ctx.ellipse(2, -39, 13, 6, -0.15, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 1.6; ctx.stroke();
-        } else if (ag.hairStyle === 'cap') {
-          ctx.fillStyle = '#7C3AED';
-          ctx.beginPath(); ctx.arc(0, -34, 13, Math.PI, 0); ctx.fill();
-          ctx.fillRect(0, -35, 16 * ag.facing, 3.5);
-        }
-        if (ag.headset) {
-          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4;
-          ctx.beginPath(); ctx.arc(0, -27, 16, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-          ctx.fillStyle = '#38BDF8';
-          ctx.beginPath(); ctx.arc(-15, -24, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(15, -24, 3.5, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // Rosy Cute Blush Cheeks!
-        ctx.fillStyle = 'rgba(251, 113, 133, 0.48)';
-        ctx.beginPath(); ctx.ellipse(-8.5, -21, 3.3, 1.9, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(8.5, -21, 3.3, 1.9, 0, 0, Math.PI * 2); ctx.fill();
-
-        // Expressive Blinking Eyes!
-        const eyeY = -24;
-        if (ag.isBlinking || ag.expr === 'happy' || ag.expr === 'bow') {
-          // Joyful ^ ^ curved smile eyes
-          ctx.strokeStyle = '#3B2820'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.arc(-5.2, eyeY + 1, 2.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-          ctx.beginPath(); ctx.arc(5.2, eyeY + 1, 2.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-        } else if (ag.expr === 'idea') {
-          // Starry bright eyes + glowing lightbulb above head!
-          ctx.fillStyle = '#F59E0B';
-          ctx.beginPath(); ctx.arc(-5.2, eyeY, 2.7, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(5.2, eyeY, 2.7, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.arc(-5.8, eyeY - 0.8, 1.1, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(4.6, eyeY - 0.8, 1.1, 0, Math.PI * 2); ctx.fill();
-          ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('💡', 0, -44);
-        } else {
-          // Glossy round kawaii eyes
-          ctx.fillStyle = '#2E1E16';
-          ctx.beginPath(); ctx.arc(-5.2, eyeY, 2.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(5.2, eyeY, 2.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath(); ctx.arc(-6, eyeY - 0.9, 0.95, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(4.4, eyeY - 0.9, 0.95, 0, Math.PI * 2); ctx.fill();
-        }
-
-        // Cute Glasses
-        if (ag.glasses) {
-          ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.arc(-5.2, eyeY, 4.3, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.arc(5.2, eyeY, 4.3, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(-0.9, eyeY); ctx.lineTo(0.9, eyeY); ctx.stroke();
-        }
-
-        // Sweet Little Smile
-        ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-        ctx.beginPath();
-        if (ag.expr === 'happy' || isCeleb) {
-          ctx.arc(0, -19.5, 3.2, 0.1 * Math.PI, 0.9 * Math.PI);
-        } else {
-          ctx.arc(0, -20.5, 2.4, 0.15 * Math.PI, 0.85 * Math.PI);
-        }
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.9;
         ctx.stroke();
 
-        ctx.restore(); // end body hop/bow
+        // ---- 6. LAYERED FLUFFY HAIR BANGS + GLOSSY ANGEL RING + AHOGE ----
+        ctx.fillStyle = ag.hair;
+        ctx.beginPath();
+        ctx.arc(0, -27.5, 16.2, Math.PI * 1.02, Math.PI * 1.98);
+        // Fluffy layered bangs (3 curved locks framing forehead!)
+        ctx.quadraticCurveTo(13, -24, 10, -27.5);
+        ctx.quadraticCurveTo(7.5, -23.5, 3.5, -28.5);
+        ctx.quadraticCurveTo(-0.5, -23.5, -4.5, -28.5);
+        ctx.quadraticCurveTo(-9, -24, -12, -27);
+        ctx.quadraticCurveTo(-14.5, -24, -16.2, -26.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Soft glossy hair shine highlight (엔젤링!)
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, -29.5, 11.5, Math.PI * 1.22, Math.PI * 1.48);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -29.5, 11.5, Math.PI * 1.58, Math.PI * 1.72);
+        ctx.stroke();
+
+        // Bouncy little Ahoge (귀여운 새싹 바보털!)
+        if (ag.hairStyle === 'short' || ag.hairStyle === 'fluffy' || ag.hairStyle === 'bob') {
+          const ahogeSway = Math.sin(elapsed * 4.5 + ag.walkPhase) * 1.8;
+          ctx.strokeStyle = ag.hair;
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(0, -42.5);
+          ctx.quadraticCurveTo(3 + ahogeSway, -48.5, 7 + ahogeSway, -45);
+          ctx.stroke();
+        }
+
+        // Special Hats & Kawaii Hair Accessories!
+        if (ag.hairStyle === 'beret') {
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath(); ctx.ellipse(2.5, -40.5, 14, 6.5, -0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#9F1239'; ctx.lineWidth = 1.6; ctx.stroke();
+          // Tiny stem & gold star pin on beret!
+          ctx.strokeStyle = '#9F1239'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(4, -46); ctx.lineTo(5, -48.5); ctx.stroke();
+          ctx.fillStyle = '#FDE047';
+          ctx.beginPath(); ctx.arc(9, -39, 2.2, 0, Math.PI * 2); ctx.fill();
+        } else if (ag.hairStyle === 'cap') {
+          ctx.fillStyle = '#8B5CF6';
+          ctx.beginPath(); ctx.arc(0, -35.5, 14, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#4C1D95'; ctx.lineWidth = 1.5; ctx.stroke();
+          roundRectPath(ctx, ag.facing >= 0 ? -2 : -16, -37.5, 18, 4, 2); ctx.fill(); ctx.stroke();
+        } else if (ag.name === '최엔지니어') {
+          // Cute subtle cat-ear hoodie bumps!
+          ctx.fillStyle = '#10B981'; ctx.strokeStyle = '#065F46'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-11, -39); ctx.lineTo(-9, -45); ctx.lineTo(-4, -41); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(11, -39); ctx.lineTo(9, -45); ctx.lineTo(4, -41); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (ag.name === '한연구원') {
+          // Cute golden star hairpin!
+          ctx.fillStyle = '#FDE047'; ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(9.5, -31.5, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (ag.name === '윤프로') {
+          // Cute little daisy flower hairpin!
+          ctx.fillStyle = '#FFFFFF';
+          for (let f = 0; f < 5; f++) {
+            const fa = (f / 5) * Math.PI * 2;
+            ctx.beginPath(); ctx.arc(-9.5 + Math.cos(fa) * 2.3, -31.5 + Math.sin(fa) * 2.3, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#FACC15';
+          ctx.beginPath(); ctx.arc(-9.5, -31.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        } else if (ag.name === '강팀장') {
+          // Cute coral hair clip
+          roundRectPath(ctx, 7, -32.5, 6, 3, 1.5); ctx.fillStyle = '#FB7185'; ctx.fill();
+        }
+
+        if (ag.headset) {
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, -27.5, 17, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+          ctx.fillStyle = '#38BDF8'; ctx.strokeStyle = '#0369A1'; ctx.lineWidth = 1.3;
+          roundRectPath(ctx, -18.5, -27, 4.5, 8.5, 2.2); ctx.fill(); ctx.stroke();
+          roundRectPath(ctx, 14, -27, 4.5, 8.5, 2.2); ctx.fill(); ctx.stroke();
+        }
+
+        // ---- 7. EXTRA-CUTE ROSY CHEEKS + SHINY BLUSH DASHES ----
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.44)';
+        ctx.beginPath(); ctx.ellipse(-9.5, -18.8, 3.8, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(9.5, -18.8, 3.8, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        // Tiny shiny white cheek dots
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath(); ctx.arc(-10.5, -19.2, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(8.5, -19.2, 0.9, 0, Math.PI * 2); ctx.fill();
+
+        // ---- 8. BIG SPARKLING KAWAII ANIME EYES ----
+        const eyeY = -22.2;
+        if (ag.isBlinking || ag.expr === 'happy' || ag.expr === 'bow') {
+          // Joyful curved ^ ^ smile eyes!
+          ctx.strokeStyle = '#3B231A'; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(-5.6, eyeY + 1.2, 3.1, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+          ctx.beginPath(); ctx.arc(5.6, eyeY + 1.2, 3.1, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        } else if (ag.expr === 'idea') {
+          // Sparkling golden starry eyes + lightbulb!
+          [-5.6, 5.6].forEach(ex => {
+            ctx.fillStyle = '#D97706';
+            ctx.beginPath(); ctx.ellipse(ex, eyeY, 3.1, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FEF08A';
+            ctx.beginPath(); ctx.arc(ex, eyeY + 1.2, 1.7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(ex - 1.1, eyeY - 1.2, 1.3, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('💡', 0, -47);
+        } else {
+          // Big glossy dark-chocolate anime eyes with DOUBLE catchlights + lower iris glow!
+          [-5.6, 5.6].forEach(ex => {
+            ctx.fillStyle = '#362018';
+            ctx.beginPath(); ctx.ellipse(ex, eyeY, 3.0, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            // Warm lower iris crescent glow
+            ctx.fillStyle = isFemale ? '#F472B6' : '#60A5FA';
+            ctx.globalAlpha = 0.42;
+            ctx.beginPath(); ctx.ellipse(ex, eyeY + 1.5, 2.0, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+            // Big top-left white catchlight
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(ex - 1.0, eyeY - 1.3, 1.3, 0, Math.PI * 2); ctx.fill();
+            // Tiny bottom-right sparkle catchlight
+            ctx.beginPath(); ctx.arc(ex + 1.0, eyeY + 1.2, 0.65, 0, Math.PI * 2); ctx.fill();
+            // Cute delicate eyelash flick for female characters!
+            if (isFemale) {
+              ctx.strokeStyle = '#362018'; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+              const side = ex < 0 ? -1 : 1;
+              ctx.beginPath();
+              ctx.moveTo(ex + side * 2.5, eyeY - 2.3);
+              ctx.lineTo(ex + side * 4.0, eyeY - 3.2);
+              ctx.stroke();
+            }
+          });
+        }
+
+        // Cute Gold-Rimmed Glasses
+        if (ag.glasses) {
+          ctx.strokeStyle = '#B45309'; ctx.lineWidth = 1.35;
+          ctx.beginPath(); ctx.arc(-5.6, eyeY, 4.8, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(5.6, eyeY, 4.8, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-0.8, eyeY); ctx.lineTo(0.8, eyeY); ctx.stroke();
+        }
+
+        // ---- 9. SWEET KAWAII MOUTH ----
+        if (ag.expr === 'happy' || isCeleb) {
+          // Cute open happy pink smile!
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath(); ctx.arc(0, -16.8, 2.8, 0, Math.PI); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.2; ctx.stroke();
+        } else {
+          // Gentle sweet tiny cat-like / soft smile
+          ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.45; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(0, -17.5, 2.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        }
+
+        ctx.restore(); // end body hop/scale/bow
 
         // Cute Rounded Pastel Name Pill Badge below feet
         ctx.font = '800 9.5px Pretendard, sans-serif';
         const tw = ctx.measureText(ag.name).width;
-        const pw = Math.max(38, tw + 12);
-        roundRectPath(ctx, -pw / 2, 13, pw, 15, 7.5);
+        const pw = Math.max(40, tw + 14);
+        roundRectPath(ctx, -pw / 2, 13.5, pw, 15.5, 7.8);
         ctx.fillStyle = isHover ? '#EA580C' : ag.badge;
         ctx.fill();
         ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
-        ctx.fillText(ag.name, 0, 23.8);
+        ctx.fillText(ag.name, 0, 24.5);
 
         // Floating Cute Speech Bubble above Head!
         if (showBubbles && ag.bubble && ag.bubbleTimer > 0) {
@@ -37203,14 +37391,13 @@ function closeAllModals() {
           ctx.font = '800 10.5px Pretendard, sans-serif';
           const bw = ctx.measureText(ag.bubble).width + 18;
           const bx = -bw / 2;
-          const by = -68 + hopY * 0.4;
+          const by = -76 + hopY * 0.4;
           roundRectPath(ctx, bx, by, bw, 22, 11);
           ctx.fillStyle = '#FFFFFF';
           ctx.fill();
           ctx.strokeStyle = '#FDBA74';
           ctx.lineWidth = 1.8;
           ctx.stroke();
-          // Tiny tail triangle
           ctx.fillStyle = '#FFFFFF';
           ctx.beginPath(); ctx.moveTo(-4, by + 21); ctx.lineTo(4, by + 21); ctx.lineTo(0, by + 26); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#7C2D12';
@@ -37222,89 +37409,114 @@ function closeAllModals() {
         ctx.restore();
       }
 
-      // Draw Cute 60fps Animated Cheese-Tabby Office Cat '티냥이'
+      // Draw ULTRA-CUTE Squishy Mochi Office Cat '티냥이' (with Red Collar + Golden Bell!)
       function drawChibiCat() {
         const isWalk = cat.state === 'walking';
         const isNap = cat.state === 'nap';
         const isHappy = cat.happyTimer > 0;
-        const hopY = isWalk ? -Math.abs(Math.sin(elapsed * 11)) * 4.5 : (isHappy ? -Math.abs(Math.sin(elapsed * 12)) * 8 : 0);
+        const hopY = isWalk ? -Math.abs(Math.sin(elapsed * 11)) * 5 : (isHappy ? -Math.abs(Math.sin(elapsed * 12)) * 9 : 0);
 
         ctx.save();
         ctx.translate(cat.x, cat.y);
 
         if (hoveredCat) {
-          ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
-          ctx.beginPath(); ctx.ellipse(0, 8, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.38)';
+          ctx.beginPath(); ctx.ellipse(0, 9, 25, 10, 0, 0, Math.PI * 2); ctx.fill();
         }
 
         // Shadow
         ctx.fillStyle = 'rgba(120, 53, 15, 0.16)';
-        ctx.beginPath(); ctx.ellipse(0, 8, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 9, 17, 5.5, 0, 0, Math.PI * 2); ctx.fill();
 
         ctx.save();
         ctx.translate(0, hopY);
-        ctx.scale(cat.facing, 1);
+        ctx.scale(cat.facing * 1.15, 1.15);
 
-        // Wagging Tail
+        const outline = '#78350F';
+
+        // Fluffy Striped Wagging Tail
         const tailW = Math.sin(elapsed * (isHappy ? 12 : 4.5)) * 6;
         ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 5.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(-12, 0);
-        ctx.quadraticCurveTo(-22, -6 + tailW, -18, -16 + tailW);
+        ctx.quadraticCurveTo(-23, -7 + tailW, -18, -18 + tailW);
         ctx.stroke();
 
-        // Round Chubby Cat Body
-        ctx.fillStyle = '#FBBF24';
-        ctx.strokeStyle = '#92400E';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Cream belly
-        ctx.fillStyle = '#FEF3C7';
-        ctx.beginPath(); ctx.ellipse(2, 3, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
-        // Little paws
-        const pawShift = isWalk ? Math.sin(elapsed * 11) * 3 : 0;
+        // Chubby Mochi Cheese-Tabby Body
+        ctx.fillStyle = '#FCD34D';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.ellipse(0, 0, 15, 10.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Soft cream belly
         ctx.fillStyle = '#FFFBEB';
-        ctx.beginPath(); ctx.arc(-6 + pawShift, 8, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(7 - pawShift, 8, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(2, 3.5, 9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        // Cute tabby back stripes
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-4, -9); ctx.lineTo(-3, -4); ctx.moveTo(1, -10); ctx.lineTo(1, -5); ctx.stroke();
 
-        // Cat Head
-        ctx.fillStyle = '#FBBF24';
-        ctx.beginPath(); ctx.arc(9, -9, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Pointy Ears
-        ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(3, -24); ctx.lineTo(9, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(11, -18); ctx.lineTo(17, -24); ctx.lineTo(18, -15); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Little Cream Paws
+        const pawShift = isWalk ? Math.sin(elapsed * 11) * 3.2 : 0;
+        ctx.fillStyle = '#FFFBEB'; ctx.strokeStyle = outline; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(-6.5 + pawShift, 8.5, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(7.5 - pawShift, 8.5, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Cute Red Collar + Shiny Golden Jingle Bell!
+        ctx.strokeStyle = '#F43F5E'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(7, -3, 7, 0.25 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.fillStyle = '#FDE047'; ctx.strokeStyle = '#B45309'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(9.5, 2.5, 2.7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Big Squishy Round Cat Head
+        ctx.fillStyle = '#FCD34D'; ctx.strokeStyle = outline; ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.ellipse(9.5, -10.5, 12.2, 10.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Forehead tabby stripes
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(7.5, -19.5); ctx.lineTo(7.5, -16.2); ctx.moveTo(10, -20); ctx.lineTo(10, -16); ctx.moveTo(12.5, -19.5); ctx.lineTo(12.5, -16.2); ctx.stroke();
+
+        // Pointy Fluffy Ears with Pink Insides
+        ctx.fillStyle = '#FCD34D'; ctx.strokeStyle = outline; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(0.5, -16.5); ctx.lineTo(2, -25.5); ctx.lineTo(8.5, -19.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(11, -19.5); ctx.lineTo(17.5, -25.5); ctx.lineTo(19, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#FBCFE8';
-        ctx.beginPath(); ctx.moveTo(4, -17); ctx.lineTo(4.5, -21); ctx.lineTo(7.5, -18); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(16, -21); ctx.lineTo(16.5, -16.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(2.5, -17.5); ctx.lineTo(3.3, -22.2); ctx.lineTo(6.8, -19); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(12.5, -19); ctx.lineTo(16.2, -22.2); ctx.lineTo(17, -17.2); ctx.closePath(); ctx.fill();
 
-        // Blush & Cute Face
-        ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
-        ctx.beginPath(); ctx.ellipse(4.5, -7, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(15, -7, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+        // Rosy Cat Blush Cheeks
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.52)';
+        ctx.beginPath(); ctx.ellipse(3.5, -7.8, 2.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(16, -7.8, 2.7, 1.5, 0, 0, Math.PI * 2); ctx.fill();
 
+        // Sparkling Big Kawaii Cat Eyes!
         if (isNap || isHappy || cat.isBlinking) {
-          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.arc(6.5, -9, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-          ctx.beginPath(); ctx.arc(13, -9, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(6.2, -10.5, 2.3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(13.5, -10.5, 2.3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
         } else {
-          ctx.fillStyle = '#1E293B';
-          ctx.beginPath(); ctx.arc(6.5, -9.5, 1.8, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(13, -9.5, 1.8, 0, Math.PI * 2); ctx.fill();
+          [6.2, 13.5].forEach(ex => {
+            ctx.fillStyle = '#2E1E16';
+            ctx.beginPath(); ctx.ellipse(ex, -10.8, 2.3, 2.7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(ex - 0.7, -11.7, 0.95, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(ex + 0.7, -9.8, 0.45, 0, Math.PI * 2); ctx.fill();
+          });
         }
-        // Pink nose
+        // Cute Pink Triangle Nose & :3 Cat Mouth!
         ctx.fillStyle = '#FB7185';
-        ctx.beginPath(); ctx.arc(10, -7, 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, -8.3, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#78350F'; ctx.lineWidth = 1.25; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(8.5, -6.8, 1.6, 0, Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(11.5, -6.8, 1.6, 0, Math.PI); ctx.stroke();
 
         ctx.restore();
 
         // Name Tag
-        roundRectPath(ctx, -20, 11, 40, 13, 6.5);
+        roundRectPath(ctx, -22, 12.5, 44, 14, 7);
         ctx.fillStyle = '#F59E0B'; ctx.fill();
-        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3; ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '800 8.5px Pretendard, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🐱티냥이', 0, 20.5);
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '800 9px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🐱티냥이', 0, 22.5);
 
         // Cat Speech Bubble
         if (showBubbles && cat.bubble && cat.bubbleTimer > 0) {
@@ -37312,11 +37524,11 @@ function closeAllModals() {
           ctx.globalAlpha = Math.min(1, cat.bubbleTimer * 2);
           ctx.font = '800 10px Pretendard, sans-serif';
           const bw = ctx.measureText(cat.bubble).width + 16;
-          roundRectPath(ctx, -bw / 2, -46 + hopY, bw, 20, 10);
+          roundRectPath(ctx, -bw / 2, -52 + hopY, bw, 20, 10);
           ctx.fillStyle = '#FFF1F2'; ctx.fill();
           ctx.strokeStyle = '#F472B6'; ctx.lineWidth = 1.6; ctx.stroke();
           ctx.fillStyle = '#9D174D'; ctx.textAlign = 'center';
-          ctx.fillText(cat.bubble, 0, -33 + hopY);
+          ctx.fillText(cat.bubble, 0, -39 + hopY);
           ctx.restore();
         }
 
