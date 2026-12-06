@@ -5505,21 +5505,55 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
 
 
-            <!-- Virtual Office Visual Stage (Wide Cinematic Canvas: 1620px x 860px) -->
+            <!-- Virtual Office Visual Stage (Brand-New 60fps Cute Chibi Real-Company Studio) -->
 
-            <div id="office-stage-wrapper" class="w-full overflow-hidden relative bg-[#fff5ea] block">
+            <div id="office-stage-wrapper" class="w-full overflow-hidden relative bg-[#fff7ed] block">
 
               <!-- Floating Exit Fullscreen Button -->
 
-              <button id="btn-exit-fullscreen-floating" onclick="exitFullscreenStage()" class="hidden fixed top-4 right-4 z-50 px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-black text-white font-bold text-xs border border-orange-400 shadow-2xl flex items-center gap-2 cursor-pointer transition active:scale-95">
+              <button id="btn-exit-fullscreen-floating" onclick="exitFullscreenStage()" class="hidden fixed top-4 right-4 z-50 px-4 py-2 rounded-xl bg-amber-900/90 hover:bg-amber-950 text-white font-bold text-xs border-2 border-amber-300 shadow-2xl flex items-center gap-2 cursor-pointer transition active:scale-95">
 
-                <i class="fa-solid fa-compress text-orange-400"></i>
+                <i class="fa-solid fa-compress text-amber-300"></i>
 
                 <span>전체화면 종료 (ESC)</span>
 
               </button>
 
-              <div id="office-stage-container" class="relative min-w-[1620px] h-[860px] office-floor-realistic overflow-hidden select-none border-b border-slate-200 transition-all duration-300" style="height: 860px; transform: scale(0.550617); position: relative;">
+              <!-- 🌸 NEW 60FPS CUTE COZY CHIBI REAL-COMPANY CANVAS STAGE -->
+              <div id="cute-office-canvas-wrap" class="relative w-full bg-[#fff8ef] select-none">
+                <canvas id="cute-office-canvas" class="block w-full h-auto cursor-pointer" style="aspect-ratio: 1200 / 650;"></canvas>
+
+                <!-- Cute Interactive Office Life Control Bar -->
+                <div class="px-4 py-2.5 bg-gradient-to-r from-[#fff3e6] via-[#fffaf3] to-[#fdf2f8] border-t-2 border-orange-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2.5 py-1 rounded-full bg-white border border-amber-200 text-amber-900 font-extrabold text-[11px] flex items-center gap-1 shadow-2xs">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span id="cute-office-status-pill">☀️ 12명의 귀염뽀짝 사원 + 🐱 티냥이 실시간 출근 중</span>
+                    </span>
+                    <span class="hidden lg:inline text-[11px] text-amber-800/75 font-medium ml-1">💡 사원이나 고양이 '티냥이'를 클릭해 보세요!</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" onclick="CuteChibiOffice.triggerCoffeeBreak()" class="px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer">
+                      <span>☕</span><span>커피타임</span>
+                    </button>
+                    <button type="button" onclick="CuteChibiOffice.triggerMiniMeeting()" class="px-3 py-1.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 font-extrabold text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer">
+                      <span>💼</span><span>미니회의</span>
+                    </button>
+                    <button type="button" onclick="CuteChibiOffice.petCat()" class="px-3 py-1.5 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-800 border border-pink-300 font-extrabold text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer">
+                      <span>🐱</span><span>티냥이 쓰다듬기</span>
+                    </button>
+                    <button type="button" onclick="CuteChibiOffice.triggerCelebration()" class="px-3 py-1.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-extrabold text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer">
+                      <span>🎉</span><span>응원파티</span>
+                    </button>
+                    <button type="button" id="btn-cute-bubbles-toggle" onclick="CuteChibiOffice.toggleBubbles()" class="px-3 py-1.5 rounded-full bg-white hover:bg-orange-50 text-slate-700 border border-orange-200 font-bold text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer">
+                      <span>💬</span><span>말풍선 ON</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Legacy hidden shadow DOM to guarantee 100% compatibility with all legacy IDs & persistence -->
+              <div id="office-stage-container" class="hidden" style="display:none !important;">
 
                 
 
@@ -16600,20 +16634,11 @@ if __name__ == "__main__":
     window.spawnCuteEmote = spawnCuteEmote;
 
     function petOfficeCat() {
-      const catEl = document.getElementById('office-mascot-cat');
-      if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
-      if (catEl) {
-        const purrLines = ['🐱 야옹~ ♥', '💛 골골골~ 기분 최고!', '🐟 츄르 주세요!', '✨ 대표님 사랑해요!', '🐾 말랑 젤리 발바닥~'];
-        spawnCuteEmote(catEl, purrLines[Math.floor(Math.random() * purrLines.length)]);
-        const hearts = ['🩷', '💛', '✨', '💖', '🌸', '🐾'];
-        hearts.forEach((h, i) => {
-          const sp = document.createElement('span');
-          sp.textContent = h;
-          sp.style.cssText = `position:absolute; left:${30 + i * 9}%; top:-6px; font-size:13px; pointer-events:none; z-index:60; animation: heartFloatUp ${0.9 + i * 0.12}s ease-out forwards;`;
-          catEl.appendChild(sp);
-          setTimeout(() => { if (sp.parentNode) sp.remove(); }, 1600);
-        });
+      if (window.CuteChibiOffice && typeof window.CuteChibiOffice.petCat === 'function') {
+        window.CuteChibiOffice.petCat();
+        return;
       }
+      if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
       showToast('🐱 사내 고양이 티냥이가 기분 좋게 골골송을 부릅니다! (사기 +10%)', 'success');
     }
     window.petOfficeCat = petOfficeCat;
@@ -18271,6 +18296,10 @@ if __name__ == "__main__":
 
       const step = WORK_STEPS[state.currentStep];
 
+      if (window.CuteChibiOffice && typeof window.CuteChibiOffice.onWorkflowStep === 'function') {
+        window.CuteChibiOffice.onWorkflowStep(state.currentStep, state.topic || '');
+      }
+
       
 
       elements.progressBar.style.width = `${step.percent}%`;
@@ -18376,6 +18405,10 @@ if __name__ == "__main__":
     function resetSimulation() {
 
       stopIdleRoaming();
+
+      if (window.CuteChibiOffice && typeof window.CuteChibiOffice.reset === 'function') {
+        window.CuteChibiOffice.reset();
+      }
 
       if (state.timerId) clearTimeout(state.timerId);
 
@@ -23182,53 +23215,19 @@ async function triggerRealPublish(payloadData = null) {
 
       const wrapper = document.getElementById('office-stage-wrapper');
 
-      const stage = document.getElementById('office-stage-container');
-
-      if (!wrapper || !stage) return;
-
-      const baseW = 1620, baseH = 860;           // 와이드 뷰 기준 캔버스 (모든 이동 경로의 기준)
-
-      
-
-      // wrapper 부모의 정확한 실제 가로폭 측정
-
-      const pRect = wrapper.parentElement ? wrapper.parentElement.getBoundingClientRect() : null;
-
-      const availW = (pRect && pRect.width > 0) ? pRect.width : (wrapper.clientWidth || window.innerWidth);
-
-      
-
-      // 회의실(우측 1604px)까지 100% 완벽하게 화면 안에 다 보이도록 스케일 계산
-
-      const scale = availW / baseW;
-
-      window.STAGE_SCALE = scale;
-
-
-
-      stage.style.width = baseW + 'px';
-
-      stage.style.height = baseH + 'px';
-
-      stage.style.transformOrigin = '0 0';
-
-      stage.style.transform = `scale(${scale})`;
-
-      stage.style.position = 'relative';
-
-      stage.style.margin = '0';
-
-      stage.style.left = '0px';
-
-      stage.style.top = '0px';
-
-
+      if (!wrapper) return;
 
       wrapper.style.display = 'block';
 
-      wrapper.style.height = Math.round(baseH * scale) + 'px';
+      wrapper.style.height = 'auto';
 
       wrapper.style.overflow = 'hidden';
+
+      if (window.CuteChibiOffice && typeof window.CuteChibiOffice.resize === 'function') {
+
+        window.CuteChibiOffice.resize();
+
+      }
 
     }
 
@@ -35924,31 +35923,29 @@ function closeAllModals() {
 
 
 
-    // Initial Setups (기본화면 기준 및 대사 끔 기본값 유지)
-    if (typeof restorePersistentLogs === 'function') restorePersistentLogs();
-    if (typeof restoreCachedLiveKeywords === 'function') restoreCachedLiveKeywords();
-    if (typeof UsedKeywordsManager !== 'undefined') UsedKeywordsManager.syncWithServer();
-    if (typeof OfficePersistenceManager !== 'undefined') OfficePersistenceManager.restoreState();
+    // Initial Setups (안전 가드 적용: 한 단계 오류가 전체 초기화를 막지 않도록 보호)
+    try { if (typeof restorePersistentLogs === 'function') restorePersistentLogs(); } catch (e) {}
+    try { if (typeof restoreCachedLiveKeywords === 'function') restoreCachedLiveKeywords(); } catch (e) {}
+    try { if (typeof UsedKeywordsManager !== 'undefined' && typeof UsedKeywordsManager.syncWithServer === 'function') UsedKeywordsManager.syncWithServer(); } catch (e) {}
+    try { if (typeof OfficePersistenceManager !== 'undefined' && typeof OfficePersistenceManager.restoreState === 'function') OfficePersistenceManager.restoreState(); } catch (e) {}
 
-    renderKeywordRadar('all');
+    try { renderKeywordRadar('all'); } catch (e) {}
 
-    setFontScale('large'); // Default standard readable font
+    try { setFontScale('large'); } catch (e) {}
 
-    setSimulationSpeed(0.5); // Default to slow enjoyable pacing
+    try { setSimulationSpeed(0.5); } catch (e) {}
 
-    generateFinalReport(state.topic);
+    try { generateFinalReport(state.topic); } catch (e) {}
 
-    setStageSize('default', true); // 화면은 기본화면 기준으로 고정
+    try { setStageSize('default', true); } catch (e) {}
 
-    startIdleRoaming(); // 대기 상태 자율 회사 산책 시작!
+    try { startIdleRoaming(); } catch (e) {}
 
-    startCuteRealCompanyLife(); // 귀염뽀짝 리얼 회사 일상(티냥이·실시간 이모지·근무 전광판) 가동!
+    try { startCuteRealCompanyLife(); } catch (e) {}
 
-    startRndResearchCycle(); // 1~5대 연구 과제 실시간 로테이션 루프 시작!
+    try { startRndResearchCycle(); } catch (e) {}
 
-    // preHireSpecialResearchers(5); // 연구소 과밀 방지: 초기 2인 정예 연구 체제 유지
-
-    setBoardroomAttendees(); // 전략 회의실 대표 5인 좌석 자동 세팅!
+    try { setBoardroomAttendees(); } catch (e) {}
 
 
 
@@ -35965,8 +35962,1503 @@ function closeAllModals() {
     }
 
     window.addEventListener('load', bindAllModalEventListeners);
+</script>
+<script>
+    // =========================================================================
+    // 🌸 BRAND-NEW 60FPS CUTE CHIBI REAL-COMPANY ANIMATION ENGINE (FROM SCRATCH)
+    // =========================================================================
+    const CuteChibiOffice = (() => {
+      const W = 1200, H = 650;
+      const CORRIDOR_Y = 355;
+      let canvas = null, ctx = null;
+      let rafId = null;
+      let lastTs = 0;
+      let elapsed = 0;
+      let showBubbles = true;
+      let workflowActive = false;
+      let currentTopic = '실시간 황금키워드';
+      let hoveredAgent = null;
+      let hoveredCat = false;
+      let noticeIdx = 0;
+      let noticeTimer = 0;
+      let routineTimer = 0;
+      let emoteTimer = 0;
+      let steamTimer = 0;
 
+      const NOTICES = [
+        '☕ 탕비실에 갓 내린 아아 & 크루아상·도넛이 준비되었어요!',
+        '👑 실시간 황금키워드 레이더 2분마다 자동 스캔 가동 중!',
+        '🐱 사내 고양이 [티냥이]를 클릭하면 기분 좋은 골골송을 불러줘요 ♥',
+        '✍️ 저품질 방지 안전 모드 ON · 완성 원고는 클릭 한 번으로 복사!',
+        '💼 12명의 픽셀 사원들이 커피·회의·서류전달하며 진짜 회사처럼 열일 중!'
+      ];
 
+      // Room doorways for natural corridor-aware pathfinding (no walking through walls!)
+      const DOORS = {
+        content: { x: 210, y: 316 },
+        rnd:     { x: 602, y: 316 },
+        meeting: { x: 992, y: 316 },
+        cafe:    { x: 210, y: 394 },
+        ceo:     { x: 602, y: 394 },
+        healing: { x: 992, y: 394 }
+      };
+
+      const ROOMS = [
+        { id: 'content', x: 22,  y: 72,  w: 374, h: 244, bg: '#F0F9FF', border: '#7DD3FC', tagBg: '#0EA5E9', title: '✏️ 콘텐츠 제작팀', sub: '기획·작가·SEO·총괄' },
+        { id: 'rnd',     x: 412, y: 72,  w: 380, h: 244, bg: '#FAF5FF', border: '#D8B4FE', tagBg: '#9333EA', title: '🔬 R&D · 디자인 · 개발실', sub: '연구·비주얼·서버' },
+        { id: 'meeting', x: 808, y: 72,  w: 370, h: 244, bg: '#EEF2FF', border: '#A5B4FC', tagBg: '#6366F1', title: '💼 전략 회의실', sub: '실시간 원고 전략 브리핑' },
+        { id: 'cafe',    x: 22,  y: 394, w: 374, h: 234, bg: '#FFFBEB', border: '#FCD34D', tagBg: '#F59E0B', title: '☕ 사내 카페 & 코워킹', sub: '무료 아아 · 도넛 · 마케팅존' },
+        { id: 'ceo',     x: 412, y: 394, w: 380, h: 234, bg: '#FFF7ED', border: '#FDBA74', tagBg: '#EA580C', title: '👑 대표이사 집무실', sub: '최종 원고 결재 라운지' },
+        { id: 'healing', x: 808, y: 394, w: 370, h: 234, bg: '#F0FDF4', border: '#86EFAC', tagBg: '#10B981', title: '🌿 힐링 라운지 & 캣타워', sub: '안마의자 · 티냥이 놀이터' }
+      ];
+
+      // 12 Unique Adorable Chibi Employees
+      const EMPLOYEES_DEF = [
+        { name: '김대리', room: 'content', deskX: 112, deskY: 174, outfit: '#38BDF8', accent: '#E0F2FE', hair: '#4A3728', hairStyle: 'short', glasses: true,  badge: '#0284C7', emotes: ['🔍 황금키워드 포착!', '✨ 트렌드 1위!', '⌨️ 타닥타닥', '☕ 아아 홀짝'] },
+        { name: '이과장', room: 'content', deskX: 294, deskY: 174, outfit: '#34D399', accent: '#D1FAE5', hair: '#6B4226', hairStyle: 'ponytail', glasses: false, badge: '#059669', emotes: ['📝 원고 술술~', '💡 꿀팁 추가!', '⌨️ 폭풍 집필!', '✨ 문단 완벽!'] },
+        { name: '박차장', room: 'content', deskX: 112, deskY: 274, outfit: '#6366F1', accent: '#E0E7FF', hair: '#2D2A32', hairStyle: 'parted', glasses: false, badge: '#4F46E5', emotes: ['📈 SEO 100점!', '🎯 상위노출 각!', '🔍 키워드 체크', '👍 좋아요!'] },
+        { name: '정부장', room: 'content', deskX: 294, deskY: 274, outfit: '#B45309', accent: '#FEF3C7', hair: '#57534E', hairStyle: 'boss', glasses: true,  badge: '#D97706', emotes: ['📋 결재 검토중', '👏 우리팀 최고!', '☕ 커피 한 잔', '✨ 화이팅!'] },
+        { name: '송연구원', room: 'rnd',   deskX: 478, deskY: 174, outfit: '#FFFFFF', accent: '#C084FC', hair: '#581C87', hairStyle: 'bob', glasses: true,  badge: '#9333EA', emotes: ['🔬 알고리즘 연구!', '💡 유레카!!', '📊 크롤링 완료', '🧪 실험 성공!'] },
+        { name: '한연구원', room: 'rnd',   deskX: 602, deskY: 174, outfit: '#14B8A6', accent: '#CCFBF1', hair: '#334155', hairStyle: 'bob', glasses: false, badge: '#0D9488', emotes: ['🛡️ 저품질 0%!', '✅ 안전 진단 OK', '📊 빅데이터 체크', '✨ 클린 원고!'] },
+        { name: '최엔지니어', room: 'rnd', deskX: 726, deskY: 174, outfit: '#10B981', accent: '#ECFDF5', hair: '#1E293B', hairStyle: 'fluffy', headset: true, badge: '#047857', emotes: ['💻 서버 쌩쌩!', '⚡ 0ms 쾌적!', '🛡️ 오류 0건', '☕ 카페인 충전'] },
+        { name: '신디자이너', room: 'rnd', deskX: 478, deskY: 274, outfit: '#F472B6', accent: '#FCE7F3', hair: '#7C2D12', hairStyle: 'beret', glasses: false, badge: '#DB2777', emotes: ['🎨 썸네일 뚝딱!', '🌸 파스텔 예뻐~', '✨ 카드뉴스 완성', '🖌️ 디테일 업!'] },
+        { name: '배PD',   room: 'rnd',     deskX: 602, deskY: 274, outfit: '#A78BFA', accent: '#EDE9FE', hair: '#3F3F46', hairStyle: 'cap', headset: true, badge: '#7C3AED', emotes: ['🎬 숏폼 편집!', '🎵 BGM 찰떡!', '✨ 조회수 떡상!', '📱 릴스 체크'] },
+        { name: '강팀장', room: 'rnd',     deskX: 726, deskY: 274, outfit: '#FB7185', accent: '#FFE4E6', hair: '#78350F', hairStyle: 'wavy', glasses: false, badge: '#E11D48', emotes: ['🛒 핫딜 포착!', '🔥 클릭률 업!', '📊 트렌드 분석', '💪 목표 달성!'] },
+        { name: '윤프로', room: 'cafe',    deskX: 280, deskY: 584, outfit: '#FBBF24', accent: '#FEF3C7', hair: '#713F12', hairStyle: 'bob', glasses: false, badge: '#D97706', emotes: ['✍️ 후킹 카피!', '☕ 라떼 맛있어', '💡 이 문구 대박!', '✨ 감성 한 스푼'] },
+        { name: '조매니저', room: 'cafe',  deskX: 344, deskY: 584, outfit: '#FB923C', accent: '#FFEDD5', hair: '#5C4033', hairStyle: 'fluffy', glasses: false, badge: '#EA580C', emotes: ['📦 스펙 비교중', '🍩 도넛 냠냠', '⭐ 리뷰 요약!', '👍 완벽해!'] }
+      ];
+
+      const MEETING_SEATS = [
+        { name: '김대리', x: 924, y: 184 },
+        { name: '이과장', x: 992, y: 170 },
+        { name: '박차장', x: 1060, y: 184 },
+        { name: '정부장', x: 932, y: 274 },
+        { name: '송연구원', x: 1052, y: 274 },
+        { name: '강팀장', x: 992, y: 282 }
+      ];
+
+      const agents = EMPLOYEES_DEF.map((def, idx) => ({
+        ...def,
+        x: def.deskX,
+        y: def.deskY,
+        currentRoom: def.room,
+        facing: 1,
+        state: 'typing', // typing | walking | meeting | coffee | healing | bow | celebrating | chat
+        expr: 'normal',  // normal | happy | focus | idea | bow
+        prop: null,      // null | coffee | folder | doc | donut
+        path: [],
+        onArrive: null,
+        waitTimer: 0,
+        busy: false,
+        blinkTimer: 1.5 + Math.random() * 3.5,
+        isBlinking: false,
+        walkPhase: idx * 0.8,
+        bubble: null,
+        bubbleTimer: 0
+      }));
+
+      // Cute Office Cat '티냥이'
+      const cat = {
+        x: 560,
+        y: 356,
+        facing: 1,
+        state: 'idle', // idle | walking | nap | happy
+        targetX: 560,
+        targetY: 356,
+        waitTimer: 2.2,
+        blinkTimer: 2.0,
+        isBlinking: false,
+        happyTimer: 0,
+        bubble: '🐱 야옹~ 출근완료!',
+        bubbleTimer: 3.5
+      };
+
+      const particles = []; // dust, steam, hearts, sparkles, confetti
+      const clouds = [
+        { x: 110, y: 26, s: 1.0, v: 6 },
+        { x: 420, y: 32, s: 0.85, v: 4.5 },
+        { x: 740, y: 24, s: 1.1, v: 5.5 },
+        { x: 1040, y: 30, s: 0.9, v: 5.0 }
+      ];
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      function spawnParticle(type, x, y, extra = {}) {
+        particles.push({
+          type, x, y,
+          vx: extra.vx ?? (Math.random() - 0.5) * 18,
+          vy: extra.vy ?? (-18 - Math.random() * 18),
+          life: 0,
+          maxLife: extra.maxLife ?? 1.2,
+          size: extra.size ?? 6,
+          color: extra.color ?? '#FDBA74',
+          text: extra.text ?? '',
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 6
+        });
+      }
+
+      function setAgentBubble(ag, text, duration = 2.8) {
+        if (!ag || !text) return;
+        ag.bubble = text;
+        ag.bubbleTimer = duration;
+      }
+
+      function buildPath(ag, targetRoom, tx, ty) {
+        const pts = [];
+        if (ag.currentRoom !== targetRoom) {
+          const dFrom = DOORS[ag.currentRoom];
+          const dTo = DOORS[targetRoom];
+          if (dFrom) {
+            pts.push({ x: dFrom.x, y: dFrom.y });
+            pts.push({ x: dFrom.x, y: CORRIDOR_Y });
+          }
+          if (dTo) {
+            pts.push({ x: dTo.x, y: CORRIDOR_Y });
+            pts.push({ x: dTo.x, y: dTo.y });
+          }
+        }
+        pts.push({ x: tx, y: ty, room: targetRoom });
+        return pts;
+      }
+
+      function sendAgentTo(ag, targetRoom, tx, ty, onArrive = null) {
+        ag.path = buildPath(ag, targetRoom, tx, ty);
+        ag.state = 'walking';
+        ag.onArrive = onArrive;
+      }
+
+      function sendAgentHome(ag, arriveBubble = '💪 다시 열일!') {
+        ag.prop = ag.prop === 'coffee' ? 'coffee' : null;
+        sendAgentTo(ag, ag.room, ag.deskX, ag.deskY, () => {
+          ag.state = 'typing';
+          ag.expr = 'normal';
+          ag.busy = false;
+          if (ag.prop === 'coffee') {
+            setAgentBubble(ag, '☕ 아아 마시며 열일!', 2.6);
+            setTimeout(() => { if (ag.state === 'typing') ag.prop = null; }, 5000);
+          } else if (arriveBubble) {
+            setAgentBubble(ag, arriveBubble, 2.2);
+          }
+        });
+      }
+
+      // Trigger realistic cute office daily routines (up to 4 concurrent employees!)
+      function launchIdleRoutine() {
+        if (workflowActive) return;
+        const busyCount = agents.filter(a => a.busy).length;
+        if (busyCount >= 4) return;
+
+        const free = agents.filter(a => !a.busy && a.state === 'typing');
+        if (free.length === 0) return;
+        const ag = free[Math.floor(Math.random() * free.length)];
+        ag.busy = true;
+
+        const roll = Math.random();
+        if (roll < 0.36) {
+          // 1) Coffee run to Cafe Espresso Bar
+          setAgentBubble(ag, '☕ 아아 수혈하러 총총~', 2.4);
+          ag.expr = 'happy';
+          sendAgentTo(ag, 'cafe', 112 + (Math.random() - 0.5) * 32, 492, () => {
+            ag.state = 'coffee';
+            ag.expr = 'happy';
+            ag.prop = 'coffee';
+            setAgentBubble(ag, '☕ 갓 내린 아아 최고!', 2.8);
+            for (let i = 0; i < 4; i++) spawnParticle('steam', 96 + Math.random() * 20, 444, { maxLife: 1.5 });
+            ag.waitTimer = 2.8;
+            ag.afterWait = () => sendAgentHome(ag);
+          });
+        } else if (roll < 0.62) {
+          // 2) Document delivery & quick chat with a colleague!
+          const peers = agents.filter(p => p.name !== ag.name && !p.busy && p.state === 'typing');
+          if (peers.length > 0) {
+            const peer = peers[Math.floor(Math.random() * peers.length)];
+            ag.prop = 'doc';
+            setAgentBubble(ag, `📄 ${peer.name}님 잠깐만요!`, 2.5);
+            sendAgentTo(ag, peer.room, peer.deskX + (peer.deskX > 200 ? -40 : 40), peer.deskY + 6, () => {
+              ag.state = 'chat';
+              ag.expr = 'happy';
+              ag.facing = peer.deskX > ag.x ? 1 : -1;
+              peer.expr = 'happy';
+              setAgentBubble(ag, '💬 이 아이디어 어때요?', 2.6);
+              setTimeout(() => {
+                setAgentBubble(peer, '👍 오 완전 좋아요! ✨', 2.4);
+                spawnParticle('heart', peer.x, peer.y - 36, { text: '✨', maxLife: 1.3 });
+              }, 700);
+              ag.waitTimer = 3.0;
+              ag.afterWait = () => {
+                peer.expr = 'normal';
+                ag.prop = null;
+                sendAgentHome(ag, '💡 협의 완료!');
+              };
+            });
+            return;
+          }
+          ag.busy = false;
+        } else if (roll < 0.82) {
+          // 3) Healing Lounge Massage Chair / Donut Break
+          const toMassage = Math.random() < 0.55;
+          if (toMassage) {
+            setAgentBubble(ag, '💆 잠깐 안마 힐링~', 2.4);
+            sendAgentTo(ag, 'healing', Math.random() < 0.5 ? 882 : 966, 512, () => {
+              ag.state = 'healing';
+              ag.expr = 'happy';
+              setAgentBubble(ag, '💚 피로가 싹 풀린다~', 3.0);
+              spawnParticle('heart', ag.x, ag.y - 34, { text: '💚', maxLife: 1.5 });
+              ag.waitTimer = 3.4;
+              ag.afterWait = () => sendAgentHome(ag, '✨ 충전 완료!');
+            });
+          } else {
+            setAgentBubble(ag, '🍩 도넛 하나만 먹을래요~', 2.4);
+            sendAgentTo(ag, 'cafe', 152, 496, () => {
+              ag.state = 'coffee';
+              ag.expr = 'happy';
+              ag.prop = 'donut';
+              setAgentBubble(ag, '🍩 냠냠 달콤해~', 2.8);
+              ag.waitTimer = 2.8;
+              ag.afterWait = () => { ag.prop = null; sendAgentHome(ag, '😋 당 충전 완료!'); };
+            });
+          }
+        } else {
+          // 4) Stroll to pet the office cat!
+          setAgentBubble(ag, '🐱 티냥이 보러 가야지~', 2.3);
+          sendAgentTo(ag, 'healing', 1055, 530, () => {
+            ag.state = 'chat';
+            ag.expr = 'happy';
+            setAgentBubble(ag, '🩷 티냥아 안녕~!', 2.6);
+            spawnParticle('heart', ag.x + 20, ag.y - 30, { text: '🩷', maxLife: 1.3 });
+            ag.waitTimer = 2.6;
+            ag.afterWait = () => sendAgentHome(ag, '💛 힐링 완료!');
+          });
+        }
+      }
+
+      // Interactive Public Actions
+      function triggerCoffeeBreak() {
+        if (workflowActive) { showToast('현재 원고 작성 스프린트가 진행 중입니다!', 'info'); return; }
+        if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
+        const picks = agents.filter(a => !a.busy).sort(() => 0.5 - Math.random()).slice(0, 4);
+        picks.forEach((ag, i) => {
+          ag.busy = true;
+          setAgentBubble(ag, '☕ 전사 커피타임이다!!', 2.6);
+          sendAgentTo(ag, 'cafe', 84 + i * 32, 494 + (i % 2) * 26, () => {
+            ag.state = 'coffee';
+            ag.expr = 'happy';
+            ag.prop = i % 2 === 0 ? 'coffee' : 'donut';
+            setAgentBubble(ag, i % 2 === 0 ? '☕ 아이스 아메리카노!' : '🍩 크루아상 냠냠~', 3.0);
+            ag.waitTimer = 3.5;
+            ag.afterWait = () => sendAgentHome(ag);
+          });
+        });
+        showToast('☕ 사원들이 신나게 탕비실 커피타임으로 모여듭니다!', 'success');
+      }
+
+      function triggerMiniMeeting() {
+        if (workflowActive) { showToast('현재 원고 작성 스프린트가 진행 중입니다!', 'info'); return; }
+        if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
+        MEETING_SEATS.forEach((seat, idx) => {
+          const ag = agents.find(a => a.name === seat.name);
+          if (!ag) return;
+          ag.busy = true;
+          ag.prop = 'doc';
+          setAgentBubble(ag, '💼 회의실로 집합!', 2.2);
+          sendAgentTo(ag, 'meeting', seat.x, seat.y, () => {
+            ag.state = 'meeting';
+            ag.expr = idx % 2 === 0 ? 'idea' : 'happy';
+            const lines = ['💡 황금키워드 좋아요!', '📊 검색량 최고네요!', '✍️ 구성 이렇게 가죠!', '🎯 상위노출 100%!', '✨ 썸네일도 완벽!', '👍 바로 진행합시다!'];
+            setAgentBubble(ag, lines[idx % lines.length], 3.2);
+            ag.waitTimer = 4.2;
+            ag.afterWait = () => { ag.prop = null; sendAgentHome(ag, '💪 회의 완료!'); };
+          });
+        });
+        showToast('💼 각 팀 핵심 사원들이 전략 회의실로 모여 아이디어 회의를 시작합니다!', 'info');
+      }
+
+      function petCat() {
+        if (typeof sound !== 'undefined' && sound.playChime) sound.playChime();
+        cat.happyTimer = 3.2;
+        cat.state = 'happy';
+        const lines = ['🐱 야옹~ ♥', '💛 골골골~ 기분 최고!', '🐟 츄르 주세요!', '✨ 대표님 사랑해요!', '🐾 말랑 젤리~'];
+        cat.bubble = lines[Math.floor(Math.random() * lines.length)];
+        cat.bubbleTimer = 3.2;
+        for (let i = 0; i < 8; i++) {
+          spawnParticle('heart', cat.x + (Math.random() - 0.5) * 32, cat.y - 20, {
+            text: ['🩷', '💛', '✨', '💖', '🐾'][i % 5],
+            vy: -30 - Math.random() * 25,
+            maxLife: 1.5
+          });
+        }
+        showToast('🐱 사내 고양이 티냥이가 기분 좋게 골골송을 부릅니다! (사기 +10%)', 'success');
+      }
+
+      function triggerCelebration() {
+        if (typeof sound !== 'undefined' && sound.playReportAlert) sound.playReportAlert();
+        const confColors = ['#FB7185', '#FBBF24', '#34D399', '#60A5FA', '#C084FC', '#F472B6'];
+        for (let i = 0; i < 55; i++) {
+          spawnParticle('confetti', Math.random() * W, -10 - Math.random() * 80, {
+            vx: (Math.random() - 0.5) * 65,
+            vy: 85 + Math.random() * 110,
+            color: confColors[i % confColors.length],
+            size: 5 + Math.random() * 5,
+            maxLife: 3.4
+          });
+        }
+        const cheers = ['🎉 최고예요!', '💖 화이팅!', '✨ 100점!!', '👏 짝짝짝!', '🔥 대박 예감!'];
+        agents.forEach((ag, idx) => {
+          const prevState = ag.state;
+          ag.state = 'celebrating';
+          ag.expr = 'happy';
+          if (idx % 2 === 0) setAgentBubble(ag, cheers[idx % cheers.length], 2.8);
+          setTimeout(() => {
+            if (ag.state === 'celebrating') {
+              ag.state = prevState === 'walking' ? 'typing' : prevState;
+              ag.expr = 'normal';
+            }
+          }, 2800);
+        });
+        cat.happyTimer = 2.8;
+        cat.bubble = '🐱 냥파티다냥~ 🎉';
+        cat.bubbleTimer = 2.8;
+      }
+
+      function toggleBubbles() {
+        showBubbles = !showBubbles;
+        const btn = document.getElementById('btn-cute-bubbles-toggle');
+        if (btn) btn.innerHTML = showBubbles ? '<span>💬</span><span>말풍선 ON</span>' : '<span>🔇</span><span>말풍선 OFF</span>';
+      }
+
+      // Sync with actual 6-step blog creation workflow!
+      function onWorkflowStep(stepIdx, topic) {
+        currentTopic = (topic || '신규 원고').trim();
+        workflowActive = stepIdx < 5;
+        const statusEl = document.getElementById('cute-office-status-pill');
+
+        if (stepIdx === 0) {
+          if (statusEl) statusEl.textContent = `🔍 1단계: 김대리 & 송연구원이 '${currentTopic.slice(0, 14)}...' 분석 중!`;
+          agents.forEach(a => { a.busy = false; a.waitTimer = 0; a.afterWait = null; });
+          const kim = agents.find(a => a.name === '김대리');
+          const song = agents.find(a => a.name === '송연구원');
+          if (kim) { kim.expr = 'idea'; setAgentBubble(kim, '💡 황금키워드 포착!', 3.2); }
+          if (song) { song.expr = 'idea'; setAgentBubble(song, '🔬 실시간 연관어 분석!', 3.2); }
+        } else if (stepIdx === 1 || stepIdx === 2) {
+          if (statusEl) statusEl.textContent = `💼 2~3단계: 전략 회의실 집결! '${currentTopic.slice(0, 14)}...' 원고 설계 회의 중`;
+          MEETING_SEATS.forEach((seat, idx) => {
+            const ag = agents.find(a => a.name === seat.name);
+            if (!ag) return;
+            ag.busy = true;
+            ag.prop = 'doc';
+            sendAgentTo(ag, 'meeting', seat.x, seat.y, () => {
+              ag.state = 'meeting';
+              ag.expr = idx % 2 === 0 ? 'idea' : 'focus';
+              const talk = ['💡 핵심 포인트 정리!', '✍️ 독자 친화 문체로!', '📈 SEO 구조 완벽!', '📋 퀄리티 100점 목표!', '🔬 최신 데이터 반영!', '🎯 체크리스트 추가!'];
+              setAgentBubble(ag, talk[idx % talk.length], 3.5);
+            });
+          });
+        } else if (stepIdx === 3) {
+          if (statusEl) statusEl.textContent = `⌨️ 4단계: 전 사원 자리 복귀! 초고속 원고 집필 & 인포그래픽 디자인 중`;
+          agents.forEach((ag, idx) => {
+            ag.prop = null;
+            sendAgentTo(ag, ag.room, ag.deskX, ag.deskY, () => {
+              ag.state = 'typing';
+              ag.expr = 'focus';
+              const workLines = ['⌨️ 초고속 집필 중!', '🎨 인포그래픽 제작!', '🛡️ 저품질 0% 검수!', '📈 태그 최적화 완료!'];
+              if (idx % 2 === 0) setAgentBubble(ag, workLines[idx % workLines.length], 3.0);
+            });
+          });
+        } else if (stepIdx === 4) {
+          if (statusEl) statusEl.textContent = `👑 5단계: 정부장이 황금 결재 서류철을 들고 대표님께 정중히 보고 중!`;
+          const jung = agents.find(a => a.name === '정부장');
+          if (jung) {
+            jung.busy = true;
+            jung.prop = 'folder';
+            setAgentBubble(jung, '📋 대표님께 결재 보고하러 갑니다!', 3.0);
+            sendAgentTo(jung, 'ceo', 602, 488, () => {
+              jung.state = 'bow';
+              jung.expr = 'bow';
+              setAgentBubble(jung, '🙇‍♂️ 대표님, 완성 원고 올립니다! ✨', 4.0);
+              spawnParticle('heart', jung.x, jung.y - 40, { text: '✨', maxLife: 1.6 });
+            });
+          }
+        } else if (stepIdx >= 5) {
+          if (statusEl) statusEl.textContent = `🎉 원고 완성! 전 직원이 축하 파티를 열고 있어요!`;
+          workflowActive = false;
+          triggerCelebration();
+          setTimeout(() => {
+            agents.forEach(a => {
+              a.busy = false;
+              a.prop = null;
+              if (a.x !== a.deskX || a.y !== a.deskY) sendAgentHome(a, '');
+            });
+            if (statusEl) statusEl.textContent = `☀️ 12명의 귀염뽀짝 사원 + 🐱 티냥이 실시간 출근 중`;
+          }, 3600);
+        }
+      }
+
+      function reset() {
+        workflowActive = false;
+        agents.forEach(ag => {
+          ag.x = ag.deskX;
+          ag.y = ag.deskY;
+          ag.currentRoom = ag.room;
+          ag.path = [];
+          ag.state = 'typing';
+          ag.expr = 'normal';
+          ag.prop = null;
+          ag.busy = false;
+          ag.waitTimer = 0;
+          ag.afterWait = null;
+        });
+        const statusEl = document.getElementById('cute-office-status-pill');
+        if (statusEl) statusEl.textContent = `☀️ 12명의 귀염뽀짝 사원 + 🐱 티냥이 실시간 출근 중`;
+      }
+
+      // ================= UPDATE LOOP =================
+      function update(dt) {
+        const speedMul = Math.max(0.5, Math.min(2.2, (typeof state !== 'undefined' && state.speed) ? state.speed * 1.35 : 1.0));
+        elapsed += dt;
+
+        // Clouds drift
+        clouds.forEach(cl => {
+          cl.x += cl.v * dt;
+          if (cl.x > W + 80) cl.x = -80;
+        });
+
+        // Cafe continuous gentle espresso steam
+        steamTimer += dt;
+        if (steamTimer > 0.45) {
+          steamTimer = 0;
+          spawnParticle('steam', 92 + Math.random() * 14, 434, { vx: (Math.random() - 0.5) * 6, vy: -14 - Math.random() * 8, size: 4 + Math.random() * 3, maxLife: 1.5 });
+        }
+
+        // Rotate corridor notice
+        noticeTimer += dt;
+        if (noticeTimer > 6.0) {
+          noticeTimer = 0;
+          noticeIdx = (noticeIdx + 1) % NOTICES.length;
+        }
+
+        // Launch real-company idle routines frequently!
+        routineTimer += dt;
+        if (!workflowActive && routineTimer > 2.8) {
+          routineTimer = 0;
+          launchIdleRoutine();
+        }
+
+        // Cute seated work emotes
+        emoteTimer += dt;
+        if (!workflowActive && emoteTimer > 2.1) {
+          emoteTimer = 0;
+          const seated = agents.filter(a => a.state === 'typing' && !a.bubbleTimer);
+          if (seated.length > 0) {
+            const pick = seated[Math.floor(Math.random() * seated.length)];
+            const msg = pick.emotes[Math.floor(Math.random() * pick.emotes.length)];
+            setAgentBubble(pick, msg, 2.7);
+            if (msg.includes('💡') || msg.includes('포착')) {
+              pick.expr = 'idea';
+              setTimeout(() => { if (pick.state === 'typing') pick.expr = 'normal'; }, 2200);
+            }
+          }
+        }
+
+        // Update all 12 Chibi Employees
+        agents.forEach(ag => {
+          // Blinking
+          ag.blinkTimer -= dt;
+          if (ag.blinkTimer <= 0) {
+            if (!ag.isBlinking) {
+              ag.isBlinking = true;
+              ag.blinkTimer = 0.13;
+            } else {
+              ag.isBlinking = false;
+              ag.blinkTimer = 2.4 + Math.random() * 3.5;
+            }
+          }
+
+          if (ag.bubbleTimer > 0) {
+            ag.bubbleTimer -= dt;
+            if (ag.bubbleTimer <= 0) ag.bubble = null;
+          }
+
+          if (ag.waitTimer > 0) {
+            ag.waitTimer -= dt;
+            if (ag.waitTimer <= 0 && typeof ag.afterWait === 'function') {
+              const fn = ag.afterWait;
+              ag.afterWait = null;
+              fn();
+            }
+          }
+
+          // Smooth waypoint walking
+          if (ag.state === 'walking' && ag.path.length > 0) {
+            const target = ag.path[0];
+            const dx = target.x - ag.x;
+            const dy = target.y - ag.y;
+            const dist = Math.hypot(dx, dy);
+            const moveSpd = 128 * speedMul;
+            if (Math.abs(dx) > 1) ag.facing = dx >= 0 ? 1 : -1;
+            ag.walkPhase += dt * 11 * speedMul;
+
+            // Occasional cute pastel dust puff behind feet
+            if (Math.random() < 0.14) {
+              spawnParticle('dust', ag.x - ag.facing * 8, ag.y + 8, { vx: -ag.facing * 10, vy: -6, size: 4.5, maxLife: 0.55, color: '#FDE68A' });
+            }
+
+            if (dist <= moveSpd * dt + 1) {
+              ag.x = target.x;
+              ag.y = target.y;
+              if (target.room) ag.currentRoom = target.room;
+              ag.path.shift();
+              if (ag.path.length === 0) {
+                const cb = ag.onArrive;
+                ag.onArrive = null;
+                if (typeof cb === 'function') cb();
+                else ag.state = 'typing';
+              }
+            } else {
+              ag.x += (dx / dist) * moveSpd * dt;
+              ag.y += (dy / dist) * moveSpd * dt;
+            }
+          } else if (ag.state === 'typing' && Math.random() < 0.015) {
+            spawnParticle('sparkle', ag.x + (Math.random() - 0.5) * 18, ag.y - 16, { vx: 0, vy: -14, size: 3.5, maxLife: 0.8, color: '#FBBF24' });
+          }
+        });
+
+        // Update Cute Office Cat '티냥이'
+        cat.blinkTimer -= dt;
+        if (cat.blinkTimer <= 0) {
+          cat.isBlinking = !cat.isBlinking;
+          cat.blinkTimer = cat.isBlinking ? 0.14 : (2.2 + Math.random() * 3.0);
+        }
+        if (cat.happyTimer > 0) cat.happyTimer -= dt;
+        if (cat.bubbleTimer > 0) {
+          cat.bubbleTimer -= dt;
+          if (cat.bubbleTimer <= 0) cat.bubble = null;
+        }
+
+        if (cat.state === 'walking') {
+          const dx = cat.targetX - cat.x;
+          const dy = cat.targetY - cat.y;
+          const dist = Math.hypot(dx, dy);
+          const cSpd = 68;
+          if (Math.abs(dx) > 1) cat.facing = dx >= 0 ? 1 : -1;
+          if (dist <= cSpd * dt + 1) {
+            cat.x = cat.targetX;
+            cat.y = cat.targetY;
+            cat.state = (cat.x > 1050 && cat.y > 460) ? 'nap' : 'idle';
+            cat.waitTimer = cat.state === 'nap' ? 5.0 : (2.8 + Math.random() * 2.5);
+            if (cat.state === 'nap') {
+              cat.bubble = '💤 캣타워 낮잠냥~';
+              cat.bubbleTimer = 3.5;
+            } else if (Math.random() < 0.55) {
+              const msgs = ['🐱 야옹~', '🐾 순찰 완료!', '🍩 간식 냄새~', '💛 골골송~'];
+              cat.bubble = msgs[Math.floor(Math.random() * msgs.length)];
+              cat.bubbleTimer = 2.6;
+            }
+          } else {
+            cat.x += (dx / dist) * cSpd * dt;
+            cat.y += (dy / dist) * cSpd * dt;
+          }
+        } else {
+          cat.waitTimer -= dt;
+          if (cat.waitTimer <= 0) {
+            const catSpots = [
+              { x: 240, y: 356 },
+              { x: 480, y: 356 },
+              { x: 602, y: 365 },
+              { x: 760, y: 356 },
+              { x: 992, y: 358 },
+              { x: 1094, y: 492 }, // Cat tower!
+              { x: 175, y: 495 }   // Cafe snack check!
+            ];
+            const next = catSpots[Math.floor(Math.random() * catSpots.length)];
+            cat.targetX = next.x;
+            cat.targetY = next.y;
+            cat.state = 'walking';
+          }
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+          if (p.type === 'confetti') p.vx += Math.sin(elapsed * 5 + i) * 18 * dt;
+          if (p.life >= p.maxLife) particles.splice(i, 1);
+        }
+      }
+
+      // ================= RENDERING =================
+      function drawFloorAndWalls() {
+        // Warm Honey-Cream Hardwood Base Floor
+        ctx.fillStyle = '#FFF5E8';
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft wood plank lines
+        ctx.strokeStyle = 'rgba(217, 155, 98, 0.14)';
+        ctx.lineWidth = 1;
+        for (let y = 64; y < H; y += 26) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // Top Architectural Wall
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, 68);
+        wallGrad.addColorStop(0, '#FFF1E0');
+        wallGrad.addColorStop(1, '#FDE6CC');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, W, 68);
+        ctx.fillStyle = '#E6B88A';
+        ctx.fillRect(0, 65, W, 4);
+
+        // 4 Panoramic Real-Time Sky Windows along Top Wall
+        const hour = new Date().getHours();
+        const isNight = hour >= 20 || hour < 6;
+        const isSunset = hour >= 17 && hour < 20;
+        const winPositions = [88, 365, 760, 1020];
+        winPositions.forEach((wx) => {
+          const wy = 10, ww = 128, wh = 48;
+          ctx.save();
+          roundRectPath(ctx, wx, wy, ww, wh, 12);
+          const sky = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+          if (isNight) {
+            sky.addColorStop(0, '#312E81');
+            sky.addColorStop(1, '#6366F1');
+          } else if (isSunset) {
+            sky.addColorStop(0, '#FB923C');
+            sky.addColorStop(1, '#FDE68A');
+          } else {
+            sky.addColorStop(0, '#7DD3FC');
+            sky.addColorStop(1, '#E0F2FE');
+          }
+          ctx.fillStyle = sky;
+          ctx.fill();
+          ctx.clip();
+
+          if (isNight) {
+            // Crescent moon & twinkling stars
+            ctx.fillStyle = '#FEF08A';
+            ctx.beginPath(); ctx.arc(wx + 24, wy + 18, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#312E81';
+            ctx.beginPath(); ctx.arc(wx + 27, wy + 16, 6, 0, Math.PI * 2); ctx.fill();
+            for (let s = 0; s < 5; s++) {
+              const alpha = 0.4 + 0.6 * Math.abs(Math.sin(elapsed * 2 + s * 1.4));
+              ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+              ctx.beginPath(); ctx.arc(wx + 48 + s * 16, wy + 14 + (s % 2) * 14, 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+          } else {
+            // Fluffy drifting clouds inside each window
+            ctx.fillStyle = 'rgba(255,255,255,0.88)';
+            clouds.forEach(cl => {
+              const cx = wx + ((cl.x * 0.45 + wx) % (ww + 40)) - 20;
+              const cy = wy + 16 + (cl.y % 18);
+              ctx.beginPath();
+              ctx.arc(cx, cy, 8 * cl.s, 0, Math.PI * 2);
+              ctx.arc(cx + 9 * cl.s, cy - 2, 10 * cl.s, 0, Math.PI * 2);
+              ctx.arc(cx + 18 * cl.s, cy, 7 * cl.s, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+          ctx.restore();
+
+          // Cute cream wooden window frame & mullions
+          roundRectPath(ctx, wx, wy, ww, wh, 12);
+          ctx.strokeStyle = '#C28E5C';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(wx + ww / 2, wy);
+          ctx.lineTo(wx + ww / 2, wy + wh);
+          ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Gentle sunlight beam on floor during daytime
+          if (!isNight) {
+            ctx.fillStyle = isSunset ? 'rgba(253, 186, 116, 0.08)' : 'rgba(255, 251, 235, 0.18)';
+            ctx.beginPath();
+            ctx.moveTo(wx, 68);
+            ctx.lineTo(wx + ww, 68);
+            ctx.lineTo(wx + ww + 35, 165);
+            ctx.lineTo(wx - 15, 165);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+
+        // Cute Company Wall Clock at Center Top
+        const clkX = 602, clkY = 34;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(clkX, clkY, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 3; ctx.stroke();
+        const now = new Date();
+        const secA = (now.getSeconds() / 60) * Math.PI * 2 - Math.PI / 2;
+        const minA = (now.getMinutes() / 60) * Math.PI * 2 - Math.PI / 2;
+        const hrA  = (((now.getHours() % 12) + now.getMinutes() / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+        ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(hrA) * 9, clkY + Math.sin(hrA) * 9); ctx.stroke();
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(minA) * 13, clkY + Math.sin(minA) * 13); ctx.stroke();
+        ctx.strokeStyle = '#F43F5E'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(clkX, clkY); ctx.lineTo(clkX + Math.cos(secA) * 14, clkY + Math.sin(secA) * 14); ctx.stroke();
+        ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(clkX, clkY, 2.3, 0, Math.PI * 2); ctx.fill();
+
+        // Cute Company Wall Sign
+        roundRectPath(ctx, 514, 18, 60, 30, 10);
+        ctx.fillStyle = '#FFFBEB'; ctx.fill();
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#92400E'; ctx.font = '800 10px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('AI CORP', 544, 37);
+
+        roundRectPath(ctx, 630, 18, 92, 30, 10);
+        ctx.fillStyle = '#FFF1F2'; ctx.fill();
+        ctx.strokeStyle = '#FDA4AF'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#BE123C'; ctx.font = '800 10px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🌸 HQ STUDIO', 676, 37);
+      }
+
+      function drawRoomsAndFurniture() {
+        // 1. Draw the 6 Cozy Pastel Rooms
+        ROOMS.forEach(rm => {
+          // Soft shadow
+          ctx.save();
+          ctx.shadowColor = 'rgba(180, 110, 60, 0.12)';
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetY = 4;
+          roundRectPath(ctx, rm.x, rm.y, rm.w, rm.h, 22);
+          ctx.fillStyle = rm.bg;
+          ctx.fill();
+          ctx.restore();
+
+          roundRectPath(ctx, rm.x, rm.y, rm.w, rm.h, 22);
+          ctx.strokeStyle = rm.border;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+
+          // Cute Room Title Pill Badge (auto-fitted width so it never overlaps furniture!)
+          ctx.font = '800 11px Pretendard, sans-serif';
+          const titleW = Math.max(108, ctx.measureText(rm.title).width + 24);
+          roundRectPath(ctx, rm.x + 12, rm.y + 9, titleW, 23, 11.5);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = rm.border;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#334155';
+          ctx.textAlign = 'left';
+          ctx.fillText(rm.title, rm.x + 22, rm.y + 24.5);
+
+          // Doorway Welcome Mat
+          const door = DOORS[rm.id];
+          if (door) {
+            const isTop = rm.y < 320;
+            roundRectPath(ctx, door.x - 28, isTop ? rm.y + rm.h - 7 : rm.y - 7, 56, 14, 7);
+            ctx.fillStyle = '#FDE68A';
+            ctx.fill();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        });
+
+        // 2. Main Sunny Corridor (Clean open wooden walkway with cute paw-print dotted path!)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        ctx.beginPath();
+        ctx.moveTo(86, 355);
+        ctx.lineTo(1114, 355);
+        ctx.stroke();
+        ctx.restore();
+        // Sync cute live notice smoothly into the bottom status pill when idle
+        if (!workflowActive) {
+          const stPill = document.getElementById('cute-office-status-pill');
+          if (stPill && stPill.dataset.lastIdx !== String(noticeIdx)) {
+            stPill.dataset.lastIdx = String(noticeIdx);
+            stPill.textContent = NOTICES[noticeIdx];
+          }
+        }
+
+        // 3. Cute Potted Plants swaying along corridor
+        const drawPlant = (px, py, scale = 1) => {
+          const sway = Math.sin(elapsed * 2.1 + px * 0.05) * 2.5;
+          // Pot
+          roundRectPath(ctx, px - 10 * scale, py, 20 * scale, 15 * scale, 5);
+          ctx.fillStyle = '#E07A5F'; ctx.fill();
+          ctx.strokeStyle = '#9A3412'; ctx.lineWidth = 1.6; ctx.stroke();
+          // Leaves
+          ctx.fillStyle = '#34D399';
+          ctx.beginPath(); ctx.ellipse(px - 7 * scale + sway, py - 8 * scale, 8 * scale, 5 * scale, -0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#10B981';
+          ctx.beginPath(); ctx.ellipse(px + 7 * scale + sway, py - 9 * scale, 8 * scale, 5 * scale, 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#6EE7B7';
+          ctx.beginPath(); ctx.ellipse(px + sway * 1.2, py - 14 * scale, 6 * scale, 9 * scale, 0, 0, Math.PI * 2); ctx.fill();
+        };
+        drawPlant(42, 354, 1.0);
+        drawPlant(392, 354, 0.85);
+        drawPlant(808, 354, 0.85);
+        drawPlant(1156, 354, 1.0);
+        drawPlant(762, 594, 1.15); // CEO corner plant
+
+        // 4. Desks for Content Team (4) + R&D/Design/Dev Team (6) - shifted up so glowing monitor & keyboard are clearly visible above seated chibi!
+        const drawCuteDesk = (dx, dy, monitorGlow = '#38BDF8', isBossDesk = false) => {
+          // Desk wooden tabletop
+          roundRectPath(ctx, dx - 44, dy - 58, 88, 34, 9);
+          ctx.fillStyle = isBossDesk ? '#FDE68A' : '#F6D5B0';
+          ctx.fill();
+          ctx.strokeStyle = '#B47B48';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Cute Monitor
+          roundRectPath(ctx, dx - 18, dy - 54, 36, 20, 5);
+          ctx.fillStyle = '#334155';
+          ctx.fill();
+          roundRectPath(ctx, dx - 15, dy - 51, 30, 14, 3);
+          ctx.fillStyle = monitorGlow;
+          ctx.fill();
+          // Tiny screen lines
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fillRect(dx - 11, dy - 48, 16, 2.5);
+          ctx.fillRect(dx - 11, dy - 43, 22, 2.5);
+
+          // Tiny Keyboard
+          roundRectPath(ctx, dx - 13, dy - 31, 26, 5, 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+
+          // Cute Mini Mug on right side of desk
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath(); ctx.arc(dx + 28, dy - 40, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#78350F';
+          ctx.beginPath(); ctx.arc(dx + 28, dy - 40, 2.5, 0, Math.PI * 2); ctx.fill();
+        };
+
+        EMPLOYEES_DEF.forEach(d => {
+          if (d.room === 'content' || d.room === 'rnd') {
+            drawCuteDesk(d.deskX, d.deskY, d.outfit, d.name === '정부장');
+          }
+        });
+
+        // 5. Strategy Meeting Room Furniture (Whiteboard neatly aligned right of title pill + Oval Wood Table + 6 Pastel Cushions)
+        // Whiteboard (zero overlap with title pill!)
+        roundRectPath(ctx, 948, 81, 214, 46, 10);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#818CF8'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = '#4338CA'; ctx.font = '800 10px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        const wbTitle = currentTopic.length > 18 ? currentTopic.slice(0, 18) + '…' : currentTopic;
+        ctx.fillText(`📌 ${wbTitle}`, 1055, 99);
+        // Animated mini bar chart on whiteboard
+        const bars = [10, 16, 13, 20, 18];
+        bars.forEach((bh, i) => {
+          const animH = bh + Math.sin(elapsed * 2.5 + i) * 2.5;
+          ctx.fillStyle = ['#60A5FA', '#A78BFA', '#F472B6', '#34D399', '#FBBF24'][i];
+          roundRectPath(ctx, 1007 + i * 20, 121 - animH, 12, animH, 3);
+          ctx.fill();
+        });
+
+        // Pastel Meeting Cushions
+        MEETING_SEATS.forEach((st, i) => {
+          ctx.fillStyle = ['#BAE6FD', '#A7F3D0', '#C7D2FE', '#FDE68A', '#FBCFE8', '#FED7AA'][i];
+          ctx.beginPath(); ctx.arc(st.x, st.y + 4, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1.4; ctx.stroke();
+        });
+
+        // Oval Conference Table
+        ctx.save();
+        ctx.shadowColor = 'rgba(99, 102, 241, 0.16)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+        ctx.fillStyle = '#F7D9B9';
+        ctx.beginPath(); ctx.ellipse(992, 224, 86, 38, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = '#B47B48'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(992, 224, 86, 38, 0, 0, Math.PI * 2); ctx.stroke();
+        // Tiny coffee cups & notes on meeting table
+        roundRectPath(ctx, 962, 214, 24, 16, 4); ctx.fillStyle = '#FEF08A'; ctx.fill();
+        roundRectPath(ctx, 1002, 216, 22, 14, 4); ctx.fillStyle = '#E0F2FE'; ctx.fill();
+        ctx.fillStyle = '#FB7185'; ctx.beginPath(); ctx.arc(946, 224, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#34D399'; ctx.beginPath(); ctx.arc(1038, 224, 5, 0, Math.PI * 2); ctx.fill();
+
+        // 6. Cafe & Coworking Bar Furniture (clean spacing below room title!)
+        // Espresso Bar Counter
+        roundRectPath(ctx, 40, 448, 148, 42, 12);
+        ctx.fillStyle = '#D99B66'; ctx.fill();
+        ctx.strokeStyle = '#92400E'; ctx.lineWidth = 2; ctx.stroke();
+        // Cute Espresso Machine
+        roundRectPath(ctx, 72, 438, 42, 30, 8);
+        ctx.fillStyle = '#FFF7ED'; ctx.fill();
+        ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(84, 448, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#10B981'; ctx.beginPath(); ctx.arc(94, 448, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#451A03'; roundRectPath(ctx, 82, 456, 22, 9, 3); ctx.fill();
+        // Bakery Showcase (Donuts & Croissants!)
+        roundRectPath(ctx, 124, 442, 54, 28, 7);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🍩🥐', 151, 461);
+
+        // Mint Mini Fridge
+        roundRectPath(ctx, 202, 440, 40, 50, 10);
+        ctx.fillStyle = '#A7F3D0'; ctx.fill();
+        ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(208, 462, 28, 2);
+        ctx.fillStyle = '#FB7185'; ctx.beginPath(); ctx.arc(216, 451, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FBBF24'; ctx.beginPath(); ctx.arc(228, 453, 3, 0, Math.PI * 2); ctx.fill();
+
+        // Cafe Bistro Table
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(116, 566, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '14px sans-serif'; ctx.fillText('☕🍰', 116, 571);
+
+        // Window Co-working Bar for 윤프로 & 조매니저 (shifted slightly up so laptops are clearly visible!)
+        roundRectPath(ctx, 246, 526, 134, 30, 10);
+        ctx.fillStyle = '#F6D5B0'; ctx.fill();
+        ctx.strokeStyle = '#B47B48'; ctx.lineWidth = 2; ctx.stroke();
+        // 2 cute pastel laptops
+        roundRectPath(ctx, 266, 532, 26, 16, 4); ctx.fillStyle = '#FDE047'; ctx.fill(); ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1.4; ctx.stroke();
+        roundRectPath(ctx, 330, 532, 26, 16, 4); ctx.fillStyle = '#FDBA74'; ctx.fill(); ctx.strokeStyle = '#EA580C'; ctx.lineWidth = 1.4; ctx.stroke();
+
+        // 7. CEO Executive Suite Furniture (zero overlap with title pill!)
+        // Plush Rose-Gold Runner Carpet
+        roundRectPath(ctx, 574, 412, 56, 122, 12);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.22)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)'; ctx.lineWidth = 1.8; ctx.stroke();
+
+        // Cozy Bookshelf on Left Wall
+        roundRectPath(ctx, 430, 444, 42, 106, 10);
+        ctx.fillStyle = '#C28E5C'; ctx.fill();
+        ctx.strokeStyle = '#78350F'; ctx.lineWidth = 2; ctx.stroke();
+        const bookColors = ['#FB7185', '#38BDF8', '#34D399', '#FBBF24', '#A78BFA'];
+        for (let r = 0; r < 3; r++) {
+          for (let b = 0; b < 4; b++) {
+            ctx.fillStyle = bookColors[(r * 4 + b) % bookColors.length];
+            ctx.fillRect(436 + b * 8, 454 + r * 32, 6, 20);
+          }
+        }
+
+        // Grand CEO Walnut Desk
+        roundRectPath(ctx, 526, 526, 152, 46, 12);
+        ctx.fillStyle = '#92400E'; ctx.fill();
+        ctx.strokeStyle = '#451A03'; ctx.lineWidth = 2.4; ctx.stroke();
+        // Golden Nameplate
+        roundRectPath(ctx, 562, 534, 80, 20, 6);
+        ctx.fillStyle = '#FDE047'; ctx.fill();
+        ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#78350F'; ctx.font = '900 10.5px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('👑 대표이사', 602, 548);
+        // Plush CEO Chair behind desk
+        roundRectPath(ctx, 576, 578, 52, 34, 14);
+        ctx.fillStyle = '#FB923C'; ctx.fill();
+        ctx.strokeStyle = '#C2410C'; ctx.lineWidth = 2; ctx.stroke();
+
+        // 8. Healing Lounge & Cat Tower Furniture
+        // 2 Plush Massage Chairs with cute cushions & armrests
+        [882, 966].forEach((mx, idx) => {
+          const vib = Math.sin(elapsed * 8 + idx) * 0.7;
+          roundRectPath(ctx, mx - 25 + vib, 474, 50, 52, 14);
+          ctx.fillStyle = '#A7F3D0'; ctx.fill();
+          ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.stroke();
+          roundRectPath(ctx, mx - 16 + vib, 482, 32, 22, 8);
+          ctx.fillStyle = '#ECFDF5'; ctx.fill();
+          ctx.fillStyle = '#059669'; ctx.font = '800 8px Pretendard, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('💆 힐링', mx + vib, 517);
+        });
+        // Cream Beanbag Sofa with cute pillow
+        ctx.fillStyle = '#FEF3C7';
+        ctx.beginPath(); ctx.ellipse(924, 582, 38, 22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 2; ctx.stroke();
+        roundRectPath(ctx, 908, 572, 32, 16, 7); ctx.fillStyle = '#FDE68A'; ctx.fill();
+
+        // Cozy pink rug under Cat Tower
+        ctx.fillStyle = 'rgba(251, 207, 232, 0.55)';
+        ctx.beginPath(); ctx.ellipse(1098, 574, 42, 16, 0, 0, Math.PI * 2); ctx.fill();
+        // Wooden Multi-Tier Cat Tower (캣타워)
+        roundRectPath(ctx, 1068, 560, 60, 16, 6); ctx.fillStyle = '#E6B88A'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#D6A476'; ctx.fillRect(1091, 496, 14, 64); ctx.strokeRect(1091, 496, 14, 64);
+        roundRectPath(ctx, 1066, 482, 64, 18, 9); ctx.fillStyle = '#FBCFE8'; ctx.fill(); ctx.strokeStyle = '#DB2777'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#9D174D'; ctx.font = '800 9px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🐾 캣타워', 1098, 589);
+      }
+
+      // Draw an ultra-cute procedural 60fps Chibi Employee!
+      function drawChibiAgent(ag) {
+        const isWalk = ag.state === 'walking';
+        const isTyping = ag.state === 'typing';
+        const isBow = ag.state === 'bow';
+        const isCeleb = ag.state === 'celebrating';
+        const isHover = hoveredAgent === ag;
+
+        const hopY = isWalk ? -Math.abs(Math.sin(ag.walkPhase)) * 7
+                   : isCeleb ? -Math.abs(Math.sin(elapsed * 9 + ag.walkPhase)) * 14
+                   : isTyping ? Math.sin(elapsed * 7 + ag.walkPhase) * 1.4
+                   : Math.sin(elapsed * 3 + ag.walkPhase) * 1.2;
+
+        const legSwing = isWalk ? Math.sin(ag.walkPhase) * 5.5 : 0;
+        const armSwing = isWalk ? Math.sin(ag.walkPhase) * 5
+                       : isTyping ? Math.sin(elapsed * 16 + ag.walkPhase) * 2.8
+                       : isCeleb ? -10 : 0;
+
+        ctx.save();
+        ctx.translate(ag.x, ag.y);
+
+        // Hover cute glowing ring
+        if (isHover) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+          ctx.beginPath(); ctx.ellipse(0, 12, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.18)';
+        ctx.beginPath(); ctx.ellipse(0, 12, isWalk ? 13 : 15, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Body & Head Transform (hop + polite 90-degree bow!)
+        ctx.save();
+        ctx.translate(0, hopY);
+        if (isBow) {
+          const bowAmt = 0.45 + 0.15 * Math.sin(elapsed * 4);
+          ctx.rotate(bowAmt * ag.facing);
+        }
+
+        const outline = '#5B3E31';
+
+        // Little Legs / Shoes
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.8;
+        roundRectPath(ctx, -8 + legSwing * 0.4, 3, 6.5, 9, 3); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, 1.5 - legSwing * 0.4, 3, 6.5, 9, 3); ctx.fill(); ctx.stroke();
+
+        // Cute Chibi Torso (Pastel Outfit)
+        roundRectPath(ctx, -12, -14, 24, 19, 9);
+        ctx.fillStyle = ag.outfit;
+        ctx.fill();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Shirt collar / accent V-neck or tie
+        ctx.fillStyle = ag.accent;
+        ctx.beginPath();
+        ctx.moveTo(-5, -14); ctx.lineTo(5, -14); ctx.lineTo(0, -6); ctx.closePath();
+        ctx.fill();
+        if (ag.name === '정부장') {
+          ctx.fillStyle = '#F97316';
+          ctx.fillRect(-1.5, -10, 3, 8);
+        }
+
+        // Cute Little Arms
+        ctx.fillStyle = ag.outfit;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.8;
+        if (isCeleb) {
+          roundRectPath(ctx, -17, -23, 6, 12, 3); ctx.fill(); ctx.stroke();
+          roundRectPath(ctx, 11, -23, 6, 12, 3); ctx.fill(); ctx.stroke();
+        } else {
+          roundRectPath(ctx, -16, -11 + armSwing * 0.4, 6, 10, 3); ctx.fill(); ctx.stroke();
+          roundRectPath(ctx, 10, -11 - armSwing * 0.4, 6, 10, 3); ctx.fill(); ctx.stroke();
+        }
+
+        // Carried Props (Coffee Cup / Golden Approval Folder / Document / Donut!)
+        if (ag.prop === 'coffee') {
+          roundRectPath(ctx, 11, -13, 9, 11, 2.5);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#D97706'; ctx.fillRect(11.5, -9, 8, 4);
+        } else if (ag.prop === 'folder') {
+          roundRectPath(ctx, 9, -12, 13, 10, 2.5);
+          ctx.fillStyle = '#FDE047'; ctx.fill(); ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 1.6; ctx.stroke();
+        } else if (ag.prop === 'doc') {
+          roundRectPath(ctx, 10, -13, 10, 12, 2);
+          ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.4; ctx.stroke();
+        } else if (ag.prop === 'donut') {
+          ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.arc(15, -7, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFBEB'; ctx.beginPath(); ctx.arc(15, -7, 2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Back Hair (for ponytail / bob / wavy)
+        ctx.fillStyle = ag.hair;
+        if (ag.hairStyle === 'ponytail') {
+          ctx.beginPath(); ctx.ellipse(-15 * ag.facing, -24, 6, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+        } else if (ag.hairStyle === 'bob' || ag.hairStyle === 'wavy') {
+          roundRectPath(ctx, -16, -34, 32, 21, 11); ctx.fill();
+        }
+
+        // Big Adorable Round Chibi Head!
+        ctx.fillStyle = '#FFE4D0';
+        ctx.beginPath(); ctx.arc(0, -25, 14.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = outline; ctx.lineWidth = 2; ctx.stroke();
+
+        // Hair Bangs / Top Hair
+        ctx.fillStyle = ag.hair;
+        ctx.beginPath();
+        ctx.arc(0, -27, 14.8, Math.PI * 1.04, Math.PI * 1.96);
+        ctx.quadraticCurveTo(8, -28, 3, -31);
+        ctx.quadraticCurveTo(-4, -27, -14.5, -26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = outline; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // Special Hats / Accessories
+        if (ag.hairStyle === 'beret') {
+          ctx.fillStyle = '#FB7185';
+          ctx.beginPath(); ctx.ellipse(2, -39, 13, 6, -0.15, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 1.6; ctx.stroke();
+        } else if (ag.hairStyle === 'cap') {
+          ctx.fillStyle = '#7C3AED';
+          ctx.beginPath(); ctx.arc(0, -34, 13, Math.PI, 0); ctx.fill();
+          ctx.fillRect(0, -35, 16 * ag.facing, 3.5);
+        }
+        if (ag.headset) {
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(0, -27, 16, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath(); ctx.arc(-15, -24, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(15, -24, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Rosy Cute Blush Cheeks!
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.48)';
+        ctx.beginPath(); ctx.ellipse(-8.5, -21, 3.3, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(8.5, -21, 3.3, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Expressive Blinking Eyes!
+        const eyeY = -24;
+        if (ag.isBlinking || ag.expr === 'happy' || ag.expr === 'bow') {
+          // Joyful ^ ^ curved smile eyes
+          ctx.strokeStyle = '#3B2820'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(-5.2, eyeY + 1, 2.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(5.2, eyeY + 1, 2.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        } else if (ag.expr === 'idea') {
+          // Starry bright eyes + glowing lightbulb above head!
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath(); ctx.arc(-5.2, eyeY, 2.7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(5.2, eyeY, 2.7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(-5.8, eyeY - 0.8, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(4.6, eyeY - 0.8, 1.1, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('💡', 0, -44);
+        } else {
+          // Glossy round kawaii eyes
+          ctx.fillStyle = '#2E1E16';
+          ctx.beginPath(); ctx.arc(-5.2, eyeY, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(5.2, eyeY, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.arc(-6, eyeY - 0.9, 0.95, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(4.4, eyeY - 0.9, 0.95, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Cute Glasses
+        if (ag.glasses) {
+          ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.arc(-5.2, eyeY, 4.3, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(5.2, eyeY, 4.3, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-0.9, eyeY); ctx.lineTo(0.9, eyeY); ctx.stroke();
+        }
+
+        // Sweet Little Smile
+        ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (ag.expr === 'happy' || isCeleb) {
+          ctx.arc(0, -19.5, 3.2, 0.1 * Math.PI, 0.9 * Math.PI);
+        } else {
+          ctx.arc(0, -20.5, 2.4, 0.15 * Math.PI, 0.85 * Math.PI);
+        }
+        ctx.stroke();
+
+        ctx.restore(); // end body hop/bow
+
+        // Cute Rounded Pastel Name Pill Badge below feet
+        ctx.font = '800 9.5px Pretendard, sans-serif';
+        const tw = ctx.measureText(ag.name).width;
+        const pw = Math.max(38, tw + 12);
+        roundRectPath(ctx, -pw / 2, 13, pw, 15, 7.5);
+        ctx.fillStyle = isHover ? '#EA580C' : ag.badge;
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.fillText(ag.name, 0, 23.8);
+
+        // Floating Cute Speech Bubble above Head!
+        if (showBubbles && ag.bubble && ag.bubbleTimer > 0) {
+          const alpha = Math.min(1, ag.bubbleTimer * 2.2);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '800 10.5px Pretendard, sans-serif';
+          const bw = ctx.measureText(ag.bubble).width + 18;
+          const bx = -bw / 2;
+          const by = -68 + hopY * 0.4;
+          roundRectPath(ctx, bx, by, bw, 22, 11);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#FDBA74';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          // Tiny tail triangle
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.moveTo(-4, by + 21); ctx.lineTo(4, by + 21); ctx.lineTo(0, by + 26); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#7C2D12';
+          ctx.textAlign = 'center';
+          ctx.fillText(ag.bubble, 0, by + 14.5);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // Draw Cute 60fps Animated Cheese-Tabby Office Cat '티냥이'
+      function drawChibiCat() {
+        const isWalk = cat.state === 'walking';
+        const isNap = cat.state === 'nap';
+        const isHappy = cat.happyTimer > 0;
+        const hopY = isWalk ? -Math.abs(Math.sin(elapsed * 11)) * 4.5 : (isHappy ? -Math.abs(Math.sin(elapsed * 12)) * 8 : 0);
+
+        ctx.save();
+        ctx.translate(cat.x, cat.y);
+
+        if (hoveredCat) {
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+          ctx.beginPath(); ctx.ellipse(0, 8, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Shadow
+        ctx.fillStyle = 'rgba(120, 53, 15, 0.16)';
+        ctx.beginPath(); ctx.ellipse(0, 8, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.translate(0, hopY);
+        ctx.scale(cat.facing, 1);
+
+        // Wagging Tail
+        const tailW = Math.sin(elapsed * (isHappy ? 12 : 4.5)) * 6;
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.quadraticCurveTo(-22, -6 + tailW, -18, -16 + tailW);
+        ctx.stroke();
+
+        // Round Chubby Cat Body
+        ctx.fillStyle = '#FBBF24';
+        ctx.strokeStyle = '#92400E';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Cream belly
+        ctx.fillStyle = '#FEF3C7';
+        ctx.beginPath(); ctx.ellipse(2, 3, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+        // Little paws
+        const pawShift = isWalk ? Math.sin(elapsed * 11) * 3 : 0;
+        ctx.fillStyle = '#FFFBEB';
+        ctx.beginPath(); ctx.arc(-6 + pawShift, 8, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(7 - pawShift, 8, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Cat Head
+        ctx.fillStyle = '#FBBF24';
+        ctx.beginPath(); ctx.arc(9, -9, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Pointy Ears
+        ctx.beginPath(); ctx.moveTo(2, -16); ctx.lineTo(3, -24); ctx.lineTo(9, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(11, -18); ctx.lineTo(17, -24); ctx.lineTo(18, -15); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FBCFE8';
+        ctx.beginPath(); ctx.moveTo(4, -17); ctx.lineTo(4.5, -21); ctx.lineTo(7.5, -18); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(13, -18); ctx.lineTo(16, -21); ctx.lineTo(16.5, -16.5); ctx.closePath(); ctx.fill();
+
+        // Blush & Cute Face
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+        ctx.beginPath(); ctx.ellipse(4.5, -7, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(15, -7, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (isNap || isHappy || cat.isBlinking) {
+          ctx.strokeStyle = '#451A03'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(6.5, -9, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(13, -9, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#1E293B';
+          ctx.beginPath(); ctx.arc(6.5, -9.5, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(13, -9.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        // Pink nose
+        ctx.fillStyle = '#FB7185';
+        ctx.beginPath(); ctx.arc(10, -7, 1.4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.restore();
+
+        // Name Tag
+        roundRectPath(ctx, -20, 11, 40, 13, 6.5);
+        ctx.fillStyle = '#F59E0B'; ctx.fill();
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '800 8.5px Pretendard, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🐱티냥이', 0, 20.5);
+
+        // Cat Speech Bubble
+        if (showBubbles && cat.bubble && cat.bubbleTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, cat.bubbleTimer * 2);
+          ctx.font = '800 10px Pretendard, sans-serif';
+          const bw = ctx.measureText(cat.bubble).width + 16;
+          roundRectPath(ctx, -bw / 2, -46 + hopY, bw, 20, 10);
+          ctx.fillStyle = '#FFF1F2'; ctx.fill();
+          ctx.strokeStyle = '#F472B6'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#9D174D'; ctx.textAlign = 'center';
+          ctx.fillText(cat.bubble, 0, -33 + hopY);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        particles.forEach(p => {
+          const t = p.life / p.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - t);
+          if (p.type === 'steam') {
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath(); ctx.arc(p.x + Math.sin(p.life * 6) * 4, p.y, p.size * (1 + t * 0.8), 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === 'dust') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === 'sparkle') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === 'heart') {
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(p.text || '🩷', p.x, p.y);
+          } else if (p.type === 'confetti') {
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          }
+          ctx.restore();
+        });
+      }
+
+      function render() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, W, H);
+        drawFloorAndWalls();
+        drawRoomsAndFurniture();
+
+        // Depth-sort all 12 employees + cat by Y coordinate so foreground naturally overlaps background!
+        const drawables = agents.map(a => ({ y: a.y, draw: () => drawChibiAgent(a) }));
+        drawables.push({ y: cat.y, draw: () => drawChibiCat() });
+        drawables.sort((a, b) => a.y - b.y);
+        drawables.forEach(d => d.draw());
+
+        drawParticles();
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        update(dt);
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function getCanvasPoint(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((evt.clientX - rect.left) / rect.width) * W,
+          y: ((evt.clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      function bindInteractions() {
+        canvas.addEventListener('mousemove', (e) => {
+          const pt = getCanvasPoint(e);
+          hoveredCat = Math.hypot(pt.x - cat.x, pt.y - (cat.y - 6)) < 26;
+          hoveredAgent = null;
+          if (!hoveredCat) {
+            for (let i = agents.length - 1; i >= 0; i--) {
+              const a = agents[i];
+              if (Math.hypot(pt.x - a.x, pt.y - (a.y - 16)) < 26) {
+                hoveredAgent = a;
+                break;
+              }
+            }
+          }
+          canvas.style.cursor = (hoveredCat || hoveredAgent) ? 'pointer' : 'default';
+        });
+
+        canvas.addEventListener('click', (e) => {
+          const pt = getCanvasPoint(e);
+          if (Math.hypot(pt.x - cat.x, pt.y - (cat.y - 6)) < 28) {
+            petCat();
+            return;
+          }
+          for (let i = agents.length - 1; i >= 0; i--) {
+            const a = agents[i];
+            if (Math.hypot(pt.x - a.x, pt.y - (a.y - 16)) < 28) {
+              const greetings = ['👋 대표님 안녕하세요!', '✨ 부르셨나요?', '💪 열일 중입니다!', '😊 화이팅이에요!'];
+              setAgentBubble(a, greetings[Math.floor(Math.random() * greetings.length)], 2.8);
+              a.expr = 'happy';
+              spawnParticle('heart', a.x, a.y - 38, { text: '✨', maxLife: 1.2 });
+              setTimeout(() => { if (a.state === 'typing') a.expr = 'normal'; }, 1800);
+              if (typeof inspectAgentProfile === 'function') inspectAgentProfile(a.name);
+              return;
+            }
+          }
+          // Clicking Cafe Espresso Machine brews fresh coffee steam & calls someone over!
+          if (pt.x >= 55 && pt.x <= 185 && pt.y >= 415 && pt.y <= 485) {
+            for (let i = 0; i < 6; i++) spawnParticle('steam', 92 + (Math.random() - 0.5) * 20, 434, { maxLife: 1.6 });
+            triggerCoffeeBreak();
+          }
+        });
+      }
+
+      function resize() {
+        if (!canvas) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function init() {
+        canvas = document.getElementById('cute-office-canvas');
+        if (!canvas) return;
+        resize();
+        bindInteractions();
+        if (typeof state !== 'undefined' && state.topic) currentTopic = state.topic;
+        // Start with 2 immediate lively routines so the office feels alive the very first second!
+        setTimeout(() => launchIdleRoutine(), 700);
+        setTimeout(() => launchIdleRoutine(), 1700);
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        setTimeout(init, 60);
+      }
+
+      return {
+        init, resize, reset, petCat, triggerCoffeeBreak, triggerMiniMeeting, triggerCelebration, toggleBubbles, onWorkflowStep
+      };
+    })();
+    window.CuteChibiOffice = CuteChibiOffice;
 
 </script>
 
