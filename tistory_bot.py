@@ -485,6 +485,43 @@ class DatabaseManager:
             pass
         return None
 
+    @classmethod
+    def get_article_by_id(cls, article_id: int) -> Optional[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT id, title, keyword, url, html_content, published_at FROM published_articles WHERE id = %s", (article_id,))
+            else:
+                cur.execute("SELECT id, title, keyword, url, html_content, published_at FROM published_articles WHERE id = ?", (article_id,))
+            row = cur.fetchone()
+            if row:
+                return {
+                    "id": row[0],
+                    "title": row[1],
+                    "keyword": row[2],
+                    "url": row[3],
+                    "html_content": row[4],
+                    "published_at": str(row[5]) if row[5] else ""
+                }
+        except Exception as e:
+            print(f"[DatabaseManager] get_article_by_id warning: {e}")
+        return None
+
+    @classmethod
+    def delete_article(cls, article_id: int) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("DELETE FROM published_articles WHERE id = %s", (article_id,))
+            else:
+                cur.execute("DELETE FROM published_articles WHERE id = ?", (article_id,))
+            return True
+        except Exception as e:
+            print(f"[DatabaseManager] delete_article warning: {e}")
+            return False
+
     # --- 2. 최신 생성 보고서(Draft) 영구 보존 ---
     @classmethod
     def save_draft(cls, title: str, html: str, tags: list = None, category: str = "general"):
@@ -4033,8 +4070,33 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps({
                 "success": True,
-                "articles": DatabaseManager.get_published_articles(30)
+                "articles": DatabaseManager.get_published_articles(50),
+                "database": DatabaseManager.get_status()
             }, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path.startswith("/api/articles/item"):
+            from urllib.parse import urlparse, parse_qs
+            qs = parse_qs(urlparse(self.path).query)
+            raw_id = (qs.get("id") or [""])[0]
+            art = None
+            try:
+                if raw_id:
+                    art = DatabaseManager.get_article_by_id(int(raw_id))
+            except Exception:
+                art = None
+            if art:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "article": art}, ensure_ascii=False).encode("utf-8"))
+            else:
+                self.send_response(404)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self._send_cors_headers()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": "원고를 찾을 수 없습니다."}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/articles/latest":
@@ -4564,12 +4626,20 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
 
                 seo_result = self.app_instance.seo.optimize(raw_article, plan["keywords"])
 
-                # 영구 DB에 최신 생성 원고(Draft) 자동 보존 (새로고침/재시작 시에도 복구 가능)
+                # 영구 DB에 최신 생성 원고(Draft) 및 전체 원고 보관함 자동 보존 (Railway PostgreSQL / SQLite)
+                saved_article_id = 0
                 try:
                     DatabaseManager.save_draft(
                         title=plan["title"],
                         html=seo_result["optimized_content"],
                         tags=seo_result["keywords"],
+                        category=plan.get("category", "general")
+                    )
+                    saved_article_id = DatabaseManager.save_published_article(
+                        title=plan["title"],
+                        keyword=topic,
+                        url="",
+                        html_content=seo_result["optimized_content"],
                         category=plan.get("category", "general")
                     )
                 except Exception:
@@ -4586,6 +4656,8 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(json.dumps({
 
                     "success": True,
+
+                    "article_id": saved_article_id,
 
                     "title": plan["title"],
 
@@ -4614,6 +4686,117 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             return
 
 
+
+        if self.path == "/api/articles/save":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            title = (payload.get("title") or "").strip()
+            keyword = (payload.get("keyword") or title[:40]).strip()
+            html_content = payload.get("html_content") or payload.get("html") or ""
+            saved_id = 0
+            if title and html_content:
+                saved_id = DatabaseManager.save_published_article(
+                    title=title,
+                    keyword=keyword,
+                    url="",
+                    html_content=html_content
+                )
+                try:
+                    DatabaseManager.save_draft(title=title, html=html_content, tags=payload.get("tags") or [])
+                except Exception:
+                    pass
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": bool(saved_id), "id": saved_id}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/articles/delete":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+                art_id = int(payload.get("id", 0))
+            except Exception:
+                art_id = 0
+            ok = DatabaseManager.delete_article(art_id) if art_id > 0 else False
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "id": art_id}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/titles/suggest":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            topic = (payload.get("topic") or payload.get("current_title") or "생활 꿀팁").strip()
+            current_title = (payload.get("current_title") or topic).strip()
+
+            titles = []
+            api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+            if api_key:
+                prompt = f"""한국 티스토리·네이버·구글 검색에서 클릭률(CTR)이 폭발하는 자연스러운 사람 말투 블로그 제목 5개를 만들어주세요.
+주제: {topic}
+현재 제목: {current_title}
+
+규칙:
+- 낚시성/저품질 스팸 단어(충격, 경악, 무조건, 100% 보장 등) 절대 금지
+- 실제 정보 탐색자가 바로 누르고 싶은 구체적이고 깔끔한 한국어 제목 (28~44자)
+- 반드시 아래 5가지 유형으로 정확히 5개를 JSON 배열로만 출력하세요. 마크다운 코드펜스 없이 순수 JSON만 반환:
+[
+  {{"style": "호기심 유발형", "badge": "🔥 호기심", "title": "...", "reason": "한 줄 추천 이유"}},
+  {{"style": "숫자·리스트형", "badge": "📊 숫자형", "title": "...", "reason": "한 줄 추천 이유"}},
+  {{"style": "손실 회피형", "badge": "💡 놓침주의", "title": "...", "reason": "한 줄 추천 이유"}},
+  {{"style": "실전 경험형", "badge": "✨ 실전후기", "title": "...", "reason": "한 줄 추천 이유"}},
+  {{"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": "...", "reason": "한 줄 추천 이유"}}
+]"""
+                for model in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+                    try:
+                        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                        req_body = {
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"temperature": 0.85, "maxOutputTokens": 800}
+                        }
+                        res = requests.post(url, json=req_body, timeout=12)
+                        if res.status_code == 200:
+                            raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+                            raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.IGNORECASE)
+                            raw_txt = re.sub(r"```\s*$", "", raw_txt).strip()
+                            m_arr = re.search(r"\[.*\]", raw_txt, flags=re.DOTALL)
+                            if m_arr:
+                                parsed = json.loads(m_arr.group(0))
+                                if isinstance(parsed, list) and len(parsed) >= 3:
+                                    titles = parsed[:5]
+                                    break
+                    except Exception:
+                        continue
+
+            if not titles:
+                short_t = re.sub(r"^\[[^\]]+\]\s*", "", topic).strip()[:28]
+                titles = [
+                    {"style": "호기심 유발형", "badge": "🔥 호기심", "title": f"{short_t}, 막상 해보면 제일 많이 헷갈리는 핵심 포인트는?", "reason": "궁금증을 유발해 모바일 검색 클릭률을 높입니다."},
+                    {"style": "숫자·리스트형", "badge": "📊 숫자형", "title": f"2026 {short_t} 핵심 정리 5가지 — 3분 만에 끝내는 실전 가이드", "reason": "숫자와 소요 시간을 제시해 읽기 부담을 낮춥니다."},
+                    {"style": "손실 회피형", "badge": "💡 놓침주의", "title": f"{short_t} 그냥 넘어가면 손해 보는 조건과 꼭 챙길 체크리스트", "reason": "놓치기 쉬운 실수를 짚어 클릭 동기를 만듭니다."},
+                    {"style": "실전 경험형", "badge": "✨ 실전후기", "title": f"직접 찾아보고 정리한 {short_t} 가장 빠른 해결 순서", "reason": "실제 사용자 시점의 친근한 어조로 신뢰감을 줍니다."},
+                    {"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": f"{short_t} 완벽 가이드: 기준·방법·주의사항 한눈에 비교", "reason": "핵심 키워드를 앞배치해 네이버·구글 색인에 유리합니다."}
+                ]
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": True, "titles": titles}, ensure_ascii=False).encode("utf-8"))
+            return
 
         if self.path == "/api/publish":
             # [저품질 방지 모드] 자동 글 올리기(자동 발행) 기능 영구 비활성화 — 원고 생성 및 화면 표시 전용

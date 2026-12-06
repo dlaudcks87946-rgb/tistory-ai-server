@@ -4504,9 +4504,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
 
 
-      <div class="flex items-center gap-2 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-3">
 
-        <!-- Export / Download Button -->
+        <!-- Reset Button -->
 
         <button id="btn-reset-storage" onclick="OfficePersistenceManager.resetAllState()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 font-bold text-xs flex items-center gap-1 transition cursor-pointer" title="저장된 작업 상태와 연구원 목록을 초기화합니다">
 
@@ -4516,21 +4516,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         </button>
 
-        <button id="btn-export-top" onclick="exportOfficeHtml()" class="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer" title="tistory_ai_office.html 파일로 내보내기 (다운로드)">
-
-          <i class="fa-solid fa-file-arrow-down"></i>
-
-          <span class="hidden sm:inline">tistory_ai_office 내보내기</span>
-
-          <span class="sm:hidden">내보내기</span>
-
-        </button>
-
-
-
         <!-- Sound Toggle -->
 
-        <button id="btn-toggle-sound" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center gap-1.5 text-xs font-medium" title="사운드 켜기/끄기">
+        <button id="btn-toggle-sound" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition flex items-center gap-1.5 text-xs font-medium cursor-pointer" title="사운드 켜기/끄기">
 
           <i id="sound-icon" class="fa-solid fa-volume-high text-sm text-slate-600"></i>
 
@@ -4538,9 +4526,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         </button>
 
-
-
-        <!-- Tab Navigators (Slim, Balanced & Compact) -->
+        <!-- Tab Navigators (Clean Railway + DB Studio Navigation) -->
 
         <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/90 text-xs font-medium gap-0.5 shadow-2xs">
 
@@ -4560,29 +4546,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           </button>
 
-          
+          <button id="tab-nav-archive" class="tab-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap" title="Railway PostgreSQL DB에 영구 저장된 원고 보관함">
 
-          <button id="btn-open-tiktok-studio" onclick="openTiktokStudio()" class="px-2.5 py-1 rounded-lg text-pink-600 hover:text-pink-700 hover:bg-pink-50 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap" title="틱톡 영상 제작·업로드">
+            <i class="fa-solid fa-box-archive text-[11px] text-amber-500"></i>
 
-            <i class="fa-brands fa-tiktok text-[11px]"></i>
-
-            <span>틱톡 제작·업로드</span>
+            <span>원고 보관함</span>
 
           </button>
 
-          <button id="tab-nav-code" class="tab-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap">
+          <button id="btn-open-viral-shorts" onclick="openViralShortsStudio()" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white shadow-xs transition font-bold text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap" title="고화질 9:16 바이럴 숏폼 동영상 스튜디오">
 
-            <i class="fa-solid fa-code text-[11px]"></i>
+            <i class="fa-solid fa-film text-[11px]"></i>
 
-            <span>파이썬 연동코드</span>
-
-          </button>
-
-          <button id="tab-nav-settings" class="tab-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap">
-
-            <i class="fa-solid fa-sliders text-[11px]"></i>
-
-            <span>설정</span>
+            <span>🎬 숏폼 스튜디오</span>
 
           </button>
 
@@ -4737,18 +4713,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>🛡️ 저품질 안전 진단</span>
               </button>
 
-              <!-- 🔑 크롬 티스토리 1회 로그인 연결 버튼 -->
-              <button id="btn-open-chrome-login" onclick="openChromeLoginWindow()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="Google Chrome을 열어 티스토리 카카오 1회 로그인 (로그인 상태 영구 보존)">
-                <i class="fa-brands fa-chrome text-yellow-300 text-xs"></i>
-                <span>🔑 크롬 로그인</span>
-              </button>
-
-              <button id="btn-config-railway-url" onclick="configureRailwayServerUrl()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Railway 24/7 클라우드 R&amp;D 서버 주소 설정">
-
-                <i class="fa-solid fa-cloud text-cyan-400 text-xs"></i>
-
-                <span id="railway-conn-label" class="hidden md:inline">Railway 24/7 연동</span>
-
+              <!-- ☁️ Railway + DB 실시간 연결 상태 뱃지 -->
+              <button id="railway-db-live-pill" onclick="ArticleArchiveStudio.openArchiveTab()" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center gap-1.5 transition shadow-2xs cursor-pointer" title="Railway 서버 및 DB 원고 보관함 연결 상태 확인">
+                <i class="fa-solid fa-database text-emerald-500 text-xs"></i>
+                <span id="railway-conn-label" class="hidden md:inline">☁️ Railway + DB 연결됨</span>
               </button>
 
               <!-- 사용한 키워드 제외 뱃지 & 초기화 버튼 -->
@@ -5301,21 +5269,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           </div>
         </div>
 
-                <!-- Auto-Publish Option Checkbox -->
-
-          <div class="flex items-center justify-between flex-wrap gap-2 pt-1 text-xs">
-
-            <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 transition select-none">
-
-              <input type="checkbox" id="check-confirm-publish" checked="" class="w-4 h-4 text-orange-600 rounded focus:ring-orange-500">
-
-              <span>🔔 회의 완료 시 결재 확인 질문창 띄우기 (발행 전 대표님 확인)</span>
-
-            </label>
-
-            <span class="text-[11px] text-slate-500">체크 시 캐릭터 회의가 끝나면 대표님께 친절하게 먼저 여쭤보고 발행을 진행합니다.</span>
-
-          </div>
+          <input type="checkbox" id="check-confirm-publish" class="hidden" aria-hidden="true">
 
       </section>
 
@@ -10045,11 +9999,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           </button>
 
-          <button id="btn-export-report" onclick="exportOfficeHtml()" class="px-4 py-2.5 rounded-xl border border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="tistory_ai_office.html 파일로 내보내기">
+          <button id="btn-ctr-title-lab" onclick="CtrTitleLab.generate()" class="px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="AI가 클릭률 높은 블로그 제목 5종을 추천해 드립니다">
 
-            <i class="fa-solid fa-file-arrow-down text-orange-600"></i>
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i>
 
-            <span>tistory_ai_office 내보내기</span>
+            <span>🎯 제목 5종 추천</span>
+
+          </button>
+
+          <button onclick="openViralShortsStudio()" class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer" title="이 원고로 고화질 9:16 바이럴 숏폼 영상 만들기">
+
+            <i class="fa-solid fa-film"></i>
+
+            <span>🎬 이 글로 숏폼 제작</span>
 
           </button>
 
@@ -10063,6 +10025,29 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         </div>
 
+      </div>
+
+      <!-- 📊 발행 전 가독성 · SEO 원클릭 체크바 -->
+      <div id="report-quality-bar" class="bg-gradient-to-r from-amber-50 via-white to-orange-50 rounded-2xl px-5 py-3.5 border border-orange-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <span class="font-extrabold text-orange-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-gauge-high text-orange-500"></i> 발행 전 품질 체크
+          </span>
+          <span id="qb-chars" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-bold">📝 공백포함 0자</span>
+          <span id="qb-readtime" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-bold">⏱️ 약 3분 읽기</span>
+          <span id="qb-h2" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 font-bold">📑 소제목 0개</span>
+          <span id="qb-safety" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold">🛡️ 저품질 위험어 0건 (안전)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="ArticleArchiveStudio.saveCurrentReportToDb()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-2xs" title="현재 원고를 Railway PostgreSQL DB 보관함에 저장합니다">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>DB 보관함에 저장</span>
+          </button>
+          <button type="button" onclick="ArticleArchiveStudio.openArchiveTab()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-box-archive text-amber-500"></i>
+            <span>보관함 보기</span>
+          </button>
+        </div>
       </div>
 
 
@@ -10122,6 +10107,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               </div>
 
 
+
+              <!-- 🎯 클릭률(CTR) 폭발 제목 5종 추천기 패널 -->
+              <div id="ctr-title-lab-panel" class="hidden mb-5 p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50/70 to-rose-50/50 border-2 border-amber-200 shadow-xs">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-black">CTR 제목 연구소</span>
+                    <span class="text-xs font-bold text-amber-900">클릭하면 제목과 대표 썸네일 PNG가 즉시 바뀝니다!</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="CtrTitleLab.generate(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer">🔄 다시 추천</button>
+                    <button type="button" onclick="document.getElementById('ctr-title-lab-panel').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-white/80 hover:bg-slate-100 text-slate-500 text-[11px] font-bold cursor-pointer">닫기</button>
+                  </div>
+                </div>
+                <div id="ctr-title-lab-list" class="grid grid-cols-1 gap-2"></div>
+              </div>
 
               <h1 id="preview-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight mb-4">설마 나도 매달 15만원 뜯긴다? 2026 건강보험 피부양자 90%가 몰라 박탈되는 이유</h1>
 
@@ -13848,6 +13848,38 @@ if __name__ == "__main__":
 
 
 
+    <!-- View 5: 📚 원고 보관함 (Railway PostgreSQL DB 영구 저장) -->
+    <div id="view-archive" class="hidden flex-col gap-5">
+      <div class="bg-white rounded-2xl p-6 border border-orange-200/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              <i class="fa-solid fa-database mr-1"></i><span id="archive-db-engine-badge">Railway PostgreSQL DB 영구 연동</span>
+            </span>
+            <span id="archive-count-badge" class="text-xs font-bold text-slate-500">총 0건 보관중</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">📚 내 티스토리 원고 보관함</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            AI가 작성한 모든 원고가 DB에 영구 저장됩니다. 언제든 다시 불러와 복사하거나 고화질 숏폼 영상으로 만들 수 있어요!
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="archive-search-input" oninput="ArticleArchiveStudio.filterList()" placeholder="제목·키워드 검색..." class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-400 focus:outline-none text-xs font-semibold w-48" />
+          <button type="button" onclick="ArticleArchiveStudio.loadList(true)" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+            <i class="fa-solid fa-rotate"></i>
+            <span>DB 새로고침</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="archive-list-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="col-span-full bg-white rounded-2xl border border-dashed border-orange-200 p-10 text-center text-slate-400 text-sm">
+          <i class="fa-solid fa-box-open text-3xl text-orange-300 mb-3 block"></i>
+          보관함을 불러오는 중입니다...
+        </div>
+      </div>
+    </div>
+
   </main>
 
 
@@ -14537,6 +14569,8 @@ if __name__ == "__main__":
 
       viewReport: document.getElementById('view-report'),
 
+      viewArchive: document.getElementById('view-archive'),
+
       viewCode: document.getElementById('view-code'),
 
       viewSettings: document.getElementById('view-settings'),
@@ -14548,6 +14582,8 @@ if __name__ == "__main__":
       tabOffice: document.getElementById('tab-nav-office'),
 
       tabReport: document.getElementById('tab-nav-report'),
+
+      tabArchive: document.getElementById('tab-nav-archive'),
 
       tabCode: document.getElementById('tab-nav-code'),
 
@@ -16949,17 +16985,17 @@ if __name__ == "__main__":
 
         { btn: elements.tabReport, view: elements.viewReport },
 
+        { btn: elements.tabArchive, view: elements.viewArchive },
+
         { btn: elements.tabCode, view: elements.viewCode },
 
         { btn: elements.tabSettings, view: elements.viewSettings }
 
-      ];
-
-
+      ].filter(t => t.view);
 
       tabs.forEach(t => {
 
-        if (t.btn === targetTab) {
+        if (t.btn && t.btn === targetTab) {
 
           t.btn.className = 'tab-btn active px-2.5 py-1 rounded-lg bg-white text-orange-600 shadow-xs transition font-bold text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap';
 
@@ -16969,7 +17005,9 @@ if __name__ == "__main__":
 
         } else {
 
-          t.btn.className = 'tab-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap';
+          if (t.btn) {
+            t.btn.className = 'tab-btn px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition font-medium text-xs flex items-center gap-1 cursor-pointer whitespace-nowrap';
+          }
 
           t.view.classList.add('hidden');
 
@@ -16978,6 +17016,13 @@ if __name__ == "__main__":
         }
 
       });
+
+      if (targetTab === elements.tabReport && window.ReportQualityBar) {
+        setTimeout(() => window.ReportQualityBar.update(), 60);
+      }
+      if (targetTab === elements.tabArchive && window.ArticleArchiveStudio) {
+        window.ArticleArchiveStudio.loadList(false);
+      }
 
     }
 
@@ -22667,17 +22712,27 @@ async function triggerRealPublish(payloadData = null) {
 
           if (data.status === 'online') {
 
+            const dbInfo = data.database || {};
+            const isPg = dbInfo.engine === 'postgresql';
+            const artCnt = Number(dbInfo.published_articles_count || 0);
             const badge = document.getElementById('office-status-badge');
 
             if (badge) {
 
               badge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5";
 
-              badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>🟢 티스토리 자동 포스팅 엔진 연동됨 (실제 발행 가능)`;
+              badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>${isPg ? '☁️ Railway + PostgreSQL DB 연결됨 (안전 원고 모드)' : '🟢 서버 + 영구 DB 연결됨 (안전 원고 모드)'}`;
 
             }
 
-            addLog("시스템", "🟢 티스토리 자동 포스팅 엔진 연동 완료! 웹 화면에서 버튼 하나로 실제 블로그 포스팅이 완료됩니다.", "text-emerald-400");
+            const railLbl = document.getElementById('railway-conn-label');
+            if (railLbl) {
+              railLbl.textContent = isPg
+                ? `☁️ Railway + PG DB (${artCnt}건 보관)`
+                : `🟢 DB 연결됨 (${artCnt}건 보관)`;
+            }
+
+            addLog("시스템", `☁️ ${isPg ? 'Railway 클라우드 + PostgreSQL DB' : '로컬 서버 + 영구 DB'} 연결 완료! 모든 원고와 황금키워드가 안전하게 보관됩니다.`, "text-emerald-400");
 
           }
 
@@ -22691,7 +22746,7 @@ async function triggerRealPublish(payloadData = null) {
 
           badge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1.5";
 
-          badge.innerHTML = `<i class="fa-solid fa-circle-info text-amber-600"></i>데모 모드 (실제 포스팅은 run_web.py로 열기)`;
+          badge.innerHTML = `<i class="fa-solid fa-circle-info text-amber-600"></i>📝 오프라인 미리보기 모드`;
 
         }
 
@@ -22725,15 +22780,15 @@ async function triggerRealPublish(payloadData = null) {
 
       const lbl = document.getElementById('railway-conn-label');
 
-      if (lbl) {
+      if (lbl && !lbl.textContent.includes('보관')) {
 
         if (isConnected) {
 
-          lbl.textContent = envName === 'railway_cloud' ? '🟢 Railway 24/7 가동중' : '🟢 로컬 R&D 서버 연결됨';
+          lbl.textContent = envName === 'railway_cloud' ? '☁️ Railway + DB 가동중' : '🟢 로컬 서버 + DB 연결됨';
 
         } else {
 
-          lbl.textContent = 'Railway 24/7 연동';
+          lbl.textContent = '☁️ DB 보관함';
 
         }
 
@@ -26563,15 +26618,15 @@ async function triggerRealPublish(payloadData = null) {
 
     // Copy Buttons
 
-    elements.btnCopyHtml.addEventListener('click', () => copyText(getCleanPublishHtml(elements.previewBody.innerHTML), "티스토리 포스팅용 클린 HTML 코드가 클립보드에 복사되었습니다!"));
+    if (elements.btnCopyHtml) elements.btnCopyHtml.addEventListener('click', () => copyText(getCleanPublishHtml(elements.previewBody.innerHTML), "티스토리 포스팅용 클린 HTML 코드가 클립보드에 복사되었습니다!"));
 
-    elements.btnCopyMd.addEventListener('click', () => { const temp = document.createElement('div'); temp.innerHTML = getCleanPublishHtml(elements.previewBody.innerHTML); copyText(temp.innerText, "티스토리 포스팅용 클린 텍스트 내용이 클립보드에 복사되었습니다!"); });
+    if (elements.btnCopyMd) elements.btnCopyMd.addEventListener('click', () => { const temp = document.createElement('div'); temp.innerHTML = getCleanPublishHtml(elements.previewBody.innerHTML); copyText(temp.innerText, "티스토리 포스팅용 클린 텍스트 내용이 클립보드에 복사되었습니다!"); });
 
-    elements.btnCopyPyCode.addEventListener('click', () => copyText(document.querySelector('#view-code code').innerText, "파이썬 전체 소스코드가 클립보드에 복사되었습니다!"));
+    if (elements.btnCopyPyCode) elements.btnCopyPyCode.addEventListener('click', () => { const c = document.querySelector('#view-code code'); if (c) copyText(c.innerText, "파이썬 전체 소스코드가 클립보드에 복사되었습니다!"); });
 
-    elements.btnClearLog.addEventListener('click', () => { elements.logContainer.innerHTML = '<div class="text-slate-500">[로그 초기화됨]</div>'; });
+    if (elements.btnClearLog) elements.btnClearLog.addEventListener('click', () => { elements.logContainer.innerHTML = '<div class="text-slate-500">[로그 초기화됨]</div>'; });
 
-    elements.btnSaveSettings.addEventListener('click', () => {
+    if (elements.btnSaveSettings) elements.btnSaveSettings.addEventListener('click', () => {
 
       const gKey = document.getElementById('setting-gemini-key') ? document.getElementById('setting-gemini-key').value.trim() : '';
 
@@ -26647,13 +26702,15 @@ async function triggerRealPublish(payloadData = null) {
 
     // Tabs
 
-    elements.tabOffice.addEventListener('click', () => switchTab(elements.tabOffice));
+    if (elements.tabOffice) elements.tabOffice.addEventListener('click', () => switchTab(elements.tabOffice));
 
-    elements.tabReport.addEventListener('click', () => switchTab(elements.tabReport));
+    if (elements.tabReport) elements.tabReport.addEventListener('click', () => switchTab(elements.tabReport));
 
-    elements.tabCode.addEventListener('click', () => switchTab(elements.tabCode));
+    if (elements.tabArchive) elements.tabArchive.addEventListener('click', () => switchTab(elements.tabArchive));
 
-    elements.tabSettings.addEventListener('click', () => switchTab(elements.tabSettings));
+    if (elements.tabCode) elements.tabCode.addEventListener('click', () => switchTab(elements.tabCode));
+
+    if (elements.tabSettings) elements.tabSettings.addEventListener('click', () => switchTab(elements.tabSettings));
 
 
 
@@ -40591,25 +40648,7 @@ function closeAllModals() {
 
 
 
-      <!-- Modal Footer -->
-
-      <div class="bg-slate-950 p-3.5 px-6 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-
-        <span class="flex items-center gap-1.5">
-
-          <i class="fa-solid fa-shield-halved text-emerald-400"></i>
-
-          <span>틱톡 2026 AI 콘텐츠 정책(AI 라벨 표기) 및 아동 안전 가이드라인 100% 준수</span>
-
-        </span>
-
-        <button onclick="closeTiktokBabyAiModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer">
-
-          닫기
-
-        </button>
-
-      </div>
+      <!-- Legacy TikTok footer removed -->
 
 
 
@@ -42729,5 +42768,1289 @@ function closeAllModals() {
     </div>
   </div>
 
+  <!-- ========================================================
+       MODAL: 🎬 고화질 9:16 바이럴 숏폼 동영상 스튜디오 (유튜브 쇼츠 · 릴스 · 틱톡)
+       ======================================================== -->
+  <div id="modal-viral-shorts" onclick="if(event.target === this) ViralShortsStudio.close()" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div onclick="event.stopPropagation()" class="bg-[#FFFDF9] rounded-3xl max-w-5xl w-full border-2 border-orange-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 px-5 py-3.5 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shadow-inner">🎬</span>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-extrabold text-base sm:text-lg leading-tight">고화질 9:16 바이럴 숏폼 스튜디오</h3>
+              <span class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-900 text-[10px] font-black">조회수 폭발 5단계 컷편집</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-orange-50 mt-0.5">3초 훅 → 핵심 2포인트 → 체크리스트 3선 → 저장 CTA · 브라우저 즉시 HD 영상(.webm) 렌더링</p>
+          </div>
+        </div>
+        <button type="button" onclick="ViralShortsStudio.close()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body: Left 9:16 Live Preview Canvas | Right Viral Script & Controls -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: 9:16 Phone Preview Frame (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col items-center gap-3">
+          <div class="relative rounded-[28px] p-2 bg-slate-900 shadow-2xl border-4 border-slate-800 w-full max-w-[300px]">
+            <canvas id="viral-shorts-canvas" width="720" height="1280" class="w-full aspect-[9/16] rounded-[20px] block bg-slate-950"></canvas>
+            <!-- Scene Quick Jump Overlay Badge -->
+            <div id="vs-time-badge" class="absolute bottom-4 right-4 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-xs text-white font-mono text-[11px] font-bold pointer-events-none">00.0s / 22.0s</div>
+          </div>
+
+          <!-- Playback Controls -->
+          <div class="w-full max-w-[300px] flex flex-col gap-2">
+            <input id="vs-scrubber" type="range" min="0" max="220" value="0" oninput="ViralShortsStudio.scrub(this.value / 10)" class="w-full accent-orange-500 cursor-pointer" />
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="vs-btn-play" onclick="ViralShortsStudio.togglePlay()" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-play"></i><span>미리보기 재생</span>
+              </button>
+              <button type="button" id="vs-btn-bgm" onclick="ViralShortsStudio.toggleBgm()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center gap-1 cursor-pointer transition" title="로파이 비트 BGM 켜기/끄기">
+                <i class="fa-solid fa-music"></i><span>BGM ON</span>
+              </button>
+            </div>
+            <!-- Scene Jump Pills -->
+            <div class="grid grid-cols-5 gap-1">
+              <button type="button" onclick="ViralShortsStudio.jumpScene(0)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">1.훅</button>
+              <button type="button" onclick="ViralShortsStudio.jumpScene(1)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">2.핵심1</button>
+              <button type="button" onclick="ViralShortsStudio.jumpScene(2)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">3.핵심2</button>
+              <button type="button" onclick="ViralShortsStudio.jumpScene(3)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">4.체크</button>
+              <button type="button" onclick="ViralShortsStudio.jumpScene(4)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">5.CTA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Theme Selector, Editable 5-Act Viral Script, Export Actions (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col gap-3 text-xs">
+          <!-- Viral Style Theme Picker -->
+          <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-extrabold text-slate-800 text-sm">🎨 바이럴 영상 스타일 테마</span>
+              <button type="button" onclick="ViralShortsStudio.syncFromReport()" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-[11px] cursor-pointer border border-orange-200">
+                🔄 현재 원고에서 자동 채우기
+              </button>
+            </div>
+            <div id="vs-theme-buttons" class="grid grid-cols-3 gap-2">
+              <button type="button" data-vs-theme="viral_dark" onclick="ViralShortsStudio.setTheme('viral_dark')" class="px-3 py-2 rounded-xl border-2 border-orange-500 bg-slate-900 text-yellow-300 font-extrabold text-xs cursor-pointer transition">🔥 바이럴 다크 옐로우</button>
+              <button type="button" data-vs-theme="toss_clean" onclick="ViralShortsStudio.setTheme('toss_clean')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-blue-700 font-extrabold text-xs cursor-pointer transition">☀️ 토스 클린 화이트</button>
+              <button type="button" data-vs-theme="pastel_trend" onclick="ViralShortsStudio.setTheme('pastel_trend')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 font-extrabold text-xs cursor-pointer transition">🌸 파스텔 트렌드</button>
+            </div>
+          </div>
+
+          <!-- Editable 5-Act Script -->
+          <div class="bg-white rounded-2xl p-3.5 border border-orange-100 shadow-2xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-800 text-sm">✍️ 5단계 고체류 컷편집 대본 (실시간 자막 반영)</span>
+              <span class="text-[11px] text-slate-400">수정하면 왼쪽 영상에 즉시 반영됩니다</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-rose-600 mb-1">🚨 1컷 상단 훅 뱃지</label>
+                <input id="vs-hook-badge" type="text" oninput="ViralShortsStudio.onEdit()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-400 focus:outline-none font-bold" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">⚡ 1컷 메인 훅 제목 (0~3.6초)</label>
+                <input id="vs-hook-title" type="text" oninput="ViralShortsStudio.onEdit()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-orange-400 focus:outline-none font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200/70 space-y-1.5">
+                <label class="block text-[11px] font-extrabold text-amber-800">📌 2컷 — 핵심 포인트 1 (3.6~8.6초)</label>
+                <input id="vs-p1-title" type="text" oninput="ViralShortsStudio.onEdit()" placeholder="소제목 1" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white font-bold text-xs" />
+                <textarea id="vs-p1-desc" rows="2" oninput="ViralShortsStudio.onEdit()" placeholder="핵심 요약 문장" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs resize-none"></textarea>
+              </div>
+              <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200/70 space-y-1.5">
+                <label class="block text-[11px] font-extrabold text-sky-800">💡 3컷 — 핵심 포인트 2 (8.6~13.6초)</label>
+                <input id="vs-p2-title" type="text" oninput="ViralShortsStudio.onEdit()" placeholder="소제목 2" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white font-bold text-xs" />
+                <textarea id="vs-p2-desc" rows="2" oninput="ViralShortsStudio.onEdit()" placeholder="핵심 요약 문장" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-200 bg-white text-xs resize-none"></textarea>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 space-y-1.5">
+              <label class="block text-[11px] font-extrabold text-emerald-800">✅ 4컷 — 체크리스트 3선 순차 팝업 (13.6~18.6초)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                <input id="vs-chk-1" type="text" oninput="ViralShortsStudio.onEdit()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-semibold text-xs" />
+                <input id="vs-chk-2" type="text" oninput="ViralShortsStudio.onEdit()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-semibold text-xs" />
+                <input id="vs-chk-3" type="text" oninput="ViralShortsStudio.onEdit()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-semibold text-xs" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-purple-700 mb-1">📌 5컷 저장 유도 CTA (18.6~22초)</label>
+                <input id="vs-cta-text" type="text" oninput="ViralShortsStudio.onEdit()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1"># 바이럴 해시태그</label>
+                <input id="vs-hashtags" type="text" oninput="ViralShortsStudio.onEdit()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-medium text-slate-700" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Progress & Action Bar -->
+          <div class="bg-gradient-to-r from-orange-50 to-rose-50 rounded-2xl p-4 border border-orange-200 space-y-3">
+            <div id="vs-export-progress-wrap" class="hidden">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-orange-800 mb-1">
+                <span id="vs-export-status-text">🎬 고화질 9:16 숏폼 영상 렌더링 중...</span>
+                <span id="vs-export-pct">0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-orange-100 overflow-hidden">
+                <div id="vs-export-bar" class="h-full bg-gradient-to-r from-rose-500 to-orange-500 transition-all duration-150" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="vs-btn-export-video" onclick="ViralShortsStudio.exportVideo()" class="flex-1 min-w-[200px] py-3 px-4 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer transition active:scale-98">
+                <i class="fa-solid fa-video"></i>
+                <span>📥 고화질 숏폼 영상 저장 (.webm · BGM 포함)</span>
+              </button>
+              <button type="button" onclick="ViralShortsStudio.downloadCoverPng()" class="py-3 px-3.5 rounded-xl bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-image text-orange-500"></i><span>9:16 표지 PNG</span>
+              </button>
+              <button type="button" onclick="ViralShortsStudio.copyScriptAndTags()" class="py-3 px-3.5 rounded-xl bg-white hover:bg-amber-50 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition">
+                <i class="fa-solid fa-copy text-sky-500"></i><span>대본·태그 복사</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              💡 <b>서버 오류 0%</b>: Railway 클라우드에서도 완벽 작동하는 100% 브라우저 HD 렌더링 엔진입니다. 저장된 <code>.webm</code> 영상은 <b>유튜브 쇼츠 · 틱톡 · 캡컷(CapCut)</b>에 바로 올릴 수 있어요!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       NEW FEATURE ENGINES:
+       1. ReportQualityBar (실시간 가독성 · SEO 원클릭 체크바)
+       2. CtrTitleLab (AI 클릭률 폭발 제목 5종 추천기)
+       3. ArticleArchiveStudio (Railway PostgreSQL DB 원고 보관함)
+       4. ViralShortsStudio (고화질 9:16 바이럴 숏폼 동영상 스튜디오)
+       ======================================================== -->
+  <script>
+    (function () {
+      const RISK_WORDS = [
+        '무조건', '100% 보장', '충격', '경악', '대박', '클릭하세요', '바로가기 링크',
+        '불법', '무료 다운로드 크랙', '토토', '카지노', '성인', '원금 보장', '확정 수익', '초특급'
+      ];
+
+      // 1. 📊 발행 전 가독성 · SEO 원클릭 체크바
+      window.ReportQualityBar = {
+        update() {
+          const bodyEl = document.getElementById('preview-body');
+          const titleEl = document.getElementById('preview-title');
+          if (!bodyEl) return;
+          const clone = bodyEl.cloneNode(true);
+          clone.querySelectorAll('[data-editorial-studio-bar], [data-img-toolbar], figure, style, script').forEach(el => el.remove());
+          const rawText = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
+          const noSpaceLen = rawText.replace(/\s/g, '').length;
+          const totalLen = rawText.length;
+          const readMin = Math.max(1, Math.round(noSpaceLen / 450));
+          const h2Count = bodyEl.querySelectorAll('h2').length;
+          const fullText = ((titleEl ? titleEl.textContent : '') + ' ' + rawText).toLowerCase();
+          const hits = RISK_WORDS.filter(w => fullText.includes(w.toLowerCase()));
+
+          const elChars = document.getElementById('qb-chars');
+          const elRead = document.getElementById('qb-readtime');
+          const elH2 = document.getElementById('qb-h2');
+          const elSafe = document.getElementById('qb-safety');
+
+          if (elChars) elChars.textContent = `📝 ${totalLen.toLocaleString()}자 (공백제외 ${noSpaceLen.toLocaleString()}자)`;
+          if (elRead) elRead.textContent = `⏱️ 약 ${readMin}분 읽기`;
+          if (elH2) elH2.textContent = `📑 소제목 ${h2Count}개`;
+          if (elSafe) {
+            if (hits.length === 0) {
+              elSafe.className = 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold';
+              elSafe.textContent = '🛡️ 저품질 위험어 0건 (발행 안전)';
+            } else {
+              elSafe.className = 'px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-extrabold';
+              elSafe.textContent = `⚠️ 주의 단어 ${hits.length}건 (${hits.slice(0, 2).join(', ')})`;
+            }
+          }
+        }
+      };
+
+      // Observe preview-body changes to auto-refresh Quality Bar
+      setTimeout(() => {
+        const pb = document.getElementById('preview-body');
+        if (pb && typeof MutationObserver !== 'undefined') {
+          const obs = new MutationObserver(() => window.ReportQualityBar.update());
+          obs.observe(pb, { childList: true, subtree: false });
+          window.ReportQualityBar.update();
+        }
+      }, 400);
+
+      // 2. 🎯 클릭률(CTR) 폭발 제목 5종 추천기
+      window.CtrTitleLab = {
+        loading: false,
+        async generate(forceRefresh = false) {
+          const panel = document.getElementById('ctr-title-lab-panel');
+          const listEl = document.getElementById('ctr-title-lab-list');
+          if (!panel || !listEl) return;
+          panel.classList.remove('hidden');
+
+          if (this.loading) return;
+          this.loading = true;
+          const curTitle = (document.getElementById('preview-title')?.textContent || '').trim();
+          const topicInput = (document.getElementById('input-topic')?.value || '').trim();
+          const topic = topicInput || curTitle || '2026 생활 꿀팁';
+
+          listEl.innerHTML = `<div class="p-4 rounded-xl bg-white/80 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin text-amber-500"></i>AI 카피라이터가 "${topic.slice(0, 32)}" 클릭률 폭발 제목 5종을 분석 중입니다...</div>`;
+
+          let suggestions = [];
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 11000);
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/titles/suggest`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ topic, current_title: curTitle }),
+              signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && Array.isArray(data.titles) && data.titles.length > 0) {
+                suggestions = data.titles;
+              }
+            }
+          } catch (e) {}
+
+          if (!suggestions.length) {
+            const clean = topic.replace(/^\[[^\]]+\]\s*/, '').slice(0, 28);
+            suggestions = [
+              { style: '호기심 유발형', badge: '🔥 호기심', title: `${clean}, 막상 해보면 제일 많이 놓치는 핵심 포인트 3가지`, reason: '실수 포인트를 짚어 모바일 검색 클릭률을 끌어올립니다.' },
+              { style: '숫자·리스트형', badge: '📊 숫자형', title: `2026 ${clean} 핵심 정리 5단계 — 3분 만에 끝내는 체크리스트`, reason: '구체적인 숫자와 소요 시간으로 읽기 부담을 낮춥니다.' },
+              { style: '손실 회피형', badge: '💡 놓침주의', title: `${clean} 그냥 넘어가면 손해 보는 조건과 꼭 챙길 기준 정리`, reason: '손실 회피 심리를 자연스럽게 자극해 클릭을 유도합니다.' },
+              { style: '실전 경험형', badge: '✨ 실전후기', title: `직접 찾아보고 정리한 ${clean} 가장 빠른 해결 순서`, reason: '실제 사용자 시점의 친근한 말투로 신뢰도를 높입니다.' },
+              { style: '검색 최적화형', badge: '🎯 SEO정석', title: `${clean} 완벽 가이드: 신청 기준·방법·주의사항 한눈에 비교`, reason: '핵심 키워드를 앞배치해 네이버·구글 색인에 유리합니다.' }
+            ];
+          }
+
+          listEl.innerHTML = '';
+          suggestions.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left p-3 rounded-xl bg-white hover:bg-amber-50 border border-amber-200/80 hover:border-orange-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer group';
+            btn.innerHTML = `
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-black">${item.badge || item.style || '추천'}</span>
+                  <span class="text-[11px] text-slate-400 font-medium truncate">${item.reason || ''}</span>
+                </div>
+                <div class="font-extrabold text-slate-900 text-xs sm:text-sm group-hover:text-orange-700 leading-snug">${item.title}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-orange-500 text-white text-[11px] font-bold shrink-0 self-start sm:self-center opacity-90 group-hover:opacity-100">적용 ✨</span>
+            `;
+            btn.addEventListener('click', () => this.applyTitle(item.title));
+            listEl.appendChild(btn);
+          });
+
+          this.loading = false;
+        },
+        applyTitle(newTitle) {
+          const pTitle = document.getElementById('preview-title');
+          const rHead = document.getElementById('report-title-heading');
+          if (pTitle) pTitle.textContent = newTitle;
+          if (rHead) rHead.textContent = `[결재 서류] ${newTitle}`;
+          try {
+            if (typeof ensureVisualMediaOnReport === 'function') {
+              ensureVisualMediaOnReport(newTitle, true);
+            }
+          } catch (e) {}
+          if (window.ReportQualityBar) window.ReportQualityBar.update();
+          if (typeof showToast === 'function') showToast('🎯 새 제목과 대표 썸네일 PNG가 즉시 적용되었습니다!', 'success');
+        }
+      };
+
+      // 3. 📚 원고 보관함 (Railway PostgreSQL DB 영구 저장)
+      const LOCAL_ARCHIVE_KEY = 'tistory_local_article_archive_v1';
+      window.ArticleArchiveStudio = {
+        items: [],
+        openArchiveTab() {
+          if (elements && elements.tabArchive && typeof switchTab === 'function') {
+            switchTab(elements.tabArchive);
+          } else {
+            this.loadList(true);
+          }
+        },
+        getLocalArchive() {
+          try {
+            return JSON.parse(localStorage.getItem(LOCAL_ARCHIVE_KEY) || '[]');
+          } catch (e) { return []; }
+        },
+        saveLocalArchive(arr) {
+          try {
+            localStorage.setItem(LOCAL_ARCHIVE_KEY, JSON.stringify((arr || []).slice(0, 40)));
+          } catch (e) {}
+        },
+        async loadList(showFeedback = false) {
+          const container = document.getElementById('archive-list-container');
+          const engineBadge = document.getElementById('archive-db-engine-badge');
+          const countBadge = document.getElementById('archive-count-badge');
+          if (!container) return;
+
+          let serverItems = [];
+          let dbEngine = 'local';
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/articles/history`, { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && Array.isArray(data.articles)) {
+                serverItems = data.articles.map(a => ({ ...a, source: 'db' }));
+              }
+              if (data && data.database) {
+                dbEngine = data.database.engine || 'sqlite';
+              }
+            }
+          } catch (e) {}
+
+          const localItems = this.getLocalArchive().map(a => ({ ...a, source: 'local' }));
+          const merged = [...serverItems];
+          const seenTitles = new Set(serverItems.map(x => (x.title || '').trim()));
+          localItems.forEach(la => {
+            if (!seenTitles.has((la.title || '').trim())) merged.push(la);
+          });
+
+          this.items = merged;
+          if (engineBadge) {
+            engineBadge.textContent = dbEngine === 'postgresql'
+              ? 'Railway PostgreSQL 클라우드 영구 DB'
+              : (dbEngine === 'sqlite' ? '서버 SQLite 영구 DB' : '브라우저 로컬 보관함');
+          }
+          if (countBadge) countBadge.textContent = `총 ${merged.length}건 보관중`;
+
+          const railLbl = document.getElementById('railway-conn-label');
+          if (railLbl && serverItems.length >= 0 && dbEngine !== 'local') {
+            railLbl.textContent = dbEngine === 'postgresql'
+              ? `☁️ Railway + PG DB (${serverItems.length}건)`
+              : `🟢 DB 연결됨 (${serverItems.length}건)`;
+          }
+
+          this.renderCards(merged);
+          if (showFeedback && typeof showToast === 'function') {
+            showToast(`📚 원고 보관함 동기화 완료! (총 ${merged.length}건)`, 'info');
+          }
+        },
+        filterList() {
+          const q = (document.getElementById('archive-search-input')?.value || '').trim().toLowerCase();
+          if (!q) return this.renderCards(this.items);
+          const filtered = this.items.filter(it =>
+            (it.title || '').toLowerCase().includes(q) ||
+            (it.keyword || '').toLowerCase().includes(q)
+          );
+          this.renderCards(filtered);
+        },
+        renderCards(list) {
+          const container = document.getElementById('archive-list-container');
+          if (!container) return;
+          if (!list || list.length === 0) {
+            container.innerHTML = `
+              <div class="col-span-full bg-white rounded-2xl border-2 border-dashed border-orange-200 p-10 text-center">
+                <div class="text-4xl mb-3">📭</div>
+                <div class="font-extrabold text-slate-800 text-base">아직 보관함에 저장된 원고가 없어요</div>
+                <p class="text-xs text-slate-500 mt-1.5 mb-4">가상 오피스에서 원고를 작성하거나, 최신보고서에서 [DB 보관함에 저장]을 누르면 여기에 영구 보관됩니다!</p>
+                <button type="button" onclick="if(elements && elements.tabOffice) switchTab(elements.tabOffice)" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs cursor-pointer">✏️ 첫 원고 쓰러 가기</button>
+              </div>`;
+            return;
+          }
+          container.innerHTML = '';
+          list.forEach((art) => {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-5 border border-orange-100 hover:border-orange-300 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3';
+            const dt = (art.published_at || '').slice(0, 16) || '최근 저장';
+            const srcBadge = art.source === 'db'
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">☁️ DB 영구저장</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold">💾 로컬 저장</span>';
+            card.innerHTML = `
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  ${srcBadge}
+                  <span class="text-[11px] text-slate-400 font-mono">${dt}</span>
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-sm leading-snug line-clamp-2 mb-1.5">${art.title || '제목 없는 원고'}</h3>
+                <div class="text-[11px] text-orange-600 font-bold truncate"># ${art.keyword || '티스토리 원고'}</div>
+              </div>
+              <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                <button type="button" data-open-art="1" class="flex-1 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs cursor-pointer transition">📖 원고 열기</button>
+                <button type="button" data-shorts-art="1" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs cursor-pointer transition" title="이 원고로 숏폼 영상 제작">🎬 숏폼</button>
+                <button type="button" data-del-art="1" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-xs cursor-pointer transition" title="삭제"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+            `;
+            card.querySelector('[data-open-art]').addEventListener('click', () => this.openArticle(art, false));
+            card.querySelector('[data-shorts-art]').addEventListener('click', () => this.openArticle(art, true));
+            card.querySelector('[data-del-art]').addEventListener('click', () => this.deleteArticle(art));
+            container.appendChild(card);
+          });
+        },
+        async openArticle(art, launchShorts = false) {
+          let fullHtml = art.html_content || '';
+          let fullTitle = art.title || '';
+          if (art.source === 'db' && art.id && !fullHtml) {
+            try {
+              const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/articles/item?id=${encodeURIComponent(art.id)}`);
+              if (res.ok) {
+                const data = await res.json();
+                if (data && data.article) {
+                  fullHtml = data.article.html_content || '';
+                  fullTitle = data.article.title || fullTitle;
+                }
+              }
+            } catch (e) {}
+          }
+          if (!fullHtml) {
+            if (typeof showToast === 'function') showToast('원고 본문을 불러오지 못했습니다.', 'warning');
+            return;
+          }
+          const pTitle = document.getElementById('preview-title');
+          const rHead = document.getElementById('report-title-heading');
+          const pBody = document.getElementById('preview-body');
+          if (pTitle) pTitle.textContent = fullTitle;
+          if (rHead) rHead.textContent = `[결재 서류] ${fullTitle}`;
+          if (pBody) pBody.innerHTML = fullHtml;
+          try {
+            if (typeof ensureVisualMediaOnReport === 'function') ensureVisualMediaOnReport(fullTitle, true);
+          } catch (e) {}
+          if (window.ReportQualityBar) window.ReportQualityBar.update();
+          if (elements && elements.tabReport && typeof switchTab === 'function') switchTab(elements.tabReport);
+          if (launchShorts) {
+            setTimeout(() => window.ViralShortsStudio.open(), 180);
+          } else if (typeof showToast === 'function') {
+            showToast('📖 보관함 원고를 불러왔습니다!', 'success');
+          }
+        },
+        async saveCurrentReportToDb() {
+          const title = (document.getElementById('preview-title')?.textContent || '').trim();
+          const bodyEl = document.getElementById('preview-body');
+          if (!title || !bodyEl) return;
+          const cleanHtml = typeof getCleanPublishHtml === 'function' ? getCleanPublishHtml(bodyEl.innerHTML) : bodyEl.innerHTML;
+          const keyword = (document.getElementById('input-topic')?.value || title).trim().slice(0, 60);
+
+          let savedDb = false;
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/articles/save`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, keyword, html_content: cleanHtml })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.success) savedDb = true;
+            }
+          } catch (e) {}
+
+          const local = this.getLocalArchive().filter(x => x.title !== title);
+          local.unshift({
+            id: 'local_' + Date.now(),
+            title,
+            keyword,
+            html_content: cleanHtml,
+            published_at: new Date().toISOString().slice(0, 16).replace('T', ' ')
+          });
+          this.saveLocalArchive(local);
+
+          if (typeof showToast === 'function') {
+            showToast(savedDb ? '☁️ Railway DB 원고 보관함에 영구 저장되었습니다!' : '💾 원고가 로컬 보관함에 저장되었습니다!', 'success');
+          }
+          this.loadList(false);
+        },
+        async deleteArticle(art) {
+          if (!confirm(`"${art.title}" 원고를 보관함에서 삭제할까요?`)) return;
+          if (art.source === 'db' && art.id) {
+            try {
+              await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/articles/delete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: art.id })
+              });
+            } catch (e) {}
+          }
+          const local = this.getLocalArchive().filter(x => x.title !== art.title);
+          this.saveLocalArchive(local);
+          if (typeof showToast === 'function') showToast('🗑️ 보관함에서 삭제되었습니다.', 'info');
+          this.loadList(false);
+        }
+      };
+
+      // 4. 🎬 고화질 9:16 바이럴 숏폼 동영상 스튜디오 (ViralShortsStudio)
+      const SHORTS_THEMES = {
+        viral_dark: {
+          bgTop: '#0F172A', bgBot: '#1E1B4B', glow1: 'rgba(250, 204, 21, 0.22)', glow2: 'rgba(244, 63, 94, 0.22)',
+          cardBg: 'rgba(255, 255, 255, 0.09)', cardBorder: 'rgba(255, 255, 255, 0.18)',
+          textMain: '#FFFFFF', textSub: '#E2E8F0', accent: '#FACC15', accentText: '#0F172A', badgeBg: '#F43F5E', badgeText: '#FFFFFF',
+          progTrack: 'rgba(255,255,255,0.2)', progFill: '#FACC15', checkBg: '#10B981'
+        },
+        toss_clean: {
+          bgTop: '#F8FAFC', bgBot: '#EFF6FF', glow1: 'rgba(59, 130, 246, 0.16)', glow2: 'rgba(16, 185, 129, 0.14)',
+          cardBg: 'rgba(255, 255, 255, 0.96)', cardBorder: '#DBEAFE',
+          textMain: '#0F172A', textSub: '#334155', accent: '#2563EB', accentText: '#FFFFFF', badgeBg: '#1D4ED8', badgeText: '#FFFFFF',
+          progTrack: 'rgba(15,23,42,0.12)', progFill: '#2563EB', checkBg: '#059669'
+        },
+        pastel_trend: {
+          bgTop: '#FFF7ED', bgBot: '#FDF2F8', glow1: 'rgba(251, 146, 60, 0.22)', glow2: 'rgba(244, 114, 182, 0.22)',
+          cardBg: 'rgba(255, 255, 255, 0.94)', cardBorder: '#FED7AA',
+          textMain: '#431407', textSub: '#7C2D12', accent: '#FB7185', accentText: '#FFFFFF', badgeBg: '#EA580C', badgeText: '#FFFFFF',
+          progTrack: 'rgba(124,45,18,0.12)', progFill: '#EA580C', checkBg: '#10B981'
+        }
+      };
+
+      const SCENE_TIMES = [0, 3.6, 8.6, 13.6, 18.6, 22.0];
+
+      window.ViralShortsStudio = {
+        theme: 'viral_dark',
+        playing: false,
+        bgmOn: true,
+        currentTime: 0,
+        duration: 22.0,
+        rafId: null,
+        lastTick: 0,
+        exporting: false,
+        audioCtx: null,
+        bgmInterval: null,
+        data: {
+          hookBadge: '🚨 모르면 손해 보는 핵심 정리',
+          hookTitle: '2026 꼭 알아야 할 생활 핵심 가이드',
+          p1Title: '가장 먼저 확인할 기준',
+          p1Desc: '복잡한 조건 중에서 실제로 가장 영향이 큰 핵심 기준부터 30초 만에 짚어드립니다.',
+          p2Title: '실수 없이 챙기는 실전 방법',
+          p2Desc: '많은 분들이 놓치는 순서와 서류를 깔끔하게 정리해 실패 확률을 줄여보세요.',
+          checks: ['핵심 자격 조건과 기한 먼저 확인하기', '필요 서류 및 신청 경로 미리 점검하기', '주의사항 체크하고 누락 없이 마무리하기'],
+          ctaText: '나중에 찾지 말고 지금 저장! 📌',
+          hashtags: '#꿀팁 #생활정보 #2026가이드 #쇼츠 #필수정보'
+        },
+
+        open() {
+          const modal = document.getElementById('modal-viral-shorts');
+          if (!modal) return;
+          this.syncFromReport();
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          this.currentTime = 0.8;
+          this.renderFrame(this.currentTime);
+        },
+
+        close() {
+          this.stopPlay();
+          const modal = document.getElementById('modal-viral-shorts');
+          if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        },
+
+        syncFromReport() {
+          const rawTitle = (document.getElementById('preview-title')?.textContent || document.getElementById('input-topic')?.value || '').trim();
+          const bodyEl = document.getElementById('preview-body');
+          const cleanTitle = rawTitle.replace(/^\[[^\]]+\]\s*/, '').trim() || '2026 꼭 알아야 할 핵심 꿀팁';
+
+          const h2s = [];
+          const pTexts = [];
+          const lis = [];
+          if (bodyEl) {
+            bodyEl.querySelectorAll('h2').forEach(h => {
+              const t = (h.textContent || '').replace(/^[0-9]+[\.\)]\s*/, '').replace(/^[^\w가-힣]+/, '').trim();
+              if (t && t.length > 3) h2s.push(t);
+            });
+            bodyEl.querySelectorAll('p').forEach(p => {
+              const t = (p.textContent || '').replace(/\s+/g, ' ').trim();
+              if (t && t.length > 25 && !t.includes('예상 소요시간')) pTexts.push(t);
+            });
+            bodyEl.querySelectorAll('li').forEach(li => {
+              const t = (li.textContent || '').replace(/\s+/g, ' ').trim();
+              if (t && t.length > 6) lis.push(t.slice(0, 34));
+            });
+          }
+
+          const tagEls = document.querySelectorAll('#preview-tags-list span');
+          const tagList = [];
+          tagEls.forEach(s => {
+            const t = (s.textContent || '').trim();
+            if (t && !t.includes('실시간연구중') && !t.includes('로딩')) {
+              tagList.push(t.startsWith('#') ? t : '#' + t);
+            }
+          });
+          if (!tagList.length) {
+            const titleTokens = cleanTitle.replace(/[^\w가-힣\s]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !/^\d{4}$/.test(w));
+            titleTokens.slice(0, 3).forEach(w => tagList.push('#' + w));
+          }
+          const defaultTags = (tagList.length ? tagList.slice(0, 4).join(' ') : '#2026생활정보 #꿀팁') + ' #쇼츠 #저장필수';
+
+          this.data = {
+            hookBadge: '🚨 지금 모르면 손해! 20초 요약',
+            hookTitle: cleanTitle.slice(0, 46),
+            p1Title: (h2s[0] || '가장 먼저 체크할 핵심 기준').slice(0, 30),
+            p1Desc: (pTexts[0] || '핵심 조건과 변경된 기준을 먼저 알면 시간과 비용을 크게 아낄 수 있습니다.').slice(0, 86),
+            p2Title: (h2s[1] || '실수 없이 바로 적용하는 방법').slice(0, 30),
+            p2Desc: (pTexts[1] || pTexts[0] || '단계별 절차와 주의사항을 순서대로 따라 하면 누구나 쉽게 마무리할 수 있어요.').slice(0, 86),
+            checks: [
+              (lis[0] || '핵심 조건과 신청 대상 먼저 확인하기').slice(0, 32),
+              (lis[1] || '헷갈리는 주의사항과 기한 미리 체크하기').slice(0, 32),
+              (lis[2] || '공식 경로에서 안전하게 최종 확인하기').slice(0, 32)
+            ],
+            ctaText: '나중에 찾지 말고 지금 저장! 📌',
+            hashtags: defaultTags
+          };
+
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          setVal('vs-hook-badge', this.data.hookBadge);
+          setVal('vs-hook-title', this.data.hookTitle);
+          setVal('vs-p1-title', this.data.p1Title);
+          setVal('vs-p1-desc', this.data.p1Desc);
+          setVal('vs-p2-title', this.data.p2Title);
+          setVal('vs-p2-desc', this.data.p2Desc);
+          setVal('vs-chk-1', this.data.checks[0]);
+          setVal('vs-chk-2', this.data.checks[1]);
+          setVal('vs-chk-3', this.data.checks[2]);
+          setVal('vs-cta-text', this.data.ctaText);
+          setVal('vs-hashtags', this.data.hashtags);
+          this.renderFrame(this.currentTime);
+        },
+
+        onEdit() {
+          const gv = (id, fb) => (document.getElementById(id)?.value || fb).trim();
+          this.data.hookBadge = gv('vs-hook-badge', '🚨 핵심 요약');
+          this.data.hookTitle = gv('vs-hook-title', '핵심 가이드');
+          this.data.p1Title = gv('vs-p1-title', '핵심 포인트 1');
+          this.data.p1Desc = gv('vs-p1-desc', '');
+          this.data.p2Title = gv('vs-p2-title', '핵심 포인트 2');
+          this.data.p2Desc = gv('vs-p2-desc', '');
+          this.data.checks = [
+            gv('vs-chk-1', '체크 1'),
+            gv('vs-chk-2', '체크 2'),
+            gv('vs-chk-3', '체크 3')
+          ];
+          this.data.ctaText = gv('vs-cta-text', '나중에 찾지 말고 저장! 📌');
+          this.data.hashtags = gv('vs-hashtags', '#꿀팁 #쇼츠');
+          this.renderFrame(this.currentTime);
+        },
+
+        setTheme(themeKey) {
+          if (!SHORTS_THEMES[themeKey]) return;
+          this.theme = themeKey;
+          document.querySelectorAll('[data-vs-theme]').forEach(btn => {
+            const isSel = btn.getAttribute('data-vs-theme') === themeKey;
+            btn.style.outline = isSel ? '3px solid #f97316' : 'none';
+            btn.style.transform = isSel ? 'scale(1.02)' : 'scale(1)';
+          });
+          this.renderFrame(this.currentTime);
+        },
+
+        toggleBgm() {
+          this.bgmOn = !this.bgmOn;
+          const btn = document.getElementById('vs-btn-bgm');
+          if (btn) {
+            btn.innerHTML = this.bgmOn
+              ? '<i class="fa-solid fa-music"></i><span>BGM ON</span>'
+              : '<i class="fa-solid fa-volume-xmark"></i><span>BGM OFF</span>';
+          }
+          if (!this.bgmOn) this.stopBgm();
+          else if (this.playing) this.startBgm();
+        },
+
+        startBgm(destNode = null) {
+          this.stopBgm();
+          if (!this.bgmOn) return null;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            const ctx = new AC();
+            this.audioCtx = ctx;
+            const master = ctx.createGain();
+            master.gain.value = 0.16;
+            master.connect(ctx.destination);
+            let streamDest = null;
+            if (destNode === 'record' && ctx.createMediaStreamDestination) {
+              streamDest = ctx.createMediaStreamDestination();
+              master.connect(streamDest);
+            }
+            // Warm upbeat Korean info-shorts chord loop (Cmaj7 -> Am7 -> Fmaj7 -> G6)
+            const chords = [
+              [261.63, 329.63, 392.00, 493.88],
+              [220.00, 261.63, 329.63, 392.00],
+              [174.61, 220.00, 261.63, 329.63],
+              [196.00, 246.94, 293.66, 392.00]
+            ];
+            let step = 0;
+            const playBeat = () => {
+              if (!this.audioCtx) return;
+              const now = ctx.currentTime;
+              const chord = chords[Math.floor(step / 4) % chords.length];
+              // Soft Rhodes-like pad on beat 0 & 2
+              if (step % 2 === 0) {
+                chord.forEach((freq) => {
+                  const osc = ctx.createOscillator();
+                  const g = ctx.createGain();
+                  osc.type = 'triangle';
+                  osc.frequency.setValueAtTime(freq, now);
+                  g.gain.setValueAtTime(0.001, now);
+                  g.gain.linearRampToValueAtTime(0.14, now + 0.04);
+                  g.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
+                  osc.connect(g);
+                  g.connect(master);
+                  osc.start(now);
+                  osc.stop(now + 0.95);
+                });
+              }
+              // Crisp muted kick / click groove for viral pacing
+              const kick = ctx.createOscillator();
+              const kg = ctx.createGain();
+              kick.type = 'sine';
+              const isDown = step % 2 === 0;
+              kick.frequency.setValueAtTime(isDown ? 135 : 520, now);
+              kick.frequency.exponentialRampToValueAtTime(isDown ? 42 : 180, now + 0.09);
+              kg.gain.setValueAtTime(isDown ? 0.35 : 0.07, now);
+              kg.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+              kick.connect(kg);
+              kg.connect(master);
+              kick.start(now);
+              kick.stop(now + 0.12);
+              step++;
+            };
+            playBeat();
+            this.bgmInterval = setInterval(playBeat, 520);
+            return streamDest ? streamDest.stream : null;
+          } catch (e) {
+            return null;
+          }
+        },
+
+        stopBgm() {
+          if (this.bgmInterval) { clearInterval(this.bgmInterval); this.bgmInterval = null; }
+          if (this.audioCtx) { try { this.audioCtx.close(); } catch (e) {} this.audioCtx = null; }
+        },
+
+        togglePlay() {
+          if (this.playing) this.stopPlay();
+          else this.startPlay();
+        },
+
+        startPlay() {
+          if (this.playing) return;
+          if (this.currentTime >= this.duration - 0.1) this.currentTime = 0;
+          this.playing = true;
+          this.lastTick = performance.now();
+          const btn = document.getElementById('vs-btn-play');
+          if (btn) btn.innerHTML = '<i class="fa-solid fa-pause"></i><span>일시정지</span>';
+          this.startBgm();
+          const loop = (now) => {
+            if (!this.playing) return;
+            const dt = Math.min(0.08, (now - this.lastTick) / 1000);
+            this.lastTick = now;
+            this.currentTime += dt;
+            if (this.currentTime >= this.duration) {
+              this.currentTime = 0;
+            }
+            this.renderFrame(this.currentTime);
+            this.rafId = requestAnimationFrame(loop);
+          };
+          this.rafId = requestAnimationFrame(loop);
+        },
+
+        stopPlay() {
+          this.playing = false;
+          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+          this.stopBgm();
+          const btn = document.getElementById('vs-btn-play');
+          if (btn) btn.innerHTML = '<i class="fa-solid fa-play"></i><span>미리보기 재생</span>';
+        },
+
+        scrub(sec) {
+          this.currentTime = Math.max(0, Math.min(this.duration, Number(sec) || 0));
+          this.renderFrame(this.currentTime);
+        },
+
+        jumpScene(idx) {
+          const t = (SCENE_TIMES[idx] || 0) + 0.9;
+          this.scrub(t);
+        },
+
+        // Helper: rounded rect & Korean line-wrap
+        _rr(ctx, x, y, w, h, r) {
+          const rw = Math.max(0, w), rh = Math.max(0, h);
+          const rr = Math.min(Math.max(0, r), rw / 2, rh / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + rr, y);
+          ctx.arcTo(x + rw, y, x + rw, y + rh, rr);
+          ctx.arcTo(x + rw, y + rh, x, y + rh, rr);
+          ctx.arcTo(x, y + rh, x, y, rr);
+          ctx.arcTo(x, y, x + rw, y, rr);
+          ctx.closePath();
+        },
+
+        _wrapText(ctx, text, maxW, maxLines = 4) {
+          const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+          const lines = [];
+          let cur = '';
+          for (const word of words) {
+            const candidate = cur ? cur + ' ' + word : word;
+            if (ctx.measureText(candidate).width <= maxW) {
+              cur = candidate;
+            } else if (cur) {
+              lines.push(cur);
+              cur = word;
+              if (lines.length >= maxLines) break;
+            } else {
+              // Single long word fallback to char split
+              let sub = '';
+              for (const ch of Array.from(word)) {
+                if (ctx.measureText(sub + ch).width > maxW && sub) {
+                  lines.push(sub);
+                  sub = ch;
+                  if (lines.length >= maxLines) break;
+                } else {
+                  sub += ch;
+                }
+              }
+              cur = sub;
+            }
+          }
+          if (cur && lines.length < maxLines) lines.push(cur);
+          return lines.slice(0, maxLines);
+        },
+
+        _easeOutBack(x) {
+          const t = Math.max(0, Math.min(1, x));
+          const c1 = 1.70158, c3 = c1 + 1;
+          return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+        },
+
+        _drawSceneVisual(ctx, sceneIdx, localT, th) {
+          const cx = 360, cy = 365;
+          const bob = Math.sin(localT * 3.2) * 10;
+          const scale = this._easeOutBack(Math.min(1, localT / 0.55));
+          ctx.save();
+          ctx.translate(cx, cy + bob);
+          ctx.scale(scale, scale);
+
+          // Soft halo behind icon
+          const rad = ctx.createRadialGradient(0, 0, 15, 0, 0, 130);
+          rad.addColorStop(0, th.glow1);
+          rad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 130, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glossy 2.5D rounded emblem card
+          this._rr(ctx, -92, -92, 184, 184, 44);
+          ctx.fillStyle = th.cardBg;
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = th.cardBorder;
+          ctx.stroke();
+
+          // High-clarity vector/emoji hero badge per scene
+          const icons = ['⚡', '📌', '💡', '✅', '📌'];
+          ctx.font = '88px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(icons[sceneIdx] || '✨', 0, 4);
+
+          // Orbiting sparkle dots
+          for (let i = 0; i < 4; i++) {
+            const ang = localT * 1.6 + i * (Math.PI / 2);
+            const ox = Math.cos(ang) * 116;
+            const oy = Math.sin(ang) * 68;
+            ctx.beginPath();
+            ctx.arc(ox, oy, 5 + (i % 2) * 3, 0, Math.PI * 2);
+            ctx.fillStyle = i % 2 === 0 ? th.accent : th.badgeBg;
+            ctx.fill();
+          }
+          ctx.restore();
+        },
+
+        renderFrame(t) {
+          const canvas = document.getElementById('viral-shorts-canvas');
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          const W = canvas.width, H = canvas.height;
+          const th = SHORTS_THEMES[this.theme] || SHORTS_THEMES.viral_dark;
+
+          // Update scrubber & time label
+          const scr = document.getElementById('vs-scrubber');
+          if (scr && !this.exporting) scr.value = Math.round(t * 10);
+          const tb = document.getElementById('vs-time-badge');
+          if (tb) tb.textContent = `${t.toFixed(1).padStart(4, '0')}s / ${this.duration.toFixed(1)}s`;
+
+          // Find active scene
+          let sceneIdx = 0;
+          for (let i = 0; i < 5; i++) {
+            if (t >= SCENE_TIMES[i] && t < SCENE_TIMES[i + 1]) { sceneIdx = i; break; }
+          }
+          if (t >= SCENE_TIMES[5]) sceneIdx = 4;
+          const sStart = SCENE_TIMES[sceneIdx];
+          const sDur = SCENE_TIMES[sceneIdx + 1] - sStart;
+          const localT = Math.max(0, t - sStart);
+          const prog = Math.max(0, Math.min(1, localT / sDur));
+
+          // 1. Dynamic Gradient Background + Moving Bokeh Lights
+          const bg = ctx.createLinearGradient(0, 0, W, H);
+          bg.addColorStop(0, th.bgTop);
+          bg.addColorStop(1, th.bgBot);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          const gx1 = W * 0.22 + Math.sin(t * 0.7) * 55;
+          const gy1 = H * 0.20 + Math.cos(t * 0.6) * 40;
+          const g1 = ctx.createRadialGradient(gx1, gy1, 10, gx1, gy1, 290);
+          g1.addColorStop(0, th.glow1);
+          g1.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, W, H);
+
+          const gx2 = W * 0.80 + Math.cos(t * 0.8) * 50;
+          const gy2 = H * 0.78 + Math.sin(t * 0.7) * 45;
+          const g2 = ctx.createRadialGradient(gx2, gy2, 10, gx2, gy2, 310);
+          g2.addColorStop(0, th.glow2);
+          g2.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, W, H);
+
+          // Subtle editorial dot grid texture
+          ctx.fillStyle = this.theme === 'viral_dark' ? 'rgba(255,255,255,0.035)' : 'rgba(15,23,42,0.04)';
+          for (let x = 36; x < W; x += 48) {
+            for (let y = 120; y < H - 120; y += 48) {
+              ctx.beginPath();
+              ctx.arc(x, y, 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // 2. Top 5-Segment Viral Retention Progress Bar
+          const barY = 44, barGap = 10, padX = 36;
+          const segW = (W - padX * 2 - barGap * 4) / 5;
+          for (let i = 0; i < 5; i++) {
+            const sx = padX + i * (segW + barGap);
+            this._rr(ctx, sx, barY, segW, 8, 4);
+            ctx.fillStyle = th.progTrack;
+            ctx.fill();
+            const fillRatio = i < sceneIdx ? 1 : (i === sceneIdx ? prog : 0);
+            if (fillRatio > 0) {
+              this._rr(ctx, sx, barY, segW * fillRatio, 8, 4);
+              ctx.fillStyle = th.progFill;
+              ctx.fill();
+            }
+          }
+
+          // Top Channel Pill
+          ctx.font = '800 22px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.fillStyle = th.textSub;
+          ctx.textAlign = 'left';
+          ctx.fillText('✨ 티스토리 AI 핵심 숏폼', padX, 94);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = th.accent;
+          ctx.fillText(`0${sceneIdx + 1} / 05`, W - padX, 94);
+
+          // 3. Animated Center Visual Emblem
+          this._drawSceneVisual(ctx, sceneIdx, localT, th);
+
+          // 4. Scene-Specific Kinetic Editorial Typography
+          const enterAlpha = Math.min(1, localT / 0.28);
+          const enterY = (1 - Math.min(1, localT / 0.32)) * 36;
+          ctx.save();
+          ctx.globalAlpha = enterAlpha;
+          ctx.translate(0, enterY);
+
+          if (sceneIdx === 0) {
+            // SCENE 1: HOOK
+            ctx.font = '900 28px "Pretendard", "Malgun Gothic", sans-serif';
+            const bw = Math.min(W - 96, ctx.measureText(this.data.hookBadge).width + 54);
+            this._rr(ctx, (W - bw) / 2, 535, bw, 58, 29);
+            ctx.fillStyle = th.badgeBg;
+            ctx.fill();
+            ctx.fillStyle = th.badgeText;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(this.data.hookBadge, W / 2, 565);
+
+            ctx.font = '900 56px "Pretendard", "Malgun Gothic", sans-serif';
+            const lines = this._wrapText(ctx, this.data.hookTitle, W - 96, 4);
+            const startY = 655;
+            lines.forEach((line, idx) => {
+              const ly = startY + idx * 78;
+              // Kinetic highlighter bar sweep on first/last line
+              if (idx === lines.length - 1 || idx === 0) {
+                const lw = ctx.measureText(line).width + 24;
+                const sweep = Math.min(1, Math.max(0, (localT - 0.25 - idx * 0.15) / 0.35));
+                if (sweep > 0) {
+                  this._rr(ctx, (W - lw) / 2, ly + 8, lw * sweep, 22, 8);
+                  ctx.fillStyle = th.accent;
+                  ctx.globalAlpha = enterAlpha * (this.theme === 'viral_dark' ? 0.35 : 0.28);
+                  ctx.fill();
+                  ctx.globalAlpha = enterAlpha;
+                }
+              }
+              ctx.fillStyle = idx === 0 && this.theme === 'viral_dark' ? th.accent : th.textMain;
+              ctx.textAlign = 'center';
+              ctx.fillText(line, W / 2, ly);
+            });
+
+            // Bottom Hook Cue
+            this._rr(ctx, 130, 1020, W - 260, 64, 32);
+            ctx.fillStyle = th.cardBg;
+            ctx.fill();
+            ctx.strokeStyle = th.cardBorder;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = '800 25px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.textMain;
+            ctx.fillText('👇 20초 만에 핵심만 정리해 드려요', W / 2, 1054);
+          } else if (sceneIdx === 1 || sceneIdx === 2) {
+            // SCENE 2 & 3: POINT 01 / POINT 02
+            const isP1 = sceneIdx === 1;
+            const label = isP1 ? 'POINT 01' : 'POINT 02';
+            const pTitle = isP1 ? this.data.p1Title : this.data.p2Title;
+            const pDesc = isP1 ? this.data.p1Desc : this.data.p2Desc;
+
+            this._rr(ctx, 52, 520, W - 104, 535, 36);
+            ctx.fillStyle = th.cardBg;
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = th.cardBorder;
+            ctx.stroke();
+
+            // Pill
+            this._rr(ctx, 88, 558, 176, 48, 24);
+            ctx.fillStyle = th.accent;
+            ctx.fill();
+            ctx.font = '900 24px "Pretendard", sans-serif';
+            ctx.fillStyle = th.accentText;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 88 + 88, 583);
+
+            // Title
+            ctx.font = '900 44px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.textMain;
+            ctx.textAlign = 'left';
+            const tLines = this._wrapText(ctx, pTitle, W - 176, 2);
+            tLines.forEach((l, i) => ctx.fillText(l, 88, 665 + i * 58));
+
+            // Divider accent bar
+            const barW = 140 * Math.min(1, localT / 0.45);
+            this._rr(ctx, 88, 765, barW, 8, 4);
+            ctx.fillStyle = th.badgeBg;
+            ctx.fill();
+
+            // Description
+            ctx.font = '700 32px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.textSub;
+            const dLines = this._wrapText(ctx, pDesc, W - 176, 4);
+            dLines.forEach((l, i) => ctx.fillText(l, 88, 825 + i * 52));
+          } else if (sceneIdx === 3) {
+            // SCENE 4: CHECKLIST 3선 (Sequential Pop-In)
+            ctx.font = '900 42px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.textMain;
+            ctx.textAlign = 'center';
+            ctx.fillText('✅ 지금 꼭 확인할 3가지', W / 2, 545);
+
+            this.data.checks.forEach((txt, idx) => {
+              const delay = 0.25 + idx * 0.85;
+              const itemP = Math.max(0, Math.min(1, (localT - delay) / 0.35));
+              if (itemP <= 0) return;
+              const y = 605 + idx * 142 + (1 - itemP) * 28;
+              ctx.save();
+              ctx.globalAlpha = enterAlpha * itemP;
+              this._rr(ctx, 52, y, W - 104, 118, 26);
+              ctx.fillStyle = th.cardBg;
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = th.cardBorder;
+              ctx.stroke();
+
+              // Emerald check circle
+              ctx.beginPath();
+              ctx.arc(108, y + 59, 28, 0, Math.PI * 2);
+              ctx.fillStyle = th.checkBg;
+              ctx.fill();
+              ctx.font = '900 30px sans-serif';
+              ctx.fillStyle = '#FFFFFF';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('✓', 108, y + 61);
+
+              // Checklist text
+              ctx.font = '800 28px "Pretendard", "Malgun Gothic", sans-serif';
+              ctx.fillStyle = th.textMain;
+              ctx.textAlign = 'left';
+              const cLines = this._wrapText(ctx, txt, W - 220, 2);
+              cLines.forEach((cl, ci) => ctx.fillText(cl, 156, y + (cLines.length === 1 ? 59 : 42 + ci * 36)));
+              ctx.restore();
+            });
+          } else {
+            // SCENE 5: SAVE / SUBSCRIBE VIRAL CTA
+            const pulse = 1 + Math.sin(localT * 6) * 0.03;
+            ctx.save();
+            ctx.translate(W / 2, 700);
+            ctx.scale(pulse, pulse);
+            this._rr(ctx, -305, -165, 610, 330, 40);
+            ctx.fillStyle = th.cardBg;
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = th.accent;
+            ctx.stroke();
+
+            ctx.font = '900 46px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.textMain;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const ctaLines = this._wrapText(ctx, this.data.ctaText, 520, 2);
+            ctaLines.forEach((cl, ci) => ctx.fillText(cl, 0, -45 + ci * 62));
+
+            this._rr(ctx, -210, 58, 420, 68, 34);
+            ctx.fillStyle = th.accent;
+            ctx.fill();
+            ctx.font = '900 27px "Pretendard", "Malgun Gothic", sans-serif';
+            ctx.fillStyle = th.accentText;
+            ctx.fillText('티스토리 본문에서 자세히 보기 👇', 0, 93);
+            ctx.restore();
+          }
+
+          ctx.restore();
+
+          // 5. Persistent Bottom Viral Hashtags Bar (safe zone above Shorts UI)
+          ctx.font = '700 22px "Pretendard", "Malgun Gothic", sans-serif';
+          ctx.fillStyle = th.textSub;
+          ctx.textAlign = 'center';
+          ctx.globalAlpha = 0.85;
+          ctx.fillText(this.data.hashtags.slice(0, 44), W / 2, H - 72);
+          ctx.globalAlpha = 1;
+        },
+
+        async exportVideo() {
+          if (this.exporting) return;
+          const canvas = document.getElementById('viral-shorts-canvas');
+          if (!canvas || typeof MediaRecorder === 'undefined') {
+            if (typeof showToast === 'function') showToast('이 브라우저는 영상 녹화를 지원하지 않습니다. 최신 크롬/엣지를 사용해 주세요.', 'error');
+            return;
+          }
+          this.stopPlay();
+          this.exporting = true;
+
+          const wrap = document.getElementById('vs-export-progress-wrap');
+          const bar = document.getElementById('vs-export-bar');
+          const pctEl = document.getElementById('vs-export-pct');
+          const stEl = document.getElementById('vs-export-status-text');
+          const btn = document.getElementById('vs-btn-export-video');
+          if (wrap) wrap.classList.remove('hidden');
+          if (btn) btn.disabled = true;
+
+          try {
+            const videoStream = canvas.captureStream(30);
+            const audioStream = this.bgmOn ? this.startBgm('record') : null;
+            const tracks = [...videoStream.getVideoTracks()];
+            if (audioStream) tracks.push(...audioStream.getAudioTracks());
+            const combined = new MediaStream(tracks);
+
+            const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+            const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+            const recorder = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: 4500000 });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+            const donePromise = new Promise((resolve) => { recorder.onstop = resolve; });
+            recorder.start(250);
+
+            const startPerf = performance.now();
+            await new Promise((resolve) => {
+              const step = (now) => {
+                const elapsed = (now - startPerf) / 1000;
+                const clamped = Math.min(this.duration, elapsed);
+                this.currentTime = clamped;
+                this.renderFrame(clamped);
+                const pct = Math.min(100, Math.round((clamped / this.duration) * 100));
+                if (bar) bar.style.width = `${pct}%`;
+                if (pctEl) pctEl.textContent = `${pct}%`;
+                if (stEl) stEl.textContent = `🎬 고화질 9:16 숏폼 영상 렌더링 중... (${clamped.toFixed(1)}s / ${this.duration.toFixed(0)}s)`;
+                if (elapsed < this.duration) {
+                  requestAnimationFrame(step);
+                } else {
+                  resolve();
+                }
+              };
+              requestAnimationFrame(step);
+            });
+
+            recorder.stop();
+            await donePromise;
+            this.stopBgm();
+
+            const blob = new Blob(chunks, { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeName = (this.data.hookTitle || '바이럴숏폼').replace(/[^\w가-힣]+/g, '_').slice(0, 24);
+            a.href = url;
+            a.download = `숏폼_${safeName}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+            if (stEl) stEl.textContent = '✅ 고화질 9:16 숏폼 영상 저장 완료!';
+            if (typeof showToast === 'function') showToast('🎬 고화질 9:16 숏폼 영상(.webm)이 다운로드되었습니다!', 'success');
+          } catch (err) {
+            console.error('[ViralShortsStudio export error]', err);
+            if (typeof showToast === 'function') showToast('영상 저장 중 오류가 발생했습니다: ' + err.message, 'error');
+          } finally {
+            this.stopBgm();
+            this.exporting = false;
+            if (btn) btn.disabled = false;
+          }
+        },
+
+        downloadCoverPng() {
+          this.renderFrame(1.2);
+          const canvas = document.getElementById('viral-shorts-canvas');
+          if (!canvas) return;
+          const a = document.createElement('a');
+          const safeName = (this.data.hookTitle || '숏폼표지').replace(/[^\w가-힣]+/g, '_').slice(0, 22);
+          a.href = canvas.toDataURL('image/png');
+          a.download = `숏폼표지_9x16_${safeName}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (typeof showToast === 'function') showToast('📸 9:16 숏폼 표지 PNG가 저장되었습니다!', 'success');
+        },
+
+        copyScriptAndTags() {
+          const script = [
+            `[1컷 · 0~3.6초 훅]`,
+            `${this.data.hookBadge}`,
+            `${this.data.hookTitle}`,
+            ``,
+            `[2컷 · 3.6~8.6초 핵심 포인트 1]`,
+            `${this.data.p1Title} — ${this.data.p1Desc}`,
+            ``,
+            `[3컷 · 8.6~13.6초 핵심 포인트 2]`,
+            `${this.data.p2Title} — ${this.data.p2Desc}`,
+            ``,
+            `[4컷 · 13.6~18.6초 체크리스트 3선]`,
+            `1) ${this.data.checks[0]}`,
+            `2) ${this.data.checks[1]}`,
+            `3) ${this.data.checks[2]}`,
+            ``,
+            `[5컷 · 18.6~22초 저장 유도 CTA]`,
+            `${this.data.ctaText}`,
+            ``,
+            `[해시태그]`,
+            `${this.data.hashtags}`
+          ].join('\n');
+          if (typeof copyText === 'function') {
+            copyText(script, '📋 5단계 숏폼 나레이션 대본과 해시태그가 복사되었습니다!');
+          } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(script);
+          }
+        }
+      };
+
+      // Global entry points (also redirect any legacy openTiktokStudio calls to the bug-free ViralShortsStudio!)
+      window.openViralShortsStudio = () => window.ViralShortsStudio.open();
+      window.openTiktokStudio = () => window.ViralShortsStudio.open();
+    })();
+  </script>
 
 </body></html>
