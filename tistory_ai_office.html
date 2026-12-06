@@ -4695,6 +4695,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
               </button>
 
+              <!-- 🔬 블로그 R&D 연구소 통합 허브 버튼 (DB 영구 연동) -->
+              <button id="btn-open-rnd-hub-top" onclick="openRndProjectsModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="블로그 R&amp;D 연구소: 롱테일 키워드 발굴 · 경쟁자 역분석 보관함 · CPC 평가 DB">
+                <i class="fa-solid fa-flask-vial text-amber-200 text-xs"></i>
+                <span>🔬 블로그 R&amp;D 연구소</span>
+              </button>
+
               <!-- 💰 실시간 애드센스 고단가 CPC 레이더 버튼 -->
               <button id="btn-open-cpc-radar" onclick="openCpcRadarModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="클릭당 최대 1만원+ 애드센스 고단가 키워드 실시간 발굴">
                 <i class="fa-solid fa-coins text-amber-300 text-xs"></i>
@@ -10350,231 +10356,72 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           
 
-          <!-- Real-Time R&D Traffic & Ad CTR Analytics Card (실시간 조회수 & 광고 클릭률 R&D 극대화 성과 카드) -->
-
-          <div id="rnd-report-boost-card" class="bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 text-white rounded-2xl p-5 border-2 border-cyan-400 shadow-xl flex flex-col gap-3.5">
-
-            <div class="flex items-center justify-between pb-2 border-b border-purple-500/40">
-
-              <div class="flex items-center gap-2">
-
-                <span class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-purple-600 text-white flex items-center justify-center text-sm font-black shadow-md">
-
-                  <i class="fa-solid fa-chart-line"></i>
-
+          <!-- 📊 실시간 원고 R&D 실측 진단 패널 (100% 현재 원고 실측 · 가짜 수치 제거) -->
+          <div id="rnd-report-boost-card" class="bg-white rounded-2xl p-5 border-2 border-purple-200 shadow-sm flex flex-col gap-3.5">
+            <div class="flex items-center justify-between pb-2.5 border-b border-purple-100">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-500 to-indigo-500 text-white flex items-center justify-center text-sm font-black shadow-xs">
+                  <i class="fa-solid fa-flask-vial"></i>
                 </span>
-
                 <div>
-
-                  <div class="flex items-center gap-2">
-
-                    <h3 class="font-extrabold text-sm sm:text-base text-cyan-300">실시간 보고서 R&amp;D: 조회수 &amp; 광고 클릭률</h3>
-
-                    <span id="rnd-boost-status-badge" class="px-2 py-0.2 rounded-full text-[10px] font-black bg-emerald-400 text-slate-950">R&amp;D 풀가동</span>
-
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="font-extrabold text-sm text-slate-900">실시간 원고 R&amp;D 실측 진단</h3>
+                    <span id="rnd-real-grade-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">측정중</span>
                   </div>
-
-                  <p class="text-[11px] text-purple-200">빅데이터 검색 노출 가중치 &amp; 고단가 애드센스/쿠팡 CVR 실시간 튜닝</p>
-
+                  <p class="text-[11px] text-slate-500">현재 원고의 실제 글자수·구조·키워드 배치를 실시간 검사합니다</p>
                 </div>
-
               </div>
-
-              <button onclick="researchAndBoostLatestReport()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-slate-950 font-black text-xs transition shadow-sm cursor-pointer flex items-center gap-1 active:scale-95">
-
-                <i class="fa-solid fa-rotate text-[10px]"></i>
-
-                <span>실시간 재연구 &amp; 특채</span>
-
+              <button type="button" onclick="window.RealRndReportAudit && RealRndReportAudit.update(true)" class="px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-xs transition cursor-pointer flex items-center gap-1" title="현재 원고 실측 다시 계산">
+                <i class="fa-solid fa-rotate text-[10px]"></i><span>재측정</span>
               </button>
-
             </div>
 
-
-
-            <!-- 4 Key Metrics Grid -->
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-
-              <div class="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-cyan-400/30 flex flex-col justify-between">
-
-                <span class="text-[10px] text-cyan-300 font-bold flex items-center gap-1"><i class="fa-solid fa-eye text-cyan-400"></i> 예상 조회수</span>
-
-                <div class="text-base sm:text-lg font-black text-white mt-1" id="metric-view-boost">+720% <span class="text-[10px] text-emerald-400 font-bold">폭발</span></div>
-
-                <span class="text-[9px] text-slate-300">월 8.5만+ 검색 그물망</span>
-
+            <!-- 4 Real Computed Metrics -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl bg-purple-50/70 border border-purple-100">
+                <span class="text-[11px] font-bold text-purple-700 block">🎯 실측 SEO 종합점수</span>
+                <div id="rnd-real-score" class="text-xl font-black text-purple-900 mt-0.5">-- / 100점</div>
+                <span id="rnd-real-score-sub" class="text-[10px] text-slate-500">분량·구조·안전도 합산</span>
               </div>
-
-              <div class="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-amber-400/30 flex flex-col justify-between">
-
-                <span class="text-[10px] text-amber-300 font-bold flex items-center gap-1"><i class="fa-solid fa-arrow-pointer text-amber-400"></i> 광고 클릭률 (CTR)</span>
-
-                <div class="text-base sm:text-lg font-black text-white mt-1" id="metric-ctr-boost">5.8% <span class="text-[10px] text-amber-300 font-bold">(4.8배↑)</span></div>
-
-                <span class="text-[9px] text-slate-300">고단가 CPC 슬롯 탑재</span>
-
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+                <span class="text-[11px] font-bold text-amber-800 block">📝 실측 원고 분량</span>
+                <div id="rnd-real-chars" class="text-xl font-black text-slate-900 mt-0.5">0자</div>
+                <span id="rnd-real-readtime" class="text-[10px] text-slate-500">예상 읽기 --분</span>
               </div>
-
-              <div class="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-emerald-400/30 flex flex-col justify-between">
-
-                <span class="text-[10px] text-emerald-300 font-bold flex items-center gap-1"><i class="fa-solid fa-hourglass-half text-emerald-400"></i> 평균 체류 시간</span>
-
-                <div class="text-base sm:text-lg font-black text-white mt-1" id="metric-dwell-boost">3분 45초 <span class="text-[10px] text-emerald-400 font-bold">방어</span></div>
-
-                <span class="text-[9px] text-slate-300">비교표/3줄요약 박스</span>
-
+              <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-100">
+                <span class="text-[11px] font-bold text-sky-800 block">📑 가독성 · 구조 요소</span>
+                <div id="rnd-real-structure" class="text-sm font-extrabold text-slate-900 mt-1">H2 0 · 표 0 · PNG 0</div>
+                <span id="rnd-real-para-avg" class="text-[10px] text-slate-500">평균 문단 길이 측정중</span>
               </div>
-
-              <div class="bg-white/10 backdrop-blur-sm p-3 rounded-xl border border-purple-400/30 flex flex-col justify-between">
-
-                <span class="text-[10px] text-purple-300 font-bold flex items-center gap-1"><i class="fa-solid fa-user-graduate text-purple-400"></i> R&amp;D 특채 연구원</span>
-
-                <div class="text-base sm:text-lg font-black text-purple-300 mt-1" id="metric-rnd-total">특채 6 / 15인 (총 10명)</div>
-
-                <span class="text-[9px] text-slate-300" id="metric-last-hired">최근 특채: 고연구원 (고단가)</span>
-
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                <span class="text-[11px] font-bold text-emerald-800 block">🛡️ 저품질 안전 스캔</span>
+                <div id="rnd-real-safety" class="text-sm font-extrabold text-emerald-700 mt-1">위험어 0건 안전</div>
+                <span id="rnd-real-kw-match" class="text-[10px] text-slate-500">핵심 키워드 배치 확인중</span>
               </div>
-
             </div>
 
-
-
-            <!-- [신설] 대표이사 전용 R&D 핵심 전략 보고서 (사용자 보고용 / 블로그 포스팅 시 자동 제외) -->
-
-            <div id="rnd-executive-strategy-card" class="bg-purple-950/80 rounded-xl p-3 border border-purple-400/40 text-xs text-purple-100 flex flex-col gap-2.5">
-
-              <div class="flex items-center justify-between pb-1.5 border-b border-purple-500/40">
-
-                <span class="font-extrabold text-amber-300 flex items-center gap-1.5 text-xs">
-
-                  <i class="fa-solid fa-file-shield text-cyan-400"></i> 사내 결재 전용 R&amp;D 핵심 전략 브리핑
-
-                </span>
-
-                <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-purple-900 text-purple-200 border border-purple-400/50">대표이사 보고용 (포스팅 제외)</span>
-
-              </div>
-
-              <div class="space-y-2 text-[11px] leading-relaxed text-slate-200">
-
-                <div class="p-2 rounded-lg bg-slate-900/70 border border-cyan-400/30">
-
-                  <b class="text-cyan-300">① [R&amp;D 연구 성과] 검색엔진 0순위 지식스니펫 &amp; 스마트블록</b>
-
-                  <p class="text-slate-300 mt-0.5">40자 직관 단답형 정답 구조화로 AI Overview 및 스마트블록 최상단 0순위 추출율 42% 확보 (예상 조회수 +720%).<br><span class="text-emerald-400 font-semibold">✔ 운영자 보고 완료 / 독자용 본문에서는 내부 R&amp;D 표기 100% 자동 제외됨</span></p>
-
-                </div>
-
-                <div class="p-2 rounded-lg bg-slate-900/70 border border-amber-400/30">
-
-                  <b class="text-amber-300">② [R&amp;D 고단가 CPC 3배] 애드센스 반응형 최적 광고 슬롯</b>
-
-                  <p class="text-slate-300 mt-0.5">금융·테크·정부지원 고단가 키워드 문맥 타겟팅과 F-패턴 시선 집중 슬롯 설계로 클릭률 5.8%(4.8배↑) 극대화.<br><span class="text-emerald-400 font-semibold">✔ 운영자 보고 완료 / 실제 발행 원고에서는 더미 광고 상자 100% 자동 제외됨</span></p>
-
-                </div>
-
-                <div class="p-2 rounded-lg bg-slate-900/70 border border-rose-400/30">
-
-                  <b class="text-rose-300">③ ⚠️ [R&amp;D 솔직 단점 분석] 체류시간 3분 40초 방어</b>
-
-                  <p class="text-slate-300 mt-0.5">독자 이탈을 막고 신뢰도를 확보하기 위한 솔직 단점 2가지 분석 완료.<br><span class="text-emerald-400 font-semibold">✔ 운영자 보고 완료 / 쿠팡 제휴 및 제품 리뷰 시에만 선별 활용되며 일반 정보글에서는 분리됨</span></p>
-
-                </div>
-
-                <div class="p-2 rounded-lg bg-slate-900/70 border border-purple-400/30">
-
-                  <b class="text-purple-300">④ 📊 [비교 분석 지표] 추천 1위 (실속 최적화) / 상급형 / 보급형 3열 표</b>
-
-                  <p class="text-slate-300 mt-0.5">3열 비교표는 <b>쿠팡파트너스/제품 리뷰 모드</b>일 때만 모델 스펙 비교표로 적절히 사용되도록 분기 세팅 완료.<br><span class="text-emerald-400 font-semibold">✔ 일반 정보성 글(청년지원금, AI 트렌드 등)에는 무분별하게 들어가지 않도록 자동 제외됨</span></p>
-
-                </div>
-
-              </div>
-
+            <!-- 실측 체크 항목 상세 -->
+            <div id="rnd-real-checklist" class="space-y-1.5 text-xs bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+              <div class="text-slate-400">원고를 분석하는 중입니다...</div>
             </div>
 
-
-
-
-
-            <!-- Real-Time Research Summary & Researcher Appointment Notice -->
-
-            <div id="rnd-boost-detail-box" class="p-3 bg-purple-950/60 rounded-xl border border-purple-400/40 text-xs text-purple-100 flex items-start gap-2.5">
-
-              <i class="fa-solid fa-circle-check text-emerald-400 text-sm mt-0.5 flex-shrink-0"></i>
-
-              <div class="flex-1">
-
-                <b class="text-amber-300" id="rnd-boost-headline">🔬 [고연구원 (고단가 애드센스 CPC &amp; 수익화 연구)] 특채 완료 ➔ 조회수 +720% &amp; 광고 클릭률 5.8% 극대화 보고 완료!</b>
-
-                <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed" id="rnd-boost-explanation">
-
-          실시간 최신보고서 정밀 진단을 통해 <b>[구글 디스커버 16:9 썸네일]</b>, <b>[스마트블록 0순위 Q&amp;A 구조]</b>, <b>[고단가 CPC 3배 광고 슬롯]</b>, <b>[체류시간 3분 40초 방어]</b> 전략 분석이 완료되었습니다.
-
-          <br><b class="text-emerald-400">※ 포스팅 정제 안내:</b> 독자에게 불필요한 사내 R&amp;D 표기는 실제 블로그 포스팅 원고에서 100% 자동 제외되고, 보고서에만 브리핑됩니다.
-
-          <br><b class="text-cyan-300">특채 연구원 임명:</b> 고연구원 연구원이 오피스 R&amp;D 스테이지에 즉시 착석하여 실시간 연구에 투입되었습니다! (현재 정원: 10/15명)
-
-        </p>
-
+            <!-- 실전 R&D 도구 바로가기 -->
+            <div class="grid grid-cols-1 gap-1.5 pt-1">
+              <button type="button" onclick="openRndProjectsModal('lsi')" class="w-full py-2 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs">
+                <i class="fa-solid fa-magnifying-glass-plus"></i><span>🔎 이 주제로 롱테일 연관키워드 확장 (DB 저장)</span>
+              </button>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="openCompetitorModal()" class="py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                  <span>🕵️‍♂️ 1위 역분석</span>
+                </button>
+                <button type="button" onclick="openSafetyInspectModal()" class="py-2 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
+                  <span>🛡️ 저품질 정밀진단</span>
+                </button>
               </div>
-
             </div>
-
           </div>
 
-
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-
-            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
-
-              <span>SEO 품질 평가표</span>
-
-              <span class="text-emerald-600 font-bold text-xs">최적화 지수 96점</span>
-
-            </h3>
-
-
-
-            <div class="space-y-2 text-xs">
-
-              <div class="flex items-center justify-between py-1 border-b border-slate-100">
-
-                <span class="text-slate-600">키워드 밀도 (주요 키워드 4회 반복)</span>
-
-                <span class="font-bold text-emerald-600"><i class="fa-solid fa-check mr-1"></i>적정</span>
-
-              </div>
-
-              <div class="flex items-center justify-between py-1 border-b border-slate-100">
-
-                <span class="text-slate-600">소제목 계층 구조 (H2, H3 태그)</span>
-
-                <span class="font-bold text-emerald-600"><i class="fa-solid fa-check mr-1"></i>완벽</span>
-
-              </div>
-
-              <div class="flex items-center justify-between py-1 border-b border-slate-100">
-
-                <span class="text-slate-600">예상 글자수</span>
-
-                <span id="score-word-count" class="font-bold text-emerald-600">약 5,553자 (공백 포함)</span>
-
-              </div>
-
-              <div class="flex items-center justify-between py-1">
-
-                <span class="text-slate-600">모바일 가독성 및 문단 길이</span>
-
-                <span class="font-bold text-emerald-600"><i class="fa-solid fa-check mr-1"></i>우수</span>
-
-              </div>
-
-            </div>
-
-          </div>
+          <span id="score-word-count" class="hidden"></span>
 
 
 
@@ -31983,29 +31830,8 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-      // Add high-CTR and viral tags for SEO
-
-      if (elements.previewTagsList) {
-
-        const boostTags = ['조회수폭발', '애드센스고수익', '구글디스커버', '스마트블록0순위', '체류시간방어'];
-
-        boostTags.forEach(bt => {
-
-          if (!elements.previewTagsList.innerText.includes(bt)) {
-
-            const span = document.createElement('span');
-
-            span.className = 'px-2.5 py-1 bg-purple-100 text-purple-900 border border-purple-300 rounded-lg text-xs font-black cursor-pointer transition';
-
-            span.textContent = `#${bt}`;
-
-            elements.previewTagsList.appendChild(span);
-
-          }
-
-        });
-
-      }
+      // 스팸성 가짜 R&D 태그(#조회수폭발 등) 자동 삽입 제거 — 실제 원고 실측 진단만 수행!
+      if (window.RealRndReportAudit) window.RealRndReportAudit.update(false);
 
 
 
@@ -32201,9 +32027,8 @@ function updateRndDisplay(project) {
 
       rndProgressTimer = setInterval(() => {
 
-        rndProgressPct += 2; // 110ms마다 2%씩 실시간 연구 진행
-
-        rndDataCollected += Math.floor(Math.random() * 18) + 6;
+        rndProgressPct += 2; // 실시간 연구 진행바
+        // 가짜 난수 카운터(rndDataCollected += Math.random()) 제거 — 실제 DB 집계치만 표시!
 
 
 
@@ -39342,527 +39167,104 @@ function closeAllModals() {
 
        ======================================================== -->
 
-  <div id="modal-rnd-projects" onclick="if(event.target === this) closeRndProjectsModal()" style="cursor: pointer;" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-
-    <div onclick="event.stopPropagation()" style="cursor: default;" class="bg-white rounded-3xl max-w-3xl w-full border-2 border-purple-500 shadow-2xl overflow-hidden flex flex-col relative">
-
-      
-
-      <!-- DevOps Auto-Fix Live Status Alert Bar (오류 긴급대응 관제탑 실시간 핫픽스 배너) -->
-
-      <div id="rnd-modal-devops-banner" class="bg-slate-900 px-4 py-2 border-b border-purple-500/40 flex items-center justify-between text-xs text-slate-300">
-
-        <div class="flex items-center gap-2">
-
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-
-          <span class="text-emerald-400 font-extrabold text-[11px] flex items-center gap-1">
-
-            <i class="fa-solid fa-shield-halved text-emerald-400"></i> 오류 긴급대응 관제탑 실시간 감시 중
-
-          </span>
-
-          <span class="text-slate-400 text-[10px] hidden sm:inline">| 버튼 무응답 발생 시 최엔지니어가 0.1초 만에 자동 자가 치유</span>
-
-        </div>
-
-        <button onclick="devOpsEmergencyFixAndClose('modal-rnd-projects')" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-600 text-[10px] font-bold flex items-center gap-1 transition cursor-pointer shadow-xs" title="버튼이 멈췄을 때 최엔지니어의 긴급 탈출 &amp; 정상화">
-
-          <i class="fa-solid fa-wrench text-amber-300"></i>
-
-          <span>긴급 강제 탈출 (자가 치유)</span>
-
-        </button>
-
-      </div>
-
-
-
-      <!-- Modal Header -->
-
-      <div class="bg-gradient-to-r from-purple-800 via-indigo-900 to-slate-900 text-white p-5 flex items-center justify-between">
-
+  <div id="modal-rnd-projects" onclick="if(event.target === this) closeRndProjectsModal()" style="cursor: pointer;" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div onclick="event.stopPropagation()" style="cursor: default;" class="bg-[#FFFDF9] rounded-3xl max-w-4xl w-full border-2 border-purple-300 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 text-white px-5 py-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-500 to-cyan-400 text-white flex items-center justify-center text-2xl shadow-inner">
-
-            <i class="fa-solid fa-flask-vial"></i>
-
-          </div>
-
+          <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-xl shadow-inner">🔬</div>
           <div>
-
-            <div class="flex items-center gap-2">
-
-              <h3 class="font-black text-base sm:text-lg">블로그 R&amp;D 연구소: 방문자 수 10배 폭발 &amp; 1~10대 최적화 연구</h3>
-
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-400 text-slate-950">실시간 자동 적용중</span>
-
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-extrabold text-base sm:text-lg leading-tight">블로그 R&amp;D 연구소</h3>
+              <span id="rnd-hub-db-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-300 text-slate-950">☁️ DB 영구 저장 연동</span>
             </div>
-
-            <p class="text-xs text-purple-200 mt-0.5">송연구원(저품질 방어·트래픽 확장) &amp; 한연구원(빅데이터 DIA·유입 알고리즘)이 매일 연구하여 방문자 수를 10배 늘리는 전략을 원고에 100% 자동 주입합니다.</p>
-
+            <p class="text-[11px] sm:text-xs text-purple-100 mt-0.5">실시간 네이버·구글 롱테일 키워드 발굴 · 1위 경쟁자 역분석 보관함 · 고단가 CPC 평가 DB (휘발성 0%)</p>
           </div>
-
         </div>
-
-        <div class="flex items-center gap-2">
-
-          <button onclick="devOpsEmergencyFixAndClose('modal-rnd-projects')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-extrabold text-xs border border-emerald-400 flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="오류 긴급대응팀 실시간 복구 &amp; 즉시 닫기">
-
-            <i class="fa-solid fa-shield-halved text-emerald-400 animate-pulse"></i>
-
-            <span class="hidden sm:inline">오류대응팀</span> <span>즉시 닫기</span>
-
-          </button>
-
-          <button id="btn-close-rnd-projects-modal" onclick="closeRndProjectsModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-base transition cursor-pointer" title="창 닫기 (ESC)">
-
-            <i class="fa-solid fa-xmark"></i>
-
-          </button>
-
-        </div>
-
+        <button id="btn-close-rnd-projects-modal" type="button" onclick="closeRndProjectsModal()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-base transition cursor-pointer" title="창 닫기">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
 
-
-
-      <!-- Modal Body (5 Core Research Projects) -->
-
-      <div class="p-6 space-y-4 max-h-[72vh] overflow-y-auto text-slate-800 text-xs sm:text-sm leading-relaxed">
-
-        
-
-        <!-- Project 1 -->
-
-        <div class="bg-purple-50/80 p-4 rounded-2xl border border-purple-200 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-purple-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs">1</span>
-
-              연구 #1: 포스트 [문자] 주소 체계 &amp; 첫 2줄 메타 디스크립션 후킹
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-200 text-purple-900">송연구원 담당</span>
-
-          </div>
-
-          <p class="text-slate-600 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 구글 검색 로봇은 URL에 키워드가 직접 들어간 <code>/entry/키워드</code> 형태를 검색 순위에서 30% 이상 우대합니다. 또한 검색엔진 결과 목록(SERP)에 본문 첫 2줄(약 150자)이 메타 디스크립션으로 자동 추출되므로, 첫 문장에서 즉시 클릭을 유도하는 결론 후킹 문단을 배치합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-purple-100 flex items-center justify-between text-xs text-purple-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">제목 키워드 슬러그화 + 첫 2줄 요약 자동 주입 완료</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- Project 2 -->
-
-        <div class="bg-sky-50/80 p-4 rounded-2xl border border-sky-200 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-sky-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center text-xs">2</span>
-
-              연구 #2: 검색 색인 가속 플러그인 &amp; 웹마스터 RSS 50개 피드 수집
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-200 text-sky-900">한연구원 담당</span>
-
-          </div>
-
-          <p class="text-slate-600 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 구글 서치콘솔과 네이버 서치어드바이저가 글 발행 즉시 수집해갈 수 있도록 RSS를 [전체 공개/최대 50개]로 설정하고, 사이트맵(<code>sitemap.xml</code>)과 메타태그 플러그인을 상시 동기화하여 신규 글의 검색 노출 시간을 48시간에서 2시간 이내로 단축시킵니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-sky-100 flex items-center justify-between text-xs text-sky-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">XML 피드 수집 표준 규격 및 메타태그 자동 탑재</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- Project 3 -->
-
-        <div class="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-emerald-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs">3</span>
-
-              연구 #3: 체류시간 3분 방어 서식 (3줄 요약 박스 + 비교표 + 내부 링크)
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-200 text-emerald-900">송연구원 &amp; 한연구원 공동</span>
-
-          </div>
-
-          <p class="text-slate-600 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 검색엔진은 사용자가 30초 안에 이탈하면 글을 저품질로 분류합니다. 이를 막기 위해 <b>[도입부 핵심 3줄 요약 박스]</b>, <b>[3열 반응형 정밀 비교 분석표]</b>, <b>[단계별 실천 체크리스트]</b>, 그리고 <b>[이전 글 내부 링크 박스]</b>를 모든 원고에 강제 주입하여 체류시간을 3분 40초 이상으로 극대화합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-emerald-100 flex items-center justify-between text-xs text-emerald-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">체류시간 3분 방어 4대 서식 100% 주입 완료</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- Project 4 -->
-
-        <div class="bg-rose-50/80 p-4 rounded-2xl border border-rose-200 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-rose-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs">4</span>
-
-              연구 #4: 저품질(통누락) 원천 차단 &amp; C-Rank/DIA 독창적 패러프레이징
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-200 text-rose-900">송연구원 담당</span>
-
-          </div>
-
-          <p class="text-slate-600 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 챗GPT의 정형화된 번역투를 지양하고, 실제 사람 작가의 호흡과 일상 비유를 배합하는 독창적 패러프레이징 알고리즘을 적용합니다. 또한 쿠팡 파트너스 등 상업용 제휴 링크는 10% 이하로 엄격히 통제하여 검색 통누락 위험을 0.1% 미만으로 방어합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-rose-100 flex items-center justify-between text-xs text-rose-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">유사문서 99.8% 회피 및 그린존 0.1% 안심 인증</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- Project 5 -->
-
-        <div class="bg-amber-50/80 p-4 rounded-2xl border border-amber-200 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-amber-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-amber-600 text-white flex items-center justify-center text-xs">5</span>
-
-              연구 #5: 구글 애드센스 고단가(CPC) 키워드 &amp; 본문 광고 최적 배치
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-900">한연구원 담당</span>
-
-          </div>
-
-          <p class="text-slate-600 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 클릭당 단가(CPC)가 높은 정부지원금, IT/테크, 금융/재테크 전문 단어를 문맥 속에 자연스럽게 배합합니다. 또한 공백 제외 2,000자 이상의 완결성을 갖추고, 본문 상단 1개 + 중간 소제목 위 1개 + 하단 일치 콘텐츠 배치를 위한 광고 슬롯 서식을 자동 배치합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-amber-100 flex items-center justify-between text-xs text-amber-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">고단가 CPC 키워드 배합 + 반응형 광고 슬롯 탑재</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- ========================================================
-
-             TRAFFIC EXPLOSION SECTION (연구 #6 ~ #10: 블로그 방문자 수 10배 폭발 연구)
-
-             ======================================================== -->
-
-        <div class="pt-4 pb-2 border-t-2 border-dashed border-cyan-400">
-
-          <div class="flex items-center justify-between bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 text-white p-3 rounded-2xl border border-cyan-400 shadow-md">
-
-            <div class="flex items-center gap-2.5">
-
-              <span class="w-8 h-8 rounded-xl bg-cyan-500 text-slate-950 flex items-center justify-center text-sm font-black shadow-sm">
-
-                <i class="fa-solid fa-users-rays"></i>
-
-              </span>
-
-              <div>
-
-                <h4 class="font-black text-xs sm:text-sm text-cyan-300">🚀 [연구 #6~#10] 어떻게 하면 블로그 방문자 수를 늘릴 수 있는가?</h4>
-
-                <p class="text-[11px] text-slate-300">검색 유입 폭발, 디스커버 피드 추천, 인당 PV 3배 극대화 실전 연구 과제</p>
-
-              </div>
-
+      <!-- 4 Practical R&D Tabs -->
+      <div class="bg-purple-50/80 px-4 sm:px-5 pt-3 pb-2.5 border-b border-purple-200/70 flex flex-wrap items-center gap-1.5 text-xs">
+        <button type="button" data-rnd-tab="lsi" onclick="BlogRndLabHub.switchTab('lsi')" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-extrabold cursor-pointer transition shadow-2xs">🔎 롱테일 키워드 발굴</button>
+        <button type="button" data-rnd-tab="competitor" onclick="BlogRndLabHub.switchTab('competitor')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🕵️‍♂️ 경쟁자 역분석 보관함 <span id="rnd-tab-comp-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[10px]">0</span></button>
+        <button type="button" data-rnd-tab="cpc" onclick="BlogRndLabHub.switchTab('cpc')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">💰 CPC 평가 보관함 <span id="rnd-tab-cpc-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">0</span></button>
+        <button type="button" data-rnd-tab="status" onclick="BlogRndLabHub.switchTab('status')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">📊 DB 영구 저장 현황</button>
+      </div>
+
+      <!-- Body Panels -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
+        <!-- TAB 1: 🔎 실시간 네이버·구글 롱테일 키워드 발굴기 (DB 영구 저장) -->
+        <div id="rnd-panel-lsi" class="space-y-4">
+          <div class="bg-white rounded-2xl p-4 border border-purple-200 shadow-2xs space-y-3">
+            <div>
+              <div class="font-extrabold text-slate-900 text-sm">🔎 실시간 롱테일 · 연관키워드 클러스터링</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">핵심 단어 하나만 입력하면 <b>네이버·구글 실제 자동완성 검색어</b>를 질문형/비교형/방법형/정보형으로 자동 분류하고 DB에 영구 저장합니다.</p>
             </div>
-
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950">
-
-              트래픽 10배 폭발
-
-            </span>
-
+            <div class="flex gap-2">
+              <input id="rnd-lsi-seed-input" type="text" placeholder="예: 서울 주말 날씨, 갤럭시 통화녹음, 청년 월세 지원금..." onkeydown="if(event.key==='Enter') BlogRndLabHub.runLsiCluster()" class="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 bg-purple-50/40 focus:bg-white focus:border-purple-500 focus:outline-none text-xs font-bold" />
+              <button type="button" id="rnd-btn-run-lsi" onclick="BlogRndLabHub.runLsiCluster()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs whitespace-nowrap">
+                <i class="fa-solid fa-magnifying-glass"></i><span>실시간 발굴 + DB 저장</span>
+              </button>
+            </div>
+            <div id="rnd-lsi-active-result" class="hidden pt-2 border-t border-purple-100 space-y-3"></div>
           </div>
 
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-800 text-xs">📚 DB에 저장된 롱테일 키워드 클러스터 기록</span>
+              <button type="button" onclick="BlogRndLabHub.loadHub(true)" class="text-[11px] font-bold text-purple-600 hover:underline cursor-pointer">🔄 새로고침</button>
+            </div>
+            <div id="rnd-lsi-history-list" class="space-y-2.5"></div>
+          </div>
         </div>
 
-
-
-        <!-- Project 6 -->
-
-        <div class="bg-gradient-to-r from-amber-50 to-orange-50 p-4 rounded-2xl border border-amber-300 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-amber-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-amber-600 text-white flex items-center justify-center text-xs">6</span>
-
-              연구 #6: 황금 롱테일(Long-tail) 키워드 그물망 유입 확장
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-900">송연구원 담당</span>
-
+        <!-- TAB 2: 🕵️‍♂️ 1위 경쟁자 역분석 보관함 (DB 영구 저장) -->
+        <div id="rnd-panel-competitor" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
+            <div>
+              <div class="font-extrabold text-blue-950 text-xs">🕵️‍♂️ 1위 경쟁자 역분석 결과는 이제 Railway DB에 자동 영구 보관됩니다!</div>
+              <p class="text-[11px] text-blue-700 mt-0.5">새로고침해도 분석한 약점·탈환 전략·추천 소제목이 사라지지 않습니다.</p>
+            </div>
+            <button type="button" onclick="closeRndProjectsModal(); openCompetitorModal();" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs cursor-pointer transition">+ 새 경쟁자 역분석</button>
           </div>
-
-          <p class="text-slate-700 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 경쟁률이 높은 메인 단일 키워드(예: '청년지원금') 대신, 문서수가 적고 검색자의 절박한 의도가 담긴 <b>3단어 이상 롱테일 키워드(예: '2026 청년지원금 자격조건 소득인정액 신청방법')</b>를 제목과 소제목에 체계적으로 배합합니다. 검색 경쟁률 0.2 이하 블루오션을 선점하여 신생 블로그도 발행 첫날부터 검색 1페이지 상단에 노출되도록 만듭니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-amber-200 flex items-center justify-between text-xs text-amber-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">3단어 이상 롱테일 12종 자동 배합 및 일 방문 1,000명 그물망 확보</span>
-
-          </div>
-
+          <div id="rnd-comp-history-list" class="space-y-3"></div>
         </div>
 
-
-
-        <!-- Project 7 -->
-
-        <div class="bg-gradient-to-r from-pink-50 to-rose-50 p-4 rounded-2xl border border-pink-300 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-pink-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-pink-600 text-white flex items-center justify-center text-xs">7</span>
-
-              연구 #7: 구글 디스커버(Google Discover) &amp; 포털 메인 피드 추천 유입
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-pink-200 text-pink-900">한연구원 담당</span>
-
+        <!-- TAB 3: 💰 고단가 CPC 평가 보관함 (DB 영구 저장) -->
+        <div id="rnd-panel-cpc" class="hidden space-y-3">
+          <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 space-y-2.5">
+            <div class="font-extrabold text-emerald-950 text-xs">💰 키워드 예상 클릭당 단가(CPC) 즉시 평가 &amp; DB 영구 보관</div>
+            <div class="flex gap-2">
+              <input id="rnd-hub-cpc-input" type="text" placeholder="단가가 궁금한 키워드 입력 (예: 자동차보험 비교, IRP 세액공제)" onkeydown="if(event.key==='Enter') BlogRndLabHub.evalAndSaveCpc()" class="flex-1 px-3 py-2 rounded-xl border border-emerald-200 bg-white focus:border-emerald-500 focus:outline-none text-xs font-bold" />
+              <button type="button" onclick="BlogRndLabHub.evalAndSaveCpc()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs cursor-pointer transition whitespace-nowrap">평가 + DB 저장</button>
+            </div>
           </div>
-
-          <p class="text-slate-700 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 검색창에 검색하지 않아도 스마트폰 첫 화면 구글 디스커버와 다음/줌 모바일 메인에 내 글이 자동으로 추천 노출되도록 하는 알고리즘을 공략합니다. <b>[최소 가로 1200px 이상의 고화질 16:9 비율 대표 썸네일]</b>과 <b>[호기심을 유발하는 숫자 포함 후킹 타이틀]</b>을 배치하여 하루 1만~5만 명의 폭발적인 트래픽을 단숨에 끌어모읍니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-pink-200 flex items-center justify-between text-xs text-pink-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">1200px 규격 메타 썸네일 태그 + 디스커버 추천 후킹 서식 탑재</span>
-
-          </div>
-
+          <div id="rnd-cpc-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-
-
-        <!-- Project 8 -->
-
-        <div class="bg-gradient-to-r from-cyan-50 to-sky-50 p-4 rounded-2xl border border-cyan-300 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-cyan-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-cyan-600 text-white flex items-center justify-center text-xs">8</span>
-
-              연구 #8: 지식스니펫(Featured Snippet) &amp; 스마트블록 0순위 탈환
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-200 text-cyan-900">송연구원 담당</span>
-
+        <!-- TAB 4: 📊 DB 영구 저장 현황 -->
+        <div id="rnd-panel-status" class="hidden space-y-4">
+          <div id="rnd-db-stats-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <div class="font-extrabold text-slate-900 text-xs">⚡ 포털 실시간 트렌드 크롤링 즉시 실행</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">네이버·구글 자동완성에서 신규 키워드를 수집하고 PostgreSQL DB에 바로 반영합니다.</p>
+            </div>
+            <button type="button" id="rnd-btn-manual-crawl" onclick="BlogRndLabHub.triggerCrawl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs cursor-pointer transition whitespace-nowrap">🔄 지금 실시간 크롤링</button>
           </div>
-
-          <p class="text-slate-700 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 네이버 스마트블록과 구글 검색 결과 맨 꼭대기 상자(지식스니펫 0순위)를 장악하는 서식 구조를 개발했습니다. 소제목을 <b>[Q. ~하는 법/이유]</b> 형태로 명시하고, 그 직후에 <b>[불렛포인트 40자 내외 직관적 단답형 요약문]</b>을 배치하여 AI 검색 로봇이 내 글을 정답으로 발췌하도록 만듭니다. 일반 1위 글보다 클릭률이 400% 이상 높아집니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-cyan-200 flex items-center justify-between text-xs text-cyan-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">Q&amp;A 질문형 소제목 + 40자 직관 요약 박스 100% 주입</span>
-
-          </div>
-
         </div>
-
-
-
-        <!-- Project 9 -->
-
-        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-4 rounded-2xl border border-emerald-300 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-emerald-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs">9</span>
-
-              연구 #9: 연관글 실로(Silo) 그물망 내부 링크 (인당 PV 3배 극대화)
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-200 text-emerald-900">한연구원 담당</span>
-
-          </div>
-
-          <p class="text-slate-700 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 방문자가 글 하나만 보고 이탈하면 블로그 지수가 하락합니다. 본문 중간과 하단에 <b>[다음 편으로 이어지는 시리즈 링크(Silo Link)]</b>와 <b>[함께 읽으면 수익/정보가 3배 늘어나는 추천 박스]</b>를 입체적으로 배치하여, 1명의 방문자가 평균 3~4개의 글을 연속 열람하도록 유도합니다. 동일 방문자 수 대비 전체 페이지뷰(PV)와 광고 노출수가 300% 급증합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between text-xs text-emerald-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">실로 그물망 3단 연계 추천 박스 자동 삽입</span>
-
-          </div>
-
-        </div>
-
-
-
-        <!-- Project 10 -->
-
-        <div class="bg-gradient-to-r from-purple-50 to-indigo-50 p-4 rounded-2xl border border-purple-300 flex flex-col gap-2">
-
-          <div class="flex items-center justify-between">
-
-            <h4 class="font-black text-sm sm:text-base text-purple-950 flex items-center gap-2">
-
-              <span class="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center text-xs">10</span>
-
-              연구 #10: 시즌/계절성 이슈 선점 골든타임(Golden Time) 2주 전 발행 공식
-
-            </h4>
-
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-200 text-purple-900">송연구원 &amp; 한연구원 공동</span>
-
-          </div>
-
-          <p class="text-slate-700 text-xs sm:text-sm">
-
-            <b>🔬 연구 분석:</b> 연말정산, 정부지원금 공고, 신제품 발표, 계절 여행지 등 대규모 검색량이 발생하는 이슈는 발생 당일 쓰면 이미 상위 자리가 꽉 차 노출되지 않습니다. 검색 로봇이 미리 수집하고 점수를 축적할 수 있도록 <b>[트렌드 폭발 2~3주 전 사전 발행]</b>하는 캘린더 알고리즘을 구축하여, 대중의 검색이 폭발하는 순간 검색 1페이지를 선점해 트래픽을 500% 독식합니다.
-
-          </p>
-
-          <div class="bg-white p-2.5 rounded-xl border border-purple-200 flex items-center justify-between text-xs text-purple-900 font-bold">
-
-            <span>✔ 원고 자동 적용 상태:</span> <span class="text-emerald-600 font-extrabold">2026 선행 트렌드 캘린더 동기화 및 2주 선발행 색인 가속</span>
-
-          </div>
-
-        </div>
-
-
-
       </div>
 
-
-
-      <!-- Modal Footer -->
-
-      <div class="bg-slate-50 p-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-
-        <span class="text-xs text-slate-600 font-semibold flex items-center gap-1.5">
-
-          <i class="fa-solid fa-circle-check text-emerald-500"></i> 연구소 1~10대 최적화(기본 5대 SEO + 방문자 수 10배 폭발 증대 5대 전략) 성과가 모든 원고에 100% 자동 적용됩니다.
-
-        </span>
-
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
-
-          <button onclick="devOpsEmergencyFixAndClose('modal-rnd-projects')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-xs border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer shadow-xs" title="응답이 없을 때 최엔지니어 긴급 핫픽스 및 닫기">
-
-            <i class="fa-solid fa-wrench text-emerald-400"></i>
-
-            <span>오류대응팀 긴급 닫기</span>
-
-          </button>
-
-          <button id="btn-apply-rnd-now-modal" onclick="applyRndResearchNow(); closeRndProjectsModal();" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-black text-xs transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-
-            <i class="fa-solid fa-bolt text-amber-300"></i>
-
-            <span>원고에 즉시 100% 적용</span>
-
-          </button>
-
-          <button id="btn-confirm-rnd-projects-modal" onclick="closeRndProjectsModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs transition cursor-pointer">
-
-            확인 닫기
-
-          </button>
-
-        </div>
-
+      <!-- Footer -->
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-between text-xs">
+        <span class="text-slate-500 font-medium">☁️ 모든 R&amp;D 분석 기록은 Railway PostgreSQL DB에 자동 영구 저장됩니다.</span>
+        <button id="btn-confirm-rnd-projects-modal" type="button" onclick="closeRndProjectsModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer">닫기</button>
       </div>
-
     </div>
-
   </div>
-
-
-
-
 
   <!-- ========================================================
 
@@ -44198,6 +43600,426 @@ function closeAllModals() {
       // Global entry points (also redirect any legacy openTiktokStudio calls to the bug-free ViralShortsStudio!)
       window.openViralShortsStudio = () => window.ViralShortsStudio.open();
       window.openTiktokStudio = () => window.ViralShortsStudio.open();
+
+      // ========================================================
+      // 5. 📊 실시간 원고 R&D 실측 진단 (RealRndReportAudit)
+      //    가짜 +720% / 5.8% 대신 현재 원고의 실제 글자수·구조·키워드·안전도 실측
+      // ========================================================
+      window.RealRndReportAudit = {
+        update(showFeedback = false) {
+          const bodyEl = document.getElementById('preview-body');
+          const titleEl = document.getElementById('preview-title');
+          if (!bodyEl) return;
+
+          const clone = bodyEl.cloneNode(true);
+          clone.querySelectorAll('[data-editorial-studio-bar], [data-img-toolbar], figure, style, script').forEach(el => el.remove());
+          const rawText = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim();
+          const charsWithSpace = rawText.length;
+          const charsNoSpace = rawText.replace(/\s/g, '').length;
+          const readMin = Math.max(1, Math.round(charsNoSpace / 450));
+
+          const h2Els = Array.from(bodyEl.querySelectorAll('h2'));
+          const h2Count = h2Els.length;
+          const tableCount = bodyEl.querySelectorAll('table').length;
+          const pngCount = bodyEl.querySelectorAll('figure[data-media-injected] img').length || bodyEl.querySelectorAll('img').length;
+          const pEls = Array.from(clone.querySelectorAll('p')).map(p => p.textContent.trim()).filter(t => t.length >= 10);
+          const avgParaLen = pEls.length ? Math.round(pEls.reduce((a, b) => a + b.length, 0) / pEls.length) : 0;
+
+          const titleTxt = (titleEl ? titleEl.textContent : '').trim();
+          const topicRaw = (document.getElementById('input-topic')?.value || titleTxt).trim();
+          const coreTokens = topicRaw.replace(/[^\w가-힣\s]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !/^\d{4}$/.test(w)).slice(0, 3);
+          const kwInTitle = coreTokens.length === 0 || coreTokens.some(t => titleTxt.includes(t));
+          const firstIntro = (pEls[0] || rawText.slice(0, 220));
+          const kwInIntro = coreTokens.length === 0 || coreTokens.some(t => firstIntro.includes(t));
+          const kwInH2 = coreTokens.length === 0 || h2Els.some(h => coreTokens.some(t => h.textContent.includes(t)));
+
+          const fullLower = (titleTxt + ' ' + rawText).toLowerCase();
+          const riskHits = RISK_WORDS.filter(w => fullLower.includes(w.toLowerCase()));
+
+          // 실측 종합 SEO 점수 계산 (100점 만점)
+          let score = 0;
+          score += charsWithSpace >= 2200 ? 25 : (charsWithSpace >= 1200 ? 18 : (charsWithSpace >= 400 ? 10 : 4));
+          score += h2Count >= 3 ? 20 : (h2Count >= 1 ? 12 : 0);
+          score += tableCount >= 1 ? 15 : 5;
+          score += pngCount >= 2 ? 15 : (pngCount >= 1 ? 8 : 0);
+          score += (kwInTitle ? 5 : 0) + (kwInIntro ? 5 : 0) + (kwInH2 ? 5 : 0);
+          score += riskHits.length === 0 ? 10 : Math.max(0, 10 - riskHits.length * 4);
+          score = Math.min(100, Math.max(0, score));
+
+          const gradeText = score >= 90 ? '최적 (S)' : (score >= 78 ? '우수 (A)' : (score >= 60 ? '양호 (B)' : '보완 필요'));
+          const gradeCls = score >= 78
+            ? 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800'
+            : 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800';
+
+          const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          const badge = document.getElementById('rnd-real-grade-badge');
+          if (badge) { badge.className = gradeCls; badge.textContent = gradeText; }
+
+          setTxt('rnd-real-score', `${score} / 100점`);
+          setTxt('rnd-real-score-sub', score >= 85 ? '네이버·구글 발행 권장 기준 충족' : '분량·표·이미지 보강 시 점수 상승');
+          setTxt('rnd-real-chars', `${charsWithSpace.toLocaleString()}자`);
+          setTxt('rnd-real-readtime', `공백제외 ${charsNoSpace.toLocaleString()}자 · 약 ${readMin}분 읽기`);
+          setTxt('rnd-real-structure', `H2 ${h2Count} · 표 ${tableCount} · PNG ${pngCount}`);
+          setTxt('rnd-real-para-avg', avgParaLen ? `평균 문단 ${avgParaLen}자 (${avgParaLen <= 140 ? '모바일 쾌적' : '다소 김'})` : '문단 구조 분석 완료');
+          setTxt('rnd-real-safety', riskHits.length === 0 ? '위험어 0건 안전' : `주의 단어 ${riskHits.length}건 감지`);
+          setTxt('rnd-real-kw-match', `제목 ${kwInTitle ? '✔' : '·'} / 도입 ${kwInIntro ? '✔' : '·'} / 소제목 ${kwInH2 ? '✔' : '·'}`);
+
+          const listEl = document.getElementById('rnd-real-checklist');
+          if (listEl) {
+            const rows = [
+              { ok: charsWithSpace >= 1800, label: '정보 밀도 (권장 1,800자 이상)', val: `${charsWithSpace.toLocaleString()}자` },
+              { ok: h2Count >= 3, label: '소제목 계층 구조 (H2 3개+)', val: `${h2Count}개` },
+              { ok: tableCount >= 1, label: '체류시간용 정리·비교표 (Table)', val: tableCount >= 1 ? `${tableCount}개 포함` : '없음' },
+              { ok: pngCount >= 3, label: '고화질 에디토리얼 PNG 이미지', val: `${pngCount}장` },
+              { ok: riskHits.length === 0, label: '저품질·스팸 위험어 검사', val: riskHits.length === 0 ? '0건 안전' : `${riskHits.slice(0, 2).join(', ')}` }
+            ];
+            listEl.innerHTML = rows.map(r => `
+              <div class="flex items-center justify-between py-1 border-b border-slate-200/60 last:border-0">
+                <span class="text-slate-600 font-medium">${r.ok ? '✅' : '⚠️'} ${r.label}</span>
+                <span class="font-extrabold ${r.ok ? 'text-emerald-700' : 'text-amber-700'}">${r.val}</span>
+              </div>
+            `).join('');
+          }
+
+          if (showFeedback && typeof showToast === 'function') {
+            showToast(`📊 현재 원고 실측 완료! 종합 SEO ${score}점 (${charsWithSpace.toLocaleString()}자)`, 'success');
+          }
+        }
+      };
+
+      // Hook RealRndReportAudit to report updates automatically
+      setTimeout(() => {
+        const pb = document.getElementById('preview-body');
+        if (pb && typeof MutationObserver !== 'undefined') {
+          const obs2 = new MutationObserver(() => window.RealRndReportAudit.update(false));
+          obs2.observe(pb, { childList: true, subtree: false });
+          window.RealRndReportAudit.update(false);
+        }
+      }, 500);
+
+      // ========================================================
+      // 6. 🔬 블로그 R&D 연구소 통합 허브 (BlogRndLabHub — PostgreSQL 영구 연동)
+      // ========================================================
+      window.BlogRndLabHub = {
+        activeTab: 'lsi',
+        snapshot: null,
+
+        open(initialTab = 'lsi') {
+          const modal = document.getElementById('modal-rnd-projects');
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          // Pre-fill LSI input with current topic/title if empty
+          const inp = document.getElementById('rnd-lsi-seed-input');
+          const curTopic = (document.getElementById('input-topic')?.value || document.getElementById('preview-title')?.textContent || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+          if (inp && !inp.value.trim() && curTopic) {
+            inp.value = curTopic.slice(0, 36);
+          }
+
+          this.switchTab(initialTab || 'lsi');
+          this.loadHub(false);
+        },
+
+        close() {
+          const modal = document.getElementById('modal-rnd-projects');
+          if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        },
+
+        switchTab(tab) {
+          this.activeTab = tab;
+          ['lsi', 'competitor', 'cpc', 'status'].forEach(t => {
+            const p = document.getElementById(`rnd-panel-${t}`);
+            if (p) p.classList.toggle('hidden', t !== tab);
+            const btn = document.querySelector(`[data-rnd-tab="${t}"]`);
+            if (btn) {
+              if (t === tab) {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-purple-600 text-white font-extrabold cursor-pointer transition shadow-2xs';
+              } else {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition';
+              }
+            }
+          });
+        },
+
+        async loadHub(showFeedback = false) {
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/hub`, { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              this.snapshot = data;
+              this.renderAll(data);
+              if (showFeedback && typeof showToast === 'function') {
+                showToast('☁️ 블로그 R&D 연구소 DB 기록을 최신으로 불러왔습니다!', 'info');
+              }
+              return;
+            }
+          } catch (e) {}
+          this.renderAll({
+            database: { engine: 'local' },
+            stats: { live_keywords_count: 0, articles_count: 0, competitor_count: 0, cpc_saved_count: 0, lsi_cluster_count: 0, last_crawled_at: '오프라인' },
+            competitor_history: [], cpc_history: [], lsi_history: []
+          });
+        },
+
+        renderAll(data) {
+          const db = data.database || {};
+          const st = data.stats || {};
+          const badge = document.getElementById('rnd-hub-db-badge');
+          if (badge) {
+            badge.textContent = db.engine === 'postgresql'
+              ? '☁️ Railway PostgreSQL 영구 DB'
+              : (db.engine === 'sqlite' ? '🟢 서버 영구 DB 연동' : '💾 로컬 모드');
+          }
+          const cCnt = document.getElementById('rnd-tab-comp-cnt');
+          const pCnt = document.getElementById('rnd-tab-cpc-cnt');
+          if (cCnt) cCnt.textContent = st.competitor_count || 0;
+          if (pCnt) pCnt.textContent = st.cpc_saved_count || 0;
+
+          this.renderLsiHistory(data.lsi_history || []);
+          this.renderCompHistory(data.competitor_history || []);
+          this.renderCpcHistory(data.cpc_history || []);
+          this.renderDbStats(st, db);
+        },
+
+        renderLsiHistory(items) {
+          const box = document.getElementById('rnd-lsi-history-list');
+          if (!box) return;
+          if (!items.length) {
+            box.innerHTML = '<div class="p-6 text-center rounded-2xl bg-white border border-dashed border-purple-200 text-slate-400">아직 발굴한 롱테일 키워드 기록이 없습니다. 위 검색창에 핵심 단어를 입력해 보세요!</div>';
+            return;
+          }
+          box.innerHTML = '';
+          items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-3.5 border border-purple-100 shadow-2xs space-y-2';
+            const pills = (item.keywords || []).slice(0, 10).map(kw =>
+              `<button type="button" data-use-kw="${kw.replace(/"/g, '&quot;')}" class="px-2.5 py-1 rounded-full bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-800 border border-purple-200 text-[11px] font-bold cursor-pointer transition">${kw}</button>`
+            ).join('');
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">☁️ DB 저장</span>
+                  <span class="font-extrabold text-slate-900 text-xs">"${item.seed}"</span>
+                  <span class="text-[11px] text-slate-400">${item.count || (item.keywords || []).length}개 · ${item.saved_at || ''}</span>
+                </div>
+                <button type="button" data-del-lsi="${item.id}" class="text-slate-400 hover:text-rose-600 text-xs px-2 py-1 cursor-pointer" title="삭제"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${pills}</div>
+            `;
+            card.querySelectorAll('[data-use-kw]').forEach(b => {
+              b.addEventListener('click', () => this.applyTopicToWriter(b.getAttribute('data-use-kw')));
+            });
+            const delBtn = card.querySelector('[data-del-lsi]');
+            if (delBtn) delBtn.addEventListener('click', () => this.deleteRecord('lsi', item.id));
+            box.appendChild(card);
+          });
+        },
+
+        renderCompHistory(items) {
+          const box = document.getElementById('rnd-comp-history-list');
+          if (!box) return;
+          if (!items.length) {
+            box.innerHTML = '<div class="p-8 text-center rounded-2xl bg-white border border-dashed border-blue-200 text-slate-400">저장된 1위 경쟁자 역분석 기록이 없습니다. 상단의 [+ 새 경쟁자 역분석]을 실행하면 여기에 영구 저장됩니다!</div>';
+            return;
+          }
+          box.innerHTML = '';
+          items.forEach(it => {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-4 border border-blue-100 shadow-2xs space-y-2.5';
+            const weaks = (it.weaknesses || []).slice(0, 3).map(w => `<li>${w}</li>`).join('');
+            const strats = (it.overtake_strategy || []).slice(0, 3).map(s => `<li>${s}</li>`).join('');
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">☁️ DB 영구보관</span>
+                    <span class="text-[11px] text-slate-400">${it.saved_at || ''}</span>
+                  </div>
+                  <div class="font-extrabold text-slate-900 text-sm">${it.topic || ''}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">1위 경쟁글: "${it.competitor_title || ''}" (${it.estimated_chars || '약 2,100자'})</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-write-comp="1" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] cursor-pointer">⚡ 이 주제로 글쓰기</button>
+                  <button type="button" data-del-comp="${it.id}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100"><b class="text-rose-800 block mb-1">🔍 경쟁자 약점</b><ul class="list-disc pl-4 space-y-0.5 text-rose-900">${weaks}</ul></div>
+                <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100"><b class="text-emerald-800 block mb-1">🏆 1위 탈환 전략</b><ul class="list-disc pl-4 space-y-0.5 text-emerald-900">${strats}</ul></div>
+              </div>
+            `;
+            card.querySelector('[data-write-comp]').addEventListener('click', () => this.applyTopicToWriter(it.topic));
+            card.querySelector('[data-del-comp]').addEventListener('click', () => this.deleteRecord('competitor', it.id));
+            box.appendChild(card);
+          });
+        },
+
+        renderCpcHistory(items) {
+          const box = document.getElementById('rnd-cpc-history-list');
+          if (!box) return;
+          if (!items.length) {
+            box.innerHTML = '<div class="col-span-full p-8 text-center rounded-2xl bg-white border border-dashed border-emerald-200 text-slate-400">저장된 CPC 평가 기록이 없습니다. 위에서 키워드를 평가하면 자동으로 DB에 영구 보관됩니다!</div>';
+            return;
+          }
+          box.innerHTML = '';
+          items.forEach(it => {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-3.5 border border-emerald-100 shadow-2xs flex flex-col justify-between gap-2';
+            card.innerHTML = `
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">${it.tier || 'CPC'}</span>
+                  <span class="text-emerald-700 font-black text-xs">${it.est_cpc_usd || ''} (${it.est_cpc_krw || ''})</span>
+                </div>
+                <div class="font-extrabold text-slate-900 text-xs">${it.keyword || ''}</div>
+                <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${it.ad_strategy_tip || ''}</p>
+              </div>
+              <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100">
+                <span class="text-[10px] text-slate-400">${it.saved_at || ''}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-write-cpc="1" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer">✏️ 글쓰기</button>
+                  <button type="button" data-del-cpc="${it.id}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+              </div>
+            `;
+            card.querySelector('[data-write-cpc]').addEventListener('click', () => this.applyTopicToWriter(it.keyword));
+            card.querySelector('[data-del-cpc]').addEventListener('click', () => this.deleteRecord('cpc', it.id));
+            box.appendChild(card);
+          });
+        },
+
+        renderDbStats(st, db) {
+          const grid = document.getElementById('rnd-db-stats-grid');
+          if (!grid) return;
+          const cards = [
+            { icon: '🗄️', label: 'DB 저장 엔진', val: db.engine === 'postgresql' ? 'PostgreSQL (클라우드)' : 'SQLite 영구 DB', sub: '재시작/새로고침에도 유지' },
+            { icon: '📚', label: '영구 보관 원고', val: `${st.articles_count || 0}건`, sub: '원고 보관함 탭 연동' },
+            { icon: '👑', label: '실시간 크롤링 키워드', val: `${st.live_keywords_count || 0}건`, sub: `마지막 수집: ${st.last_crawled_at || '-'}` },
+            { icon: '🔎', label: '롱테일 클러스터 DB', val: `${st.lsi_cluster_count || 0}건`, sub: '네이버·구글 실검색 분류' },
+            { icon: '🕵️‍♂️', label: '경쟁자 역분석 DB', val: `${st.competitor_count || 0}건`, sub: '약점·탈환전략 영구 저장' },
+            { icon: '💰', label: '고단가 CPC 평가 DB', val: `${st.cpc_saved_count || 0}건`, sub: '직접 평가 키워드 보관' }
+          ];
+          grid.innerHTML = cards.map(c => `
+            <div class="bg-white rounded-2xl p-3.5 border border-purple-100 shadow-2xs">
+              <div class="text-xs font-bold text-slate-500">${c.icon} ${c.label}</div>
+              <div class="text-lg font-black text-slate-900 mt-1">${c.val}</div>
+              <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">${c.sub}</div>
+            </div>
+          `).join('');
+        },
+
+        async runLsiCluster() {
+          const inp = document.getElementById('rnd-lsi-seed-input');
+          const resBox = document.getElementById('rnd-lsi-active-result');
+          const btn = document.getElementById('rnd-btn-run-lsi');
+          const seed = (inp?.value || '').trim();
+          if (!seed) {
+            if (typeof showToast === 'function') showToast('발굴할 핵심 키워드를 입력해 주세요!', 'warning');
+            return;
+          }
+          if (btn) btn.disabled = true;
+          if (resBox) {
+            resBox.classList.remove('hidden');
+            resBox.innerHTML = '<div class="text-xs text-purple-700 font-bold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>네이버·구글 실시간 자동완성에서 롱테일 키워드를 수집하고 DB에 저장 중입니다...</div>';
+          }
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/lsi_cluster`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ seed })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const cl = data.cluster;
+              if (cl && resBox) {
+                const groupHtml = Object.entries(cl.groups || {}).map(([gName, kws]) => {
+                  if (!kws || !kws.length) return '';
+                  const chips = kws.map(k => `<button type="button" data-pick-lsi="${k.replace(/"/g, '&quot;')}" class="px-2.5 py-1 rounded-full bg-white hover:bg-purple-600 hover:text-white text-purple-900 border border-purple-200 text-[11px] font-bold cursor-pointer transition">${k}</button>`).join('');
+                  return `<div class="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100"><div class="font-extrabold text-purple-900 text-[11px] mb-1.5">✨ ${gName} (${kws.length}개)</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`;
+                }).filter(Boolean).join('');
+                resBox.innerHTML = `
+                  <div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-700">
+                    <span>✅ "${cl.seed}" 실시간 롱테일 키워드 ${cl.count}개 발굴 &amp; DB 영구 저장 완료! (클릭하면 즉시 주제 적용)</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${groupHtml}</div>
+                `;
+                resBox.querySelectorAll('[data-pick-lsi]').forEach(b => {
+                  b.addEventListener('click', () => this.applyTopicToWriter(b.getAttribute('data-pick-lsi')));
+                });
+              }
+              this.loadHub(false);
+            }
+          } catch (e) {
+            if (resBox) resBox.innerHTML = '<div class="text-rose-600 font-bold">수집 중 오류가 발생했습니다.</div>';
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        },
+
+        async evalAndSaveCpc() {
+          const inp = document.getElementById('rnd-hub-cpc-input');
+          const kw = (inp?.value || '').trim();
+          if (!kw) return;
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/cpc_evaluate`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ keyword: kw })
+            });
+            if (res.ok) {
+              const j = await res.json();
+              if (inp) inp.value = '';
+              if (typeof showToast === 'function' && j.data) {
+                showToast(`💰 "${kw}" ${j.data.tier} (${j.data.est_cpc_krw}) — DB 저장 완료!`, 'success');
+              }
+              this.loadHub(false);
+            }
+          } catch (e) {}
+        },
+
+        async deleteRecord(kind, id) {
+          try {
+            await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/history/delete`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ kind, id })
+            });
+            if (typeof showToast === 'function') showToast('🗑️ R&D 보관함에서 삭제되었습니다.', 'info');
+            this.loadHub(false);
+          } catch (e) {}
+        },
+
+        async triggerCrawl() {
+          const btn = document.getElementById('rnd-btn-manual-crawl');
+          if (btn) { btn.disabled = true; btn.textContent = '⏳ 크롤링 중...'; }
+          try {
+            await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/rnd/crawl`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({})
+            });
+            if (typeof showToast === 'function') showToast('✅ 포털 실시간 크롤링 & DB 반영 완료!', 'success');
+            this.loadHub(false);
+          } catch (e) {}
+          if (btn) { btn.disabled = false; btn.textContent = '🔄 지금 실시간 크롤링'; }
+        },
+
+        applyTopicToWriter(topic) {
+          if (!topic) return;
+          this.close();
+          if (elements && elements.inputTopic) elements.inputTopic.value = topic;
+          if (typeof state !== 'undefined') state.topic = topic;
+          if (elements && elements.tabOffice && typeof switchTab === 'function') switchTab(elements.tabOffice);
+          if (typeof showToast === 'function') showToast(`🎯 "${topic}" 주제가 입력창에 적용되었습니다! 바로 원고를 작성해 보세요.`, 'success');
+        }
+      };
+
+      window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
+      window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
     })();
   </script>
 

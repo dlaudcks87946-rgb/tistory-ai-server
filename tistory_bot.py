@@ -3840,8 +3840,155 @@ class HighCpcRadarEngine:
 
 
 # ==========================================
-# 8-C. [블로그 R&D 연구소] 상위 1위 경쟁자 블로그 실시간 역분석(Reverse-Engineering) 엔진
+# 8-C. [블로그 R&D 연구소] 상위 1위 경쟁자 블로그 실시간 역분석 & 영구 DB 보관 엔진
 # ==========================================
+class RndPersistenceStore:
+    """블로그 R&D 연구소 산출물(경쟁자 역분석 · 고단가 CPC 평가 · 롱테일 키워드 클러스터) Railway PostgreSQL 영구 저장소"""
+
+    @classmethod
+    def _load_list(cls, key: str) -> List[Dict]:
+        data = DatabaseManager.load_rnd_cache(key)
+        if isinstance(data, dict) and isinstance(data.get("items"), list):
+            return data["items"]
+        if isinstance(data, list):
+            return data
+        return []
+
+    @classmethod
+    def _save_list(cls, key: str, items: List[Dict], limit: int = 30):
+        DatabaseManager.save_rnd_cache(key, {
+            "items": items[:limit],
+            "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        })
+
+    @classmethod
+    def save_competitor(cls, item: Dict) -> Dict:
+        items = cls._load_list("competitor_history")
+        topic = (item.get("topic") or "").strip()
+        rec = dict(item)
+        rec["id"] = f"comp_{int(time.time() * 1000)}"
+        rec["saved_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        items = [x for x in items if (x.get("topic") or "").strip() != topic]
+        items.insert(0, rec)
+        cls._save_list("competitor_history", items, limit=25)
+        return rec
+
+    @classmethod
+    def save_cpc_eval(cls, item: Dict) -> Dict:
+        items = cls._load_list("cpc_eval_history")
+        kw = (item.get("keyword") or "").strip()
+        rec = dict(item)
+        rec["id"] = f"cpc_{int(time.time() * 1000)}"
+        rec["saved_at"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+        items = [x for x in items if (x.get("keyword") or "").strip() != kw]
+        items.insert(0, rec)
+        cls._save_list("cpc_eval_history", items, limit=30)
+        return rec
+
+    @classmethod
+    def save_lsi_cluster(cls, seed: str, groups: Dict[str, List[str]], all_keywords: List[str]) -> Dict:
+        items = cls._load_list("lsi_cluster_history")
+        rec = {
+            "id": f"lsi_{int(time.time() * 1000)}",
+            "seed": seed,
+            "groups": groups,
+            "keywords": all_keywords[:20],
+            "count": len(all_keywords),
+            "saved_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+        }
+        items = [x for x in items if (x.get("seed") or "").strip() != seed.strip()]
+        items.insert(0, rec)
+        cls._save_list("lsi_cluster_history", items, limit=20)
+        return rec
+
+    @classmethod
+    def delete_item(cls, kind: str, item_id: str) -> bool:
+        key_map = {
+            "competitor": "competitor_history",
+            "cpc": "cpc_eval_history",
+            "lsi": "lsi_cluster_history"
+        }
+        key = key_map.get(kind)
+        if not key:
+            return False
+        items = cls._load_list(key)
+        new_items = [x for x in items if str(x.get("id")) != str(item_id)]
+        cls._save_list(key, new_items, limit=30)
+        return len(new_items) != len(items)
+
+    @classmethod
+    def build_lsi_cluster(cls, seed: str) -> Dict:
+        """실시간 네이버·구글 자동완성으로 실제 검색되는 롱테일 키워드를 의도별 분류 & DB 영구 저장"""
+        clean_seed = (seed or "").strip()
+        if not clean_seed:
+            clean_seed = "2026 생활 꿀팁"
+        raw_kws = []
+        queries = [clean_seed, f"{clean_seed} 방법", f"{clean_seed} 추천", f"{clean_seed} 이유"]
+        for q in queries:
+            try:
+                suggs = RealtimeRndEngine.fetch_portal_suggestions(q)
+                for s in suggs:
+                    st = (s or "").strip()
+                    if st and st != clean_seed and st not in raw_kws:
+                        raw_kws.append(st)
+            except Exception:
+                pass
+            if len(raw_kws) >= 18:
+                break
+
+        if not raw_kws:
+            raw_kws = [
+                f"{clean_seed} 핵심 정리",
+                f"{clean_seed} 방법 순서",
+                f"{clean_seed} 추천 비교",
+                f"{clean_seed} 주의사항",
+                f"{clean_seed} 후기 장단점",
+                f"{clean_seed} 최신 기준"
+            ]
+
+        groups = {
+            "질문·이유형": [],
+            "비교·추천형": [],
+            "방법·활용형": [],
+            "핵심·정보형": []
+        }
+        for kw in raw_kws[:16]:
+            if any(w in kw for w in ["이유", "원인", "왜", "뜻", "차이", "언제", "어디", "가능", "여부"]):
+                groups["질문·이유형"].append(kw)
+            elif any(w in kw for w in ["추천", "비교", "순위", "후기", "리뷰", "장단점", "가성비", "vs", "종류"]):
+                groups["비교·추천형"].append(kw)
+            elif any(w in kw for w in ["방법", "설정", "하는법", "사용법", "신청", "조회", "해결", "오류", "옷차림", "꿀팁"]):
+                groups["방법·활용형"].append(kw)
+            else:
+                groups["핵심·정보형"].append(kw)
+
+        saved = cls.save_lsi_cluster(clean_seed, groups, raw_kws[:16])
+        return {"success": True, "cluster": saved}
+
+    @classmethod
+    def get_hub_snapshot(cls) -> Dict:
+        rnd_state = RealtimeRndEngine.load_cache()
+        db_status = DatabaseManager.get_status()
+        comp_items = cls._load_list("competitor_history")
+        cpc_items = cls._load_list("cpc_eval_history")
+        lsi_items = cls._load_list("lsi_cluster_history")
+        return {
+            "success": True,
+            "database": db_status,
+            "stats": {
+                "live_keywords_count": len(rnd_state.get("live_keywords", [])),
+                "articles_count": db_status.get("published_articles_count", 0),
+                "competitor_count": len(comp_items),
+                "cpc_saved_count": len(cpc_items),
+                "lsi_cluster_count": len(lsi_items),
+                "last_crawled_at": rnd_state.get("last_crawled_at") or "대기중"
+            },
+            "competitor_history": comp_items[:20],
+            "cpc_history": cpc_items[:20],
+            "lsi_history": lsi_items[:15]
+        }
+
+
 class CompetitorReverseAnalyzer:
     """포털 1위 랭킹 경쟁자 글을 실시간 엑스레이 스캔하여 맹점 발굴 및 1위 탈환(Overtake) 전략 도출"""
 
@@ -3849,10 +3996,9 @@ class CompetitorReverseAnalyzer:
     def analyze(cls, topic: str) -> Dict:
         clean_topic = topic.strip()
         top_title = f"{clean_topic} 핵심 가이드 및 정리"
-        top_snippet = f"{clean_topic}에 대한 기본적인 요건과 개요 안내 글입니다."
-        competitor_url = "https://search.naver.com"
+        top_snippet = f"{clean_topic}에 대한 기본적인 안내 글입니다."
 
-        # 1. 포털(네이버/다음) 실시간 1위 블로그 검색 스크랩
+        # 1. 포털(네이버) 실시간 상위 블로그 검색 스크랩
         if REQUESTS_INSTALLED:
             headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36"}
             try:
@@ -3872,8 +4018,9 @@ class CompetitorReverseAnalyzer:
             except Exception as e:
                 print(f"[경쟁자 분석기] 포털 크롤링 참고: {e}")
 
-        # 2. Gemini AI를 활용한 경쟁자 정밀 역분석 및 1위 탈환 전략 도출
+        # 2. Gemini AI를 활용한 키워드 맞춤형 경쟁자 역분석 및 1위 탈환 전략 도출
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+        result_data = None
         if api_key:
             prompt = f"""당신은 검색엔진 상위 1% 전문 블로그 분석가입니다.
 키워드: "{clean_topic}"
@@ -3881,29 +4028,32 @@ class CompetitorReverseAnalyzer:
 - 제목: "{top_title}"
 - 본문 요약: "{top_snippet}"
 
-위 경쟁자 글을 정밀 역분석(Reverse-Engineering)하여, 우리가 1위를 밀어내고 탈환하기 위한 분석 결과를 다음 JSON 형식으로 출력하세요:
+중요 규칙:
+- 반드시 "{clean_topic}" 키워드 성격에 100% 맞는 분석과 소제목을 작성하세요.
+- 주제가 금융/정책이 아닌데 서류, 체크리스트, 신청 경로 같은 엉뚱한 단어를 절대 넣지 마세요.
+
+아래 순수 JSON 형식으로만 출력하세요:
 {{
   "competitor_title": "{top_title}",
   "estimated_chars": "약 2,100자",
   "weaknesses": [
-    "핵심 공식 신청 링크 및 구체적 메뉴 경로 누락",
-    "비교 요약표가 없어 모바일 스크롤 이탈 유발",
-    "최신 2026 개정 시행령 기준 미반영"
+    "이 주제 독자가 가장 궁금해하는 구체적 약점 1",
+    "모바일 가독성/표/요약 측면 약점 2",
+    "최신 정보/실생활 적용 측면 약점 3"
   ],
-  "missing_critical_info": "실제 반려를 막는 필수 서류 체크리스트 및 가산점 요건",
+  "missing_critical_info": "경쟁자 글에 빠진 핵심 정보 한 줄",
   "overtake_strategy": [
-    "본문 분량을 2,800자 이상으로 35% 증량하여 정보 밀도 압도",
-    "독자 체류시간(Dwell Time)을 늘리는 정밀 비교표(Table) 1개 이상 추가",
-    "인포그래픽 카드뉴스 2장과 실무자 FAQ 3선으로 검색 만족도 100% 충족"
+    "정보 밀도와 구체적 수치/예시로 압도하는 전략 1",
+    "한눈에 비교·이해되는 정리표(Table) 전략 2",
+    "실제 독자 질문 기반 Q&A 및 요약 카드 전략 3"
   ],
   "recommended_subheadings": [
-    "1. 2026 최신 지원 대상 및 자격 요건 정밀 분석",
-    "2. 공식 신청 경로와 4단계 온라인 접수 프로세스",
-    "3. 신청 전 반드시 챙겨야 할 필수 구비서류 체크리스트",
-    "4. 자주 묻는 질문(FAQ) 및 전문가 실전 절세 팁"
+    "1. {clean_topic} 키워드 맞춤 소제목 1",
+    "2. {clean_topic} 키워드 맞춤 소제목 2",
+    "3. {clean_topic} 키워드 맞춤 소제목 3",
+    "4. 자주 묻는 질문(FAQ)"
   ]
-}}
-오직 순수 JSON만 출력하세요."""
+}}"""
 
             models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]
             for m in models:
@@ -3920,34 +4070,44 @@ class CompetitorReverseAnalyzer:
                         data = json.loads(text)
                         data["topic"] = clean_topic
                         data["success"] = True
-                        return data
+                        result_data = data
+                        break
                 except Exception:
                     continue
 
-        # 3. AI 실패 시 고품질 폴백 역분석 결과 반환
-        return {
-            "success": True,
-            "topic": clean_topic,
-            "competitor_title": top_title,
-            "estimated_chars": "약 2,150자",
-            "weaknesses": [
-                "모바일 가독성을 고려한 비교 요약표 부재",
-                "핵심 공식 포털 사이트명 및 메뉴 경로 설명 미흡",
-                "독자 이탈을 방지하는 질문답변(FAQ) 코너 누락"
-            ],
-            "missing_critical_info": "2026년 기준 실제 수치와 필수 구비서류 상세 목록",
-            "overtake_strategy": [
-                "본문 분량을 2,800~3,500자로 40% 이상 증량하여 정보 밀도 압도",
-                "한눈에 들어오는 핵심 비교 요약표(Table) 필수 삽입",
-                "16:9 와이드 인포그래픽 카드뉴스 2장 주입으로 체류시간 3분 방어"
-            ],
-            "recommended_subheadings": [
-                f"1. {clean_topic} 핵심 지원 자격 및 최신 가이드",
-                "2. 공식 신청 경로 및 4단계 실전 접수 방법",
-                "3. 서류 반려를 막는 필수 사전 체크리스트",
-                "4. 자주 묻는 질문(FAQ) 및 실무자 조언"
-            ]
-        }
+        if not result_data:
+            result_data = {
+                "success": True,
+                "topic": clean_topic,
+                "competitor_title": top_title,
+                "estimated_chars": "약 2,150자",
+                "weaknesses": [
+                    "모바일에서 한눈에 파악되는 핵심 정리표 부재",
+                    f"{clean_topic} 관련 구체적인 실생활 예시와 수치 부족",
+                    "독자가 바로 궁금해하는 질문답변(FAQ) 코너 누락"
+                ],
+                "missing_critical_info": f"{clean_topic}의 핵심 기준과 실생활 바로 적용 포인트",
+                "overtake_strategy": [
+                    "본문 분량을 2,800~3,500자로 충실하게 구성해 정보 밀도 강화",
+                    "주제에 딱 맞는 핵심 비교·요약표(Table) 1개 이상 삽입",
+                    "고화질 매거진 PNG 카드 3장과 실전 FAQ 3선으로 체류시간 방어"
+                ],
+                "recommended_subheadings": [
+                    f"1. {clean_topic} 한눈에 보는 핵심 배경과 특징",
+                    f"2. 상황별 비교표 및 주요 기준 정리",
+                    f"3. {clean_topic} 꼭 기억할 핵심 요약 4가지",
+                    "4. 자주 묻는 질문(FAQ)"
+                ]
+            }
+
+        # Railway PostgreSQL / SQLite 영구 DB에 자동 보관 (휘발성 제거!)
+        try:
+            saved = RndPersistenceStore.save_competitor(result_data)
+            result_data["id"] = saved.get("id")
+            result_data["saved_at"] = saved.get("saved_at")
+        except Exception:
+            pass
+        return result_data
 
 
 
@@ -4260,6 +4420,15 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             }, ensure_ascii=False).encode("utf-8"))
             return
 
+        elif self.path.startswith("/api/rnd/hub"):
+            snap = RndPersistenceStore.get_hub_snapshot()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(snap, ensure_ascii=False).encode("utf-8"))
+            return
+
         elif self.path.startswith("/api/rnd/cpc_radar"):
             query = urllib.parse.urlparse(self.path).query
             params = urllib.parse.parse_qs(query)
@@ -4497,11 +4666,43 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             payload = json.loads(post_data) if post_data else {}
             kw = payload.get("keyword", "").strip()
             res = HighCpcRadarEngine.evaluate_cpc(kw)
+            try:
+                if kw:
+                    saved = RndPersistenceStore.save_cpc_eval(res)
+                    res["id"] = saved.get("id")
+                    res["saved_at"] = saved.get("saved_at")
+            except Exception:
+                pass
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps({"success": True, "data": res}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/rnd/lsi_cluster":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            payload = json.loads(post_data) if post_data else {}
+            seed = (payload.get("seed") or payload.get("topic") or "").strip()
+            res = RndPersistenceStore.build_lsi_cluster(seed)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/rnd/history/delete":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            payload = json.loads(post_data) if post_data else {}
+            ok = RndPersistenceStore.delete_item(payload.get("kind", ""), payload.get("id", ""))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/rnd/crawl":
