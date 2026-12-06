@@ -44594,7 +44594,8 @@ function closeAllModals() {
 
           const score = Number(d.overall_score || 85);
           const cnt = d.counts || { verified: 0, caution: 0, error: 0 };
-          const hasIssues = (cnt.error || 0) + (cnt.caution || 0) > 0;
+          // error가 1건 이상이거나 caution이 2건 이상일 때만 자동 수정 버튼 표시 (무한 수정 반복 방지!)
+          const needsFix = (cnt.error || 0) > 0 || (cnt.caution || 0) >= 2;
 
           if (scoreBadge) {
             const cls = cnt.error > 0
@@ -44611,7 +44612,10 @@ function closeAllModals() {
           if (summaryEl) summaryEl.textContent = d.summary || '핵심 수치와 기준 검증이 완료되었습니다.';
 
           if (fixBtn) {
-            fixBtn.classList.toggle('hidden', !hasIssues);
+            fixBtn.classList.toggle('hidden', !needsFix);
+            fixBtn.textContent = cnt.error > 0
+              ? `🔧 오류 ${cnt.error}건 포함 한 번에 완전 교정`
+              : '🔧 주의 항목 한 번에 안전하게 다듬기';
           }
 
           if (listEl) {
@@ -44667,7 +44671,7 @@ function closeAllModals() {
           const cleanHtml = typeof getCleanPublishHtml === 'function' ? getCleanPublishHtml(bodyEl.innerHTML) : bodyEl.innerHTML;
 
           this.busy = true;
-          if (fixBtn) { fixBtn.disabled = true; fixBtn.textContent = '⏳ 지적 사항 원고에 반영 중...'; }
+          if (fixBtn) { fixBtn.disabled = true; fixBtn.textContent = '⏳ 모든 지적 사항 한 번에 교정 + 재검증 중...'; }
           try {
             const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/article/factcheck_fix`, {
               method: 'POST',
@@ -44676,17 +44680,22 @@ function closeAllModals() {
             });
             const j = await res.json();
             if (j && j.success && j.html) {
+              // MutationObserver가 중복 팩트체크를 다시 돌리지 않도록 먼저 시그니처 고정!
+              this.lastCheckedSig = this._getSignature(title, j.html);
               bodyEl.innerHTML = j.html;
               try {
-                if (typeof ensureVisualMediaOnReport === 'function') ensureVisualMediaOnReport(title, true);
+                if (typeof injectMediaVisualBlocks === 'function') injectMediaVisualBlocks(title);
+                else if (typeof window.ensureVisualMediaOnReport === 'function') window.ensureVisualMediaOnReport(title);
               } catch (e) {}
+              this.lastCheckedSig = this._getSignature(title, bodyEl.innerHTML);
               if (window.ReportQualityBar) window.ReportQualityBar.update();
               if (window.RealRndReportAudit) window.RealRndReportAudit.update(false);
-              if (typeof showToast === 'function') showToast(j.message || '🔧 팩트체크 지적 사항이 원고에 자동 수정 반영되었습니다!', 'success');
-              this.busy = false;
-              this.lastCheckedSig = '';
-              // 교정 완료 후 재검증 자동 실행!
-              setTimeout(() => this.run(false, true), 400);
+
+              if (j.factcheck && j.factcheck.success) {
+                this.lastResult = j.factcheck;
+                this.renderResult(j.factcheck);
+              }
+              if (typeof showToast === 'function') showToast(j.message || '✅ 모든 지적 사항이 한 번에 교정되었습니다!', 'success');
               return;
             } else {
               if (typeof showToast === 'function') showToast(j?.error || '자동 수정에 실패했습니다.', 'warning');
@@ -44695,7 +44704,7 @@ function closeAllModals() {
             if (typeof showToast === 'function') showToast('자동 수정 중 네트워크 오류가 발생했습니다.', 'error');
           } finally {
             this.busy = false;
-            if (fixBtn) { fixBtn.disabled = false; fixBtn.textContent = '🔧 지적 항목 원고에 자동 수정 반영'; }
+            if (fixBtn) fixBtn.disabled = false;
           }
         }
       };
