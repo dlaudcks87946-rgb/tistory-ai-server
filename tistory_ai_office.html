@@ -10056,16 +10056,29 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         </div>
       </div>
 
-      <!-- ✨ AI 원고 고퀄리티 3종 원클릭 다듬기 바 -->
-      <div id="report-polish-bar" class="bg-white rounded-2xl px-5 py-3 border border-purple-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-[11px]">✨ 원고 퀄리티 업그레이드</span>
-          <span id="polish-status-msg" class="text-slate-500 text-[11px] font-medium">발행 전 1클릭으로 말투·깊이·내부링크를 프로 에디터 수준으로 다듬어 보세요</span>
+      <!-- ✨ AI 원고 고퀄리티 3종 원클릭 다듬기 + 무료 AI 보조도구 1클릭 연결 바 -->
+      <div id="report-polish-bar" class="bg-white rounded-2xl px-5 py-3 border border-purple-200/80 shadow-2xs flex flex-col gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-[11px]">✨ 원고 퀄리티 업그레이드</span>
+            <span id="polish-status-msg" class="text-slate-500 text-[11px] font-medium">발행 전 1클릭으로 말투·깊이·내부링크를 프로 에디터 수준으로 다듬어 보세요</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-polish-btn="human_tone" onclick="ArticlePolishStudio.run('human_tone')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition cursor-pointer">🗣️ 진짜 사람 말투로 다듬기</button>
+            <button type="button" data-polish-btn="deepen_examples" onclick="ArticlePolishStudio.run('deepen_examples')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs transition cursor-pointer">📊 예시·수치·표 보강</button>
+            <button type="button" data-polish-btn="internal_links" onclick="ArticlePolishStudio.run('internal_links')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs transition cursor-pointer">🔗 내 DB 관련글 내부링크 추가</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-polish-btn="human_tone" onclick="ArticlePolishStudio.run('human_tone')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition cursor-pointer">🗣️ 진짜 사람 말투로 다듬기</button>
-          <button type="button" data-polish-btn="deepen_examples" onclick="ArticlePolishStudio.run('deepen_examples')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs transition cursor-pointer">📊 예시·수치·표 보강</button>
-          <button type="button" data-polish-btn="internal_links" onclick="ArticlePolishStudio.run('internal_links')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs transition cursor-pointer">🔗 내 DB 관련글 내부링크 추가</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-extrabold text-[10px]">🧰 무료 AI 보조도구 1클릭</span>
+            <span>현재 원고 주제를 자동 세팅해서 바로 열어드립니다</span>
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="FreeAiToolsHub.openPerplexity()" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-[11px] transition cursor-pointer" title="현재 주제로 Perplexity에서 최신 공식 기준·숫자 팩트체크를 바로 실행합니다">🔍 Perplexity 팩트체크</button>
+            <button type="button" onclick="FreeAiToolsHub.openImageFX()" class="px-3 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-bold text-[11px] transition cursor-pointer" title="현재 주제에 맞는 감성 영어 프롬프트를 클립보드에 자동 복사하고 Google ImageFX를 엽니다">🎨 ImageFX 프롬프트 복사+열기</button>
+            <button type="button" onclick="FreeAiToolsHub.openCapCut()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition cursor-pointer" title="저장한 숏폼(.webm)을 2차 편집할 수 있는 CapCut 무료 웹 에디터를 엽니다">✂️ CapCut 무료 웹 편집</button>
+          </div>
         </div>
       </div>
 
@@ -42503,9 +42516,15 @@ function closeAllModals() {
                 <i class="fa-solid fa-copy text-sky-500"></i><span>대본·태그 복사</span>
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              💡 <b>서버 오류 0%</b>: Railway 클라우드에서도 완벽 작동하는 100% 브라우저 HD 렌더링 엔진입니다. 저장된 <code>.webm</code> 영상은 <b>유튜브 쇼츠 · 틱톡 · 캡컷(CapCut)</b>에 바로 올릴 수 있어요!
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-orange-200/60">
+              <p class="text-[11px] text-slate-500">
+                💡 저장된 <code>.webm</code> 영상은 쇼츠·릴스·틱톡 바로 업로드하거나 CapCut에서 효과음만 추가할 수 있어요!
+              </p>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="FreeAiToolsHub.openImageFX(true)" class="px-2.5 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-bold text-[11px] cursor-pointer transition">🎨 ImageFX 배경 만들기</button>
+                <button type="button" onclick="FreeAiToolsHub.openCapCut()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] cursor-pointer transition">✂️ CapCut 웹 열기</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -44335,6 +44354,62 @@ function closeAllModals() {
             this.busy = false;
             document.querySelectorAll('[data-polish-btn]').forEach(b => b.disabled = false);
           }
+        }
+      };
+
+      // ========================================================
+      // 8. 🧰 무료 AI 보조도구 1클릭 연결 허브 (Perplexity · Google ImageFX · CapCut)
+      // ========================================================
+      window.FreeAiToolsHub = {
+        getCurrentTopic() {
+          const t1 = (document.getElementById('preview-title')?.textContent || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+          const t2 = (document.getElementById('input-topic')?.value || '').trim();
+          return (t2 || t1 || '2026 생활 핵심 정보').slice(0, 50);
+        },
+
+        buildImageFxPrompt(topic, isVertical = false) {
+          const low = (topic || '').toLowerCase();
+          const ratio = isVertical ? 'vertical 9:16 portrait composition, clean dark bottom area for subtitles' : 'wide 16:9 editorial blog cover composition';
+          let scene = 'modern cozy minimalist workspace with soft warm morning sunlight, clean aesthetic editorial photography';
+          if (/날씨|기온|비|눈|장마|미세먼지|옷차림|일교차|한파|폭염/.test(low)) {
+            scene = 'scenic Seoul city skyline and street view in crisp atmospheric daylight, subtle weather mood, editorial lifestyle photography';
+          } else if (/카페|커피|맛집|요리|레시피|음식/.test(low)) {
+            scene = 'aesthetic Korean artisan cafe table with warm coffee and plated dish, natural window light, magazine food photography';
+          } else if (/건강|식도염|수면|베개|영양제|비타민|운동|다이어트|검진/.test(low)) {
+            scene = 'serene bright morning wellness scene, clean linen bedroom and glass of water with fresh greenery, calm editorial photography';
+          } else if (/아이폰|갤럭시|통화녹음|배터리|스마트폰|노트북|ai|코딩|파이썬/.test(low)) {
+            scene = 'sleek modern smartphone and laptop on a warm wooden desk, soft ambient light, high-end tech editorial photography';
+          } else if (/여행|비행기|공항|ktx|기차|수하물|숙소|벚꽃|단풍/.test(low)) {
+            scene = 'aesthetic travel scene by window light with passport, camera and scenic view, cinematic warm film photography';
+          } else if (/지원금|연말정산|세금|보험|대출|청약|피부양자|환급|자동차세|금융/.test(low)) {
+            scene = 'clean modern Korean home desk with open notebook, pen, warm mug of tea and soft sunlight, trustworthy editorial photography';
+          } else if (/청소|살림|다이소|인테리어|정리|청소기|세탁기|에어컨/.test(low)) {
+            scene = 'sparkling clean cozy sunlit minimalist Korean living room interior, warm beige tones, architectural magazine photography';
+          }
+          return `${scene}, ${ratio}, ultra sharp, natural colors, no text, no watermark`;
+        },
+
+        openPerplexity() {
+          const topic = this.getCurrentTopic();
+          const q = `${topic} 2026 최신 공식 기준과 정확한 숫자만 출처 포함해서 핵심 요약해줘`;
+          if (navigator.clipboard) navigator.clipboard.writeText(q).catch(() => {});
+          window.open(`https://www.perplexity.ai/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener');
+          if (typeof showToast === 'function') showToast('🔍 Perplexity 팩트체크 창을 열었습니다! (질문도 클립보드에 복사됨)', 'success');
+        },
+
+        openImageFX(isVertical = false) {
+          const topic = this.getCurrentTopic();
+          const prompt = this.buildImageFxPrompt(topic, isVertical);
+          if (navigator.clipboard) navigator.clipboard.writeText(prompt).catch(() => {});
+          window.open('https://labs.google/fx/tools/image-fx', '_blank', 'noopener');
+          if (typeof showToast === 'function') {
+            showToast(`🎨 "${topic.slice(0, 18)}" 맞춤 ImageFX 영어 프롬프트가 복사되었습니다! 열린 창에 바로 Ctrl+V 하세요.`, 'success');
+          }
+        },
+
+        openCapCut() {
+          window.open('https://www.capcut.com/editor', '_blank', 'noopener');
+          if (typeof showToast === 'function') showToast('✂️ CapCut 무료 웹 에디터를 열었습니다! 저장한 숏폼(.webm)을 드래그해 바로 편집하세요.', 'info');
         }
       };
 
