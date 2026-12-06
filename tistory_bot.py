@@ -4391,9 +4391,44 @@ class CompetitorReverseAnalyzer:
         clean_topic = topic.strip()
         top_title = f"{clean_topic} 핵심 가이드 및 정리"
         top_snippet = f"{clean_topic}에 대한 기본적인 안내 글입니다."
+        naver_total_docs = None
+        top_blogs_context = ""
 
-        # 1. 포털(네이버) 실시간 상위 블로그 검색 스크랩
-        if REQUESTS_INSTALLED:
+        # 1-A. 네이버 개발자센터 공식 검색 API 우선 사용 (NAVER_CLIENT_ID / SECRET 설정 시 25,000건/일 무료 정밀 수집!)
+        naver_cid = (os.getenv("NAVER_CLIENT_ID") or "").strip()
+        naver_csec = (os.getenv("NAVER_CLIENT_SECRET") or "").strip()
+        used_naver_openapi = False
+        if REQUESTS_INSTALLED and naver_cid and naver_csec:
+            try:
+                api_url = "https://openapi.naver.com/v1/search/blog.json"
+                r = requests.get(
+                    api_url,
+                    params={"query": clean_topic, "display": 5, "sort": "sim"},
+                    headers={
+                        "X-Naver-Client-Id": naver_cid,
+                        "X-Naver-Client-Secret": naver_csec
+                    },
+                    timeout=5
+                )
+                if r.status_code == 200:
+                    j = r.json()
+                    naver_total_docs = int(j.get("total", 0))
+                    items = j.get("items") or []
+                    if items:
+                        used_naver_openapi = True
+                        strip_b = lambda s: re.sub(r"<[^>]+>", "", s or "").replace("&quot;", '"').replace("&amp;", "&").strip()
+                        top_title = strip_b(items[0].get("title")) or top_title
+                        top_snippet = strip_b(items[0].get("description")) or top_snippet
+                        top_blogs_context = "\n".join([
+                            f"  {idx+1}위: {strip_b(it.get('title'))} (요약: {strip_b(it.get('description'))[:90]})"
+                            for idx, it in enumerate(items[:3])
+                        ])
+                        print(f"[경쟁자 분석기] 🟢 네이버 공식 API 연동 성공! 총 문서수={naver_total_docs:,}건, 1위='{top_title[:30]}'")
+            except Exception as e:
+                print(f"[경쟁자 분석기] 네이버 공식 API 참고: {e}")
+
+        # 1-B. 네이버 공식 API 미설정 시 기본 검색 스크랩 폴백
+        if REQUESTS_INSTALLED and not used_naver_openapi:
             headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36"}
             try:
                 q = urllib.parse.quote(clean_topic)
@@ -4416,11 +4451,14 @@ class CompetitorReverseAnalyzer:
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
         result_data = None
         if api_key:
+            doc_info = f"- 네이버 블로그 총 문서수: {naver_total_docs:,}건\n" if naver_total_docs is not None else ""
+            top3_info = f"- 상위 1~3위 실제 블로그:\n{top_blogs_context}\n" if top_blogs_context else ""
             prompt = f"""당신은 검색엔진 상위 1% 전문 블로그 분석가입니다.
 키워드: "{clean_topic}"
 현재 포털 1위 경쟁자 글:
 - 제목: "{top_title}"
 - 본문 요약: "{top_snippet}"
+{doc_info}{top3_info}
 
 중요 규칙:
 - 반드시 "{clean_topic}" 키워드 성격에 100% 맞는 분석과 소제목을 작성하세요.
@@ -4493,6 +4531,11 @@ class CompetitorReverseAnalyzer:
                     "4. 자주 묻는 질문(FAQ)"
                 ]
             }
+
+        if naver_total_docs is not None:
+            result_data["naver_total_docs"] = naver_total_docs
+            comp_level = "블루오션 (상위 노출 매우 유리)" if naver_total_docs < 3000 else ("적정 경쟁 (공략 추천)" if naver_total_docs < 20000 else "경쟁 치열 (세부 롱테일 추천)")
+            result_data["estimated_chars"] = f"{result_data.get('estimated_chars', '약 2,100자')} · 네이버 총 문서 {naver_total_docs:,}건 ({comp_level})"
 
         # Railway PostgreSQL / SQLite 영구 DB에 자동 보관 (휘발성 제거!)
         try:
