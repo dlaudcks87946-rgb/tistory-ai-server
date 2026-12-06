@@ -787,7 +787,7 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
+            models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]
             res = None
             for m in models:
                 try:
@@ -994,77 +994,61 @@ class AgentLeeWriter:
 
 
 
-        prompt = f"""당신은 네이버/구글 검색 상위 1% 전문 블로거이자 실무 전문가입니다.
+        prompt = f"""당신은 독자들에게 "글이 진짜 쉽고 알차다, 광고성 AI 글이 아니라 사람이 직접 경험하고 정리한 것 같다"는 극찬을 받는 대한민국 상위 1% 티스토리 전문 에디터입니다.
 
 제목: "{title}"
-
-주제: "{clean_topic}"
-
+핵심 주제: "{clean_topic}"
 카테고리: {category}
-
-주요 키워드: {", ".join(tags)}
-
-
-
-독자가 검색창에 이 주제를 검색해서 들어왔을 때, 뻔한 껍데기 글이 아니라 진짜 알찬 정보와 실전 팁을 얻어 "정말 유익하다"고 느끼고 긴 시간 정독할 수 있도록 2,500자~3,500자 분량의 고품질 블로그 칼럼을 HTML로 완결성 있게 작성해 주세요.
-
-
-
-[주제별 맞춤 작성 지침]
+참고 키워드: {", ".join(tags)}
 
 {category_specific_guide}
 
 {rnd_guide}
 
+[최우선 글쓰기 원칙 — 기계적인 AI 문체 완전 탈피]
+1. 금지 표현 (절대 쓰지 마세요):
+   - "안녕하세요! 오늘은 ~에 대해 총정리해 드립니다" 같은 뻔한 상투적 인트로 금지
+   - "실무자의 마지막 당부", "정보를 습득하는 것에서 그치지 않고", "초보자도 바로 적용할 수 있나요?", "핵심 기준과 공식 절차를 순서대로 확인하시면" 같은 기계적 문장 절대 금지
+   - 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지
 
+2. 진짜 사람 블로거처럼 읽히는 글쓰기:
+   - [도입부]: 독자가 실제로 겪는 생생한 상황이나 고민으로 자연스럽게 이야기를 꺼내세요. (예: "막상 급하게 찾으려 하면 메뉴가 어디 숨어 있는지 헷갈리곤 하죠." 식의 따뜻한 구어체 존댓말 `~해요`, `~거든요`, `~더라고요` 자연스럽게 혼용)
+   - [모바일 가독성]: 한 문단(`<p>`)은 반드시 2~3문장 이내로 짧고 시원하게 끊어서 쓰세요.
+   - [핵심 3줄 요약 카드]: 도입부 직후, 바쁜 독자가 5초 만에 핵심만 챙길 수 있는 깔끔한 요약 박스를 넣으세요.
+   - [본문 4~5개 섹션 (`<h2>`)]: 추상적인 이론이 아니라, 실제 메뉴 경로, 정확한 수치/금액/기준, 실제 사용 팁, 흔히 하는 실수와 해결법을 풍부하고 구체적으로 쓰세요.
+   - [비교표 (`<table>`)]: 독자가 한눈에 비교할 수 있는 실속 있는 표를 최소 1개 이상 반드시 넣으세요. (빈칸이나 뻔한 문구 금지, 실제 정보로 채우기)
+   - [실전 체크리스트 (`<ul>`)]: 본문 후반부에 독자가 바로 따라 점검할 수 있는 구체적 행동 체크리스트 4가지를 `<h2>` 소제목 + `<ul><li><strong>핵심 제목:</strong> 구체적인 실천 설명</li></ul>` 형식으로 넣으세요.
+   - [진짜 궁금한 FAQ 3개]: 뻔한 질문 말고, 실제로 이 주제를 찾아본 사람들이 댓글로 제일 많이 물어보는 구체적 질문 3개와 명쾌한 답변을 쓰세요.
+   - [자연스러운 맺음말]: 과장 없이 담백하고 친절하게 마무리하세요.
 
-[공통 필수 작성 규칙]
+3. HTML 디자인 서식 규격 (깔끔한 현대 매거진 / 토스·브런치 스타일):
+   - 최외곽: `<div class="tistory-content-wrapper" style="line-height: 1.9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1e293b; font-size: 16px; letter-spacing: -0.015em;">...</div>`
+   - 소제목 `<h2>`: `<h2 style="font-size: 21px; font-weight: 800; color: #0f172a; margin: 42px 0 16px 0; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; letter-spacing: -0.02em;">1. 소제목</h2>`
+   - 본문 문단 `<p>`: `<p style="margin: 0 0 16px 0; line-height: 1.9; color: #334155; font-size: 15.5px;">...</p>`
+   - 요약/팁 박스: `<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; padding: 20px 22px; margin: 24px 0; border-radius: 12px;">...</div>`
+   - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14.5px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">` (`th` 배경 `#f1f5f9`, 글자 `#0f172a`, 패딩 `12px 14px`, `td` 패딩 `12px 14px`, 하단 테두리 `1px solid #e2e8f0`)
+   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,800자~4,000자 수준으로 충실하게 작성하세요."""
 
-1. 절대 추상적인 템플릿("노력하세요", "1단계: 환경설정, 2단계: 필수옵션" 식의 빈 껍데기)으로 얼버무리지 말고, 구체적인 이름, 수치, 실제 예시를 포함하세요.
-
-2. 서식 구조:
-
-   - 본문 전체를 <div class="tistory-content-wrapper" style="line-height: 1.85; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #333;">...</div>로 감싸세요.
-
-   - [도입부]: 독자의 현실적 고민 공감 + <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 18px; margin: 24px 0; border-radius: 8px;"><p style="margin: 0 0 8px 0; font-weight: bold; color: #15803d; font-size: 16px;">📌 핵심 3줄 요약</p>...</div>
-
-   - [본문 소제목]: <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">소제목</h2> 형태로 4~5개 논리적으로 전개.
-
-   - 가독성을 위한 표(<table>, 스타일 포함), 불렛포인트(<ul>, <ol>), 하이라이트 박스 적극 사용.
-
-   - [FAQ]: 자주 묻는 질문(Q&A) 3가지 필수 포함.
-
-   - [결론]: 핵심 요약 비교표 + 실무자의 실전 조언 팁 박스 + 독자와의 자연스러운 소통 맺음말.
-
-3. 출력 형식:
-
-   - 마크다운 백틱(```html 등)이나 불필요한 앞뒤 인사말 없이 오직 <div class="tistory-content-wrapper">로 시작해서 </div>로 끝나는 순수 HTML만 출력하세요.
-4. 완결성 최우선 지침:
-   - 중간에 절대 글이 잘리거나 미완성으로 끝나지 않도록 문장 밀도를 높이고, 반드시 [도입부] -> [본문 소제목 4개] -> [자주 묻는 질문 FAQ 3개] -> [총정리 요약 및 실무자 조언 박스] -> [맺음말] 순서로 한 글자도 빠짐없이 완전히 작성한 뒤 </div> 태그로 글을 마무리하세요.
-   - 분량 조절 실패로 문단이 중간에 뚝 끊기는 일이 없도록 기승전결을 끝까지 완결하세요.
-5. 주제 무관 금융/지원금 내용 삽입 절대 금지:
-   - 글의 주제가 정부 정책이나 금융/대출 복지가 아닌 경우, '정부지원금', '보조금 신청', '대출 혜택', '소득공제 환급', '신청 기한', '주민센터 방문' 등의 엉뚱한 금융 후킹 문구를 절대로 삽입하지 마세요.
-   - 오직 독자가 검색한 주제({clean_topic})의 본질적인 내용에만 100% 집중하여 전문적이고 실용적인 지식을 제공하세요."""
-
-
-
-        models = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
+        # 검증된 초고속 정상 응답 모델 순서 (thinkingConfig 미전송으로 HTTP 400 방지)
+        models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                 res = requests.post(url, json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.7, "maxOutputTokens": 4096, "thinkingConfig": {"thinkingBudget": 0}}
-                }, timeout=120)
+                    "generationConfig": {"temperature": 0.72, "maxOutputTokens": 6144}
+                }, timeout=45)
                 if res.status_code == 200:
                     data = res.json()
                     candidate = data.get("candidates", [{}])[0]
                     text = candidate.get("content", {}).get("parts", [{}])[0].get("text", "")
                     if text:
-                        # 끝맺음 및 태그 완결성 100% 보장 검증
                         completed_html = self._ensure_html_complete(text, clean_topic)
-                        if len(completed_html) > 800 and ("<h2" in completed_html or "<div" in completed_html):
+                        if len(completed_html) > 900 and ("<h2" in completed_html or "<div" in completed_html):
+                            print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 ({len(completed_html):,}자)")
                             return completed_html
+                else:
+                    print(f"[이과장 (Gemini AI)] ⚠️ {model} HTTP {res.status_code}: {res.text[:140]}")
             except Exception as e:
                 print(f"[이과장 (Gemini AI)] ⚠️ {model} 호출 중 예외: {e}")
                 continue
@@ -1111,37 +1095,11 @@ class AgentLeeWriter:
         if closing_tags:
             html += ''.join(closing_tags)
             
-        # 결론부/FAQ 존재 여부 확인
-        has_conclusion = any(k in html for k in ['[총정리]', '마치며', '실무자의 마지막', 'FAQ', '자주 묻는 질문', '질의응답'])
-        if not has_conclusion:
-            html += f"""
-<h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
-    자주 묻는 질문(FAQ) 및 핵심 총정리
-</h2>
-<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 18px 0;">
-    <p style="margin: 0 0 6px 0; font-weight: bold; color: #0f172a;">Q. 초보자도 바로 적용할 수 있나요?</p>
-    <p style="margin: 0 0 12px 0; font-size: 14px; color: #475569; line-height: 1.7;">A. 네, 안내해 드린 핵심 기준과 공식 절차를 순서대로 확인하시면 누구나 어렵지 않게 해결하실 수 있습니다.</p>
-    <p style="margin: 0 0 6px 0; font-weight: bold; color: #0f172a;">Q. 가장 유의해야 할 사항은 무엇인가요?</p>
-    <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.7;">A. 최신 변동 사항을 공식 누리집을 통해 사전에 재확인하시고, 기한이 있는 절차는 2~3일 전 여유 있게 접수하세요.</p>
-</div>
-<div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 16px 20px; margin: 20px 0; border-radius: 8px;">
-    <p style="margin: 0 0 6px 0; font-weight: bold; color: #15803d; font-size: 15px;">💡 실무자의 마지막 당부</p>
-    <p style="margin: 0; font-size: 14px; color: #166534; line-height: 1.8;">
-        정보를 습득하는 것에서 그치지 않고 직접 실천하는 것이 가장 중요합니다. 오늘 정리해 드린 <strong>{clean_topic}</strong> 핵심 체크포인트를 꼭 기억해 두세요!
-    </p>
-</div>
-<p style="margin-top: 20px; line-height: 1.85; color: #333;">
-    오늘 안내해 드린 내용이 유익하셨다면 공감과 구독 부탁드립니다. 추가로 궁금한 점이 있으시다면 언제든 댓글로 편하게 질문을 남겨주세요. 감사합니다!
-</p>
-"""
         if not html.strip().endswith('</div>'):
             html = html.strip() + '\n</div>'
-        html = AgentLeeWriter.inject_ai_images(html, clean_topic)
-        # [최엔지니어] 고단가 애드센스 스마트 슬롯 황금 배치 자동 주입
-        try:
-            html = AdSenseSmartSlotInjector.inject_smart_slots(html)
-        except Exception:
-            pass
+        # 더미 외부 사진 태그가 섞여 있으면 깔끔히 제거 (프론트엔드 에디토리얼 PNG 스튜디오에서 고화질 매거진 PNG로 렌더링)
+        html = re.sub(r'<figure[^>]*>.*?(?:unsplash\.com|pollinations\.ai|picsum\.photos).*?</figure>', '', html, flags=re.IGNORECASE | re.DOTALL)
+        html = re.sub(r'<img[^>]*(?:unsplash\.com|pollinations\.ai|picsum\.photos)[^>]*>', '', html, flags=re.IGNORECASE | re.DOTALL)
         return html
 
     @staticmethod
@@ -3874,7 +3832,7 @@ class CompetitorReverseAnalyzer:
 }}
 오직 순수 JSON만 출력하세요."""
 
-            models = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
+            models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
