@@ -21833,13 +21833,13 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
   </div>
 </div>
 <div style="background:#f0fdf4;border-left:5px solid #16a34a;padding:18px 20px;margin:22px 0;border-radius:10px;">
-  <p style="margin:0 0 8px 0;font-weight:800;color:#166534;font-size:15.5px;">💡 실무자의 마지막 당부</p>
+  <p style="margin:0 0 8px 0;font-weight:800;color:#166534;font-size:15.5px;">✨ 핵심 한 줄 정리</p>
   <p style="margin:0;font-size:14px;color:#14532d;line-height:1.8;">
-    정보를 습득하는 것에서 그치지 않고 직접 실천하는 것이 가장 중요합니다. 오늘 정리해 드린 <strong>${topic || '핵심 내용'}</strong> 체크포인트를 꼭 기억해 두세요!
+    오늘 정리해 드린 <strong>${topic || '핵심 내용'}</strong> 요약 중에서 지금 내 상황에 꼭 필요한 포인트부터 가볍게 참고해 보세요!
   </p>
 </div>
 <p style="font-size:15px;margin-top:24px;line-height:1.85;color:#334155;">
-  오늘 안내해 드린 내용이 유익하셨다면 공감과 구독 부탁드립니다. 추가로 궁금한 점이 있으시다면 언제든 댓글로 편하게 질문을 남겨주세요. 감사합니다!
+  오늘 안내해 드린 내용이 도움이 되셨다면 공감과 구독 부탁드립니다. 추가로 궁금한 점이 있으시면 댓글로 편하게 남겨주세요!
 </p>
 `;
       }
@@ -21857,20 +21857,35 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
         return null; // Key가 없으면 고품질 템플릿으로 폴백
       }
 
+      const tLow = (topic || '').toLowerCase();
+      let topicSectionRule = `- 후반부 정리 섹션은 키워드 성격에 맞춰 가장 자연스러운 소제목(예: '핵심 요약', '알아두면 좋은 꿀팁', '상황별 선택 기준' 등)을 직접 정하고 4가지 핵심 포인트를 <ul><li><strong>소주제:</strong> 설명</li></ul>로 정리하세요. (신청·서류·준비물 글이 아닌데 억지로 '체크리스트'를 쓰지 마세요!)`;
+      if (/날씨|기온|비 예보|눈 예보|장마|태풍|미세먼지|초미세먼지|황사|일교차|폭염|한파|옷차림|기상|예보/.test(tLow)) {
+        topicSectionRule = `- [날씨·기상 맞춤 구성]: '체크리스트'라는 말을 절대 쓰지 마세요! 대신 ① 시간대별 기온·강수·체감 흐름 ② 기온별 추천 옷차림·준비물 표 ③ 오늘 외출·생활 핵심 요약 4가지 ④ 날씨 Q&A 순으로 자연스럽게 작성하세요.`;
+      } else if (/추천|비교|후기|리뷰|장단점|순위|best|가성비|고르는|맛집|카페|꿀템/.test(tLow)) {
+        topicSectionRule = `- [비교·추천·리뷰 맞춤 구성]: '체크리스트' 대신 '상황별 선택 기준' 또는 '이런 분께 추천해요' 소제목으로 4가지 선택 포인트를 정리하세요.`;
+      } else if (/지원금|청년|계좌|보조금|수당|복지|월세|연말정산|환급|세금|건강보험|피부양자|청약|대출|신청|서류|과태료|보험|청구/.test(tLow)) {
+        topicSectionRule = `- [정책·신청 절차 맞춤 구성]: 자격 요건과 서류 점검이 꼭 필요한 주제이므로 후반부에 '신청 전 꼭 챙길 필수 체크리스트' 소제목으로 4가지 점검 항목을 정리하세요.`;
+      } else if (/설정|방법|사용법|오류|해결|아이폰|갤럭시|배터리|카톡|통화녹음|스마트폰|윈도우|맥북|ai|gpt|파이썬|엑셀/.test(tLow)) {
+        topicSectionRule = `- [IT·설정·방법 맞춤 구성]: '체크리스트' 대신 '알아두면 훨씬 편한 활용 꿀팁' 또는 '설정 시 자주 막히는 핵심 포인트' 소제목으로 4가지를 정리하세요.`;
+      } else if (/식도염|역류|베개|혈당|영양제|비타민|수면|다이어트|건강|운동|레시피|요리|효능|음식/.test(tLow)) {
+        topicSectionRule = `- [건강·음식·생활실천 맞춤 구성]: '체크리스트' 대신 '일상에서 바로 실천하는 관리 포인트' 소제목으로 4가지를 정리하세요.`;
+      }
+
       const prompt = `당신은 독자들에게 "글이 진짜 쉽고 알차다, 광고성 AI 글이 아니라 사람이 직접 경험하고 정리한 것 같다"는 극찬을 받는 대한민국 상위 1% 티스토리 전문 에디터입니다.
 주제: "${topic}"
 
-[최우선 글쓰기 원칙 — 기계적인 AI 문체 완전 탈피]
+[최우선 글쓰기 원칙 — 기계적인 AI 문체 및 획일적 소제목 완전 탈피]
 1. 절대 쓰지 말아야 할 금지 표현:
    - "안녕하세요! 오늘은 ~ 총정리해 드립니다", "실무자의 마지막 당부", "초보자도 바로 적용할 수 있나요?", "정보를 습득하는 것에서 그치지 않고" 같은 뻔한 AI 기계 문구 금지
    - 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 절대 금지
-2. 진짜 사람 블로거처럼 읽히는 글:
-   - [도입부]: 독자가 실제로 겪는 생생한 상황이나 고민으로 자연스럽게 이야기를 꺼내세요. 따뜻한 구어체 존댓말(~해요, ~거든요, ~더라고요)을 자연스럽게 섞어 쓰고, 한 문단(<p>)은 2~3문장 이내로 짧게 끊으세요.
+   - 키워드와 안 어울리는데 기계적으로 '체크리스트' 소제목을 끼워 넣는 행위 금지
+2. 키워드에 맞춰 유연하게 변하는 사람 블로거의 큰 틀:
+   - [도입부]: 독자가 실제로 겪는 생생한 상황이나 궁금증으로 자연스럽게 이야기를 꺼내세요. 따뜻한 구어체 존댓말(~해요, ~거든요, ~더라고요)을 자연스럽게 섞어 쓰고, 한 문단(<p>)은 2~3문장 이내로 짧게 끊으세요.
    - [핵심 3줄 요약 박스]: 바쁜 독자가 5초 만에 핵심만 챙길 수 있는 깔끔한 요약 카드를 넣으세요.
-   - [본문 소제목 4~5개 (<h2>)]: 실제 메뉴 경로, 정확한 수치/기준, 실사용 꿀팁, 흔히 하는 실수와 해결법을 구체적으로 쓰세요.
-   - [비교표 (<table>)]: 실제 정보가 담긴 실속 있는 비교표를 최소 1개 포함하세요.
-   - [실전 체크리스트 (<ul>)]: 후반부에 <li><strong>핵심 제목:</strong> 구체적 설명</li> 형태로 4가지를 정리하세요.
-   - [진짜 궁금한 FAQ 3개]: 실제로 이 주제를 찾은 독자가 가장 궁금해할 구체적인 질문 3개와 명쾌한 답변.
+   - [본문 소제목 4~5개 (<h2>)]: 글의 큰 틀(도입 → 핵심 정보/비교 → 주제 맞춤 정리 → Q&A)은 유지하되, 각 소제목과 내용은 반드시 "${topic}"의 성격에 맞게 매번 새롭게 구성하세요.
+   - [한눈에 보는 표 (<table>)]: 주제에 딱 맞는 실속 있는 정리/비교표를 최소 1개 포함하세요.
+   ${topicSectionRule}
+   - [진짜 궁금한 FAQ 3개]: 실제로 "${topic}"을(를) 찾은 독자가 가장 궁금해할 구체적인 질문 3개와 명쾌한 답변.
 3. 현대적 매거진 HTML 스타일:
    - 최외곽: <div class="tistory-content-wrapper" style="line-height:1.9;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;color:#1e293b;font-size:16px;">...</div>
    - H2 소제목: <h2 style="font-size:21px;font-weight:800;color:#0f172a;margin:40px 0 16px 0;padding-bottom:10px;border-bottom:2px solid #e2e8f0;">1. 제목</h2>
@@ -30735,36 +30750,155 @@ async function triggerRealPublish(payloadData = null) {
         return cv.toDataURL('image/png');
       }
 
-      // 3) Render 2x2 Actionable Checklist Editorial Card (1200x675 PNG)
-      function renderChecklistGridPng(topic, checklistItems, themeKey) {
+      // 키워드 성격별 3번째 에디토리얼 카드 & 숏폼 4컷 자동 매핑 (기계적 체크리스트 끼워넣기 제거!)
+      function getAdaptiveCardMeta(topic) {
+        const low = (topic || '').toLowerCase();
+        if (/날씨|기온|비 예보|눈 예보|장마|태풍|미세먼지|초미세먼지|황사|자외선|일교차|폭염|한파|옷차림|기상|예보/.test(low)) {
+          return {
+            eyebrow: 'DAILY WEATHER BRIEF · 오늘의 핵심 요약',
+            titleSuffix: '핵심 요약',
+            caption: `▲ 한눈에 보는 ${topic} 핵심 요약`,
+            footerLabel: '오늘의 핵심 포인트 요약',
+            badgeChar: '✦',
+            fileTag: '03_핵심요약',
+            shortsHeading: '🌤️ 오늘 꼭 기억할 3가지',
+            shortsLabel: '🌤️ 4컷 — 핵심 포인트 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '🌤️',
+            fallbackItems: [
+              { title: '시간대별 기온·체감 변화', desc: '오전과 오후의 기온 차이를 미리 살펴두고 외출 시간에 맞춰 대비하세요.' },
+              { title: '기온 맞춤 추천 옷차림', desc: '일교차나 바람 세기에 맞춰 입고 벗기 편한 겉옷을 챙기면 쾌적합니다.' },
+              { title: '강수·미세먼지 외출 팁', desc: '우산이나 마스크 필요 여부를 외출 직전 최신 예보로 한 번 더 확인하세요.' },
+              { title: '실내·건강 컨디션 관리', desc: '습도와 환기 타이밍을 맞춰 하루 종일 쾌적한 컨디션을 유지해 보세요.' }
+            ]
+          };
+        }
+        if (/추천|비교|후기|리뷰|장단점|순위|best|가성비|고르는|맛집|카페|꿀템/.test(low)) {
+          return {
+            eyebrow: 'SELECTION GUIDE · 현명한 선택 기준',
+            titleSuffix: '선택 기준 요약',
+            caption: `▲ 나에게 맞는 ${topic} 선택 기준 요약`,
+            footerLabel: '상황별 핵심 선택 포인트',
+            badgeChar: '★',
+            fileTag: '03_선택기준요약',
+            shortsHeading: '🏆 선택 기준 핵심 3가지',
+            shortsLabel: '🏆 4컷 — 선택 기준 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '🏆',
+            fallbackItems: [
+              { title: '핵심 스펙·특징 우선 비교', desc: '가장 자주 쓰게 될 핵심 기능과 특징부터 기준을 잡으면 선택이 쉬워집니다.' },
+              { title: '예산 대비 가성비 점검', desc: '가격대별 차이점을 한눈에 비교해 불필요한 지출을 줄여보세요.' },
+              { title: '실사용자 장단점 확인', desc: '광고 문구보다 실제 사용 후기에서 반복되는 장단점을 참고하는 게 정확합니다.' },
+              { title: '내 생활 패턴과 궁합', desc: '남들이 좋다는 제품보다 내 사용 환경에 꼭 맞는 옵션을 고르는 것이 최선입니다.' }
+            ]
+          };
+        }
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|스트레칭|혈압|레시피|요리|효능|음식|건강/.test(low)) {
+          return {
+            eyebrow: 'DAILY PRACTICE · 일상 실천 포인트',
+            titleSuffix: '핵심 실천 팁',
+            caption: `▲ 일상에서 바로 챙기는 ${topic} 핵심 팁`,
+            footerLabel: '일상 속 실천 요약',
+            badgeChar: '♥',
+            fileTag: '03_핵심실천팁',
+            shortsHeading: '🌿 일상 실천 팁 3가지',
+            shortsLabel: '🌿 4컷 — 일상 실천 팁 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '🌿',
+            fallbackItems: [
+              { title: '원인과 특징 먼저 이해하기', desc: '내 몸과 생활 습관에 어떤 요인이 영향을 주는지 가볍게 파악해 두세요.' },
+              { title: '도움 되는 습관 1가지 시작', desc: '한꺼번에 바꾸기보다 오늘 당장 실천 가능한 작은 습관부터 꾸준히 이어가세요.' },
+              { title: '피해야 할 요소 줄이기', desc: '부담을 주는 음식이나 습관을 조금씩 줄이는 것만으로도 체감 변화가 큽니다.' },
+              { title: '내 컨디션에 맞춰 조절', desc: '불편함이 계속된다면 무리하지 말고 전문가와 상담해 안전하게 관리하세요.' }
+            ]
+          };
+        }
+        if (/설정|방법|사용법|오류|해결|아이폰|갤럭시|배터리|카톡|카카오톡|통화녹음|스마트폰|윈도우|맥북|블루투스|저장공간|백업|ai|gpt|cursor|파이썬|코딩|엑셀/.test(low)) {
+          return {
+            eyebrow: 'QUICK TIPS · 실전 활용 핵심 팁',
+            titleSuffix: '핵심 활용 팁',
+            caption: `▲ 알아두면 편한 ${topic} 핵심 활용 팁`,
+            footerLabel: '따라 하기 핵심 포인트',
+            badgeChar: '⚡',
+            fileTag: '03_핵심활용팁',
+            shortsHeading: '⚡ 바로 써먹는 꿀팁 3가지',
+            shortsLabel: '⚡ 4컷 — 핵심 활용 팁 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '⚡',
+            fallbackItems: [
+              { title: '최신 버전·기본 옵션 확인', desc: '시작 전 앱이나 시스템이 최신 버전인지 확인하면 메뉴 위치를 쉽게 찾을 수 있어요.' },
+              { title: '단계별 설정 순서 따라하기', desc: '본문에 정리된 메뉴 경로대로 하나씩 켜두면 3분 안에 설정이 끝납니다.' },
+              { title: '자주 겪는 오류 대처법', desc: '작동이 안 될 때는 권한 설정이나 재시작 등 간단한 점검부터 해보세요.' },
+              { title: '실사용 효율 높이는 팁', desc: '단축 기능이나 자동화 옵션을 함께 써두면 매일 훨씬 편하게 활용할 수 있어요.' }
+            ]
+          };
+        }
+        if (/지원금|청년|계좌|보조금|수당|복지|월세|연말정산|환급|세금|건강보험|피부양자|청약|대출|신청|서류|과태료|보험|청구|출국|수하물|비행기/.test(low)) {
+          return {
+            eyebrow: 'PRACTICAL CHECKLIST · 신청 전 점검표',
+            titleSuffix: '체크리스트',
+            caption: `▲ 실행 전 꼭 확인하는 ${topic} 체크리스트`,
+            footerLabel: '신청 전 핵심 체크포인트',
+            badgeChar: '✓',
+            fileTag: '03_실전체크리스트',
+            shortsHeading: '✅ 신청 전 체크리스트 3선',
+            shortsLabel: '✅ 4컷 — 체크리스트 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '✅',
+            fallbackItems: [
+              { title: '자격 조건 및 대상 여부 확인', desc: '소득·연령·기간 등 기본 요건을 공식 기준에 맞춰 먼저 점검하세요.' },
+              { title: '필수 서류 및 증빙 미리 준비', desc: '발급 유효기간이 있는 서류는 접수 전에 최신본으로 준비해 두면 반려를 막을 수 있어요.' },
+              { title: '공식 신청 경로와 마감 기한', desc: '공식 포털과 접수 마감일을 미리 확인해 여유 있게 진행하세요.' },
+              { title: '접수 완료 및 결과 확인', desc: '신청 후 접수번호와 진행 상태를 저장해 두면 누락 없이 마무리됩니다.' }
+            ]
+          };
+        }
+        return {
+          eyebrow: 'KEY TAKEAWAYS · 핵심 요약 정리',
+          titleSuffix: '핵심 요약',
+          caption: `▲ 한눈에 정리하는 ${topic} 핵심 요약`,
+          footerLabel: '꼭 기억할 핵심 포인트',
+          badgeChar: '✦',
+          fileTag: '03_핵심요약',
+          shortsHeading: '📌 한눈에 보는 핵심 요약 3선',
+          shortsLabel: '📌 4컷 — 핵심 요약 3선 순차 팝업 (13.6~18.6초)',
+          shortsIcon: '📌',
+          fallbackItems: [
+            { title: '핵심 배경과 주요 변화', desc: '가장 중요하게 알아두어야 할 핵심 내용부터 한눈에 파악해 보세요.' },
+            { title: '실생활에 바로 쓰이는 정보', desc: '복잡한 설명 중 내 상황에 직접 도움이 되는 포인트만 쏙 뽑았습니다.' },
+            { title: '자주 헷갈리는 부분 정리', desc: '많은 분들이 오해하기 쉬운 기준이나 예외 사항을 깔끔하게 짚어드립니다.' },
+            { title: '최신 정보 확인 습관', desc: '상황에 따라 바뀔 수 있는 세부 내용은 필요할 때 한 번 더 확인해 두세요.' }
+          ]
+        };
+      }
+
+      // 3) Render 2x2 Adaptive Summary / Tip / Checklist Editorial Card (1200x675 PNG)
+      function renderChecklistGridPng(topic, checklistItems, themeKey, customHeading) {
         const W = 1200, H = 675;
         const cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
         const c = cv.getContext('2d');
         const th = THEMES[themeKey] || THEMES.editorial_white;
+        const meta = getAdaptiveCardMeta(topic);
 
         drawEditorialBackground(c, W, H, th);
 
         c.fillStyle = th.accent;
         c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'left';
-        c.fillText('PRACTICAL CHECKLIST · 실전 점검표', 72, 68);
+        c.fillText(meta.eyebrow, 72, 68);
         c.fillStyle = th.ink;
         const rawChkHead = (topic || '핵심 가이드').trim();
-        const chkFont = rawChkHead.length > 26 ? 25 : 30;
+        const headTitle = rawChkHead.length > 34 ? rawChkHead.slice(0, 34) + '…' : rawChkHead;
+        const cleanCustom = (customHeading || '').replace(/^[0-9]+[\.\)]\s*/, '').replace(/^\[[^\]]+\]\s*/, '').trim();
+        const displayTitle = (cleanCustom && cleanCustom.length >= 6 && cleanCustom.length <= 36)
+          ? cleanCustom
+          : `${headTitle} ${meta.titleSuffix}`;
+        const chkFont = displayTitle.length > 26 ? 25 : 30;
         c.font = `900 ${chkFont}px Pretendard, -apple-system, sans-serif`;
-        const headTitle = rawChkHead.length > 36 ? rawChkHead.slice(0, 36) + '…' : rawChkHead;
-        c.fillText(`${headTitle} 체크리스트`, 72, 114);
+        c.fillText(displayTitle, 72, 114);
         c.fillStyle = th.cardBorder;
         c.fillRect(72, 134, W - 144, 1.5);
 
-        const items = (checklistItems && checklistItems.length > 0 ? checklistItems : [
-          { title: '기본 설정 및 최신 상태 확인', desc: '시작 전 현재 버전과 필수 옵션이 정상적으로 활성화되어 있는지 먼저 점검하세요.' },
-          { title: '핵심 기능 단계별 적용', desc: '안내된 순서에 따라 메뉴를 하나씩 설정하고 테스트해 보며 익숙해지세요.' },
-          { title: '흔한 실수 및 예외 사항 점검', desc: '놓치기 쉬운 주의사항을 미리 체크하면 시행착오 없이 깔끔하게 해결됩니다.' },
-          { title: '주기적 관리 및 백업 습관화', desc: '한 번 설정해 둔 뒤에도 가끔 점검해 두면 오랫동안 쾌적하게 활용할 수 있어요.' }
-        ]).slice(0, 4);
+        const items = (checklistItems && checklistItems.length > 0 ? checklistItems : meta.fallbackItems).slice(0, 4);
+        let fbIdx = 0;
         while (items.length < 4) {
-          items.push({ title: '최종 점검 및 실전 활용', desc: '본문에서 정리한 핵심 포인트를 바탕으로 바로 적용해 보세요.' });
+          items.push(meta.fallbackItems[fbIdx % meta.fallbackItems.length]);
+          fbIdx++;
         }
 
         const cw = 514, ch = 198, gapX = 28, gapY = 26, sx = 72, sy = 166;
@@ -30789,11 +30923,11 @@ async function triggerRealPublish(payloadData = null) {
           rrect(c, x + 16, y + 26, 6, ch - 52, 3);
           c.fillStyle = col; c.fill();
 
-          // Circular Checkmark Badge
+          // Circular Adaptive Icon Badge
           c.fillStyle = col;
           c.beginPath(); c.arc(x + 56, y + 54, 18, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 16px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('✓', x + 56, y + 60);
+          c.fillText(meta.badgeChar, x + 56, y + 60);
 
           // Bold Item Title
           c.fillStyle = th.ink; c.font = '800 20px Pretendard, sans-serif'; c.textAlign = 'left';
@@ -30808,7 +30942,7 @@ async function triggerRealPublish(payloadData = null) {
         });
 
         c.fillStyle = th.muted; c.font = '600 13px Pretendard, sans-serif'; c.textAlign = 'center';
-        c.fillText(`✦ ${headTitle} · 실전 핵심 체크포인트`, W / 2, H - 30);
+        c.fillText(`✦ ${headTitle} · ${meta.footerLabel}`, W / 2, H - 30);
 
         return cv.toDataURL('image/png');
       }
@@ -30852,6 +30986,7 @@ async function triggerRealPublish(payloadData = null) {
         getTheme: () => currentTheme,
         setTheme,
         setLastTopic: (t) => { lastRenderedTopic = t; },
+        getAdaptiveCardMeta,
         renderCoverPng,
         renderSummaryBentoPng,
         renderChecklistGridPng,
@@ -30888,9 +31023,10 @@ async function triggerRealPublish(payloadData = null) {
 
       const sections = [];
       let checkpointH2Idx = -1;
+      let checkpointH2Title = '';
       const extractedChecklist = [];
 
-      const isTechOrHealth = /갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩/i.test(safeTopic);
+      const isTechOrHealth = /날씨|기온|비|눈|미세먼지|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
       const hasBadFinanceLeak = (str) => /공적연금|금융소득|사업자등록증|피부양자|임의계속가입|내 돈 지키는/i.test(str || '');
 
       h2Elements.forEach((h2, idx) => {
@@ -30919,8 +31055,9 @@ async function triggerRealPublish(payloadData = null) {
         if (!/faq|자주 묻는 질문|질의응답/i.test(titleTxt)) {
           sections.push({ title: titleTxt, desc: descTxt || secLis[0] || `${titleTxt} 핵심 내용을 알기 쉽게 정리했습니다.` });
         }
-        if (/체크포인트|체크리스트|준비사항|점검|마치며|꿀팁/i.test(titleTxt) && secLis.length > 0) {
+        if (/요약|정리|팁|꿀팁|기준|포인트|실천|주의|옷차림|외출|체크포인트|체크리스트|준비사항|점검|마치며/i.test(titleTxt) && secLis.length > 0) {
           checkpointH2Idx = idx;
+          checkpointH2Title = titleTxt;
           secLis.forEach(raw => {
             if (isTechOrHealth && hasBadFinanceLeak(raw)) return;
             const cleaned = raw.replace(/^(?:[0-9]{1,2}[\.\)]\s*|[①②③④⑤\-\*•]\s*)+/, '').trim();
@@ -30934,7 +31071,7 @@ async function triggerRealPublish(payloadData = null) {
         }
       });
 
-      // 체크리스트 섹션이 별도로 없으면 본문 전체 <li>에서 주제에 맞는 4건 추출
+      // 맞춤 정리 섹션이 별도로 없으면 본문 전체 <li>에서 주제에 맞는 4건 추출
       if (extractedChecklist.length < 3) {
         Array.from(body.querySelectorAll('li')).forEach(li => {
           const raw = li.textContent.trim();
@@ -30951,10 +31088,11 @@ async function triggerRealPublish(payloadData = null) {
         });
       }
 
-      // 3. 매거진급 고화질 PNG 3종 렌더링 (1200x675 실제 PNG!)
+      // 3. 매거진급 고화질 PNG 3종 렌더링 (1200x675 실제 PNG — 3번 카드는 키워드 성격별 자동 적응!)
+      const card3Meta = BlogEditorialImageStudio.getAdaptiveCardMeta(safeTopic);
       const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, rawH2Texts, activeTheme);
       const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, sections, activeTheme);
-      const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, extractedChecklist, activeTheme);
+      const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, extractedChecklist, activeTheme, checkpointH2Title);
 
       // 상단 이미지 스타일 컨트롤 바 (본문 복사 시 자동 제외됨!)
       const studioBar = document.createElement('div');
@@ -30989,7 +31127,7 @@ async function triggerRealPublish(payloadData = null) {
 
       const fig1 = createFigure(1, png1, `▲ ${safeTopic} 대표 썸네일`, '01_대표썸네일');
       const fig2 = createFigure(2, png2, `▲ 한눈에 보는 ${safeTopic} 핵심 3단계 요약`, '02_핵심3단계요약');
-      const fig3 = createFigure(3, png3, `▲ 실행 전 꼭 확인하는 ${safeTopic} 체크리스트`, '03_실전체크리스트');
+      const fig3 = createFigure(3, png3, card3Meta.caption, card3Meta.fileTag);
 
       // 본문 자연스러운 배치: 대표 썸네일(도입부/첫 H2 앞), 핵심 요약(2번째 H2 앞), 체크리스트(체크리스트 H2 뒤 또는 후반부)
       const h2List = body.querySelectorAll('h2');
@@ -42816,7 +42954,7 @@ function closeAllModals() {
               <button type="button" onclick="ViralShortsStudio.jumpScene(0)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">1.훅</button>
               <button type="button" onclick="ViralShortsStudio.jumpScene(1)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">2.핵심1</button>
               <button type="button" onclick="ViralShortsStudio.jumpScene(2)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">3.핵심2</button>
-              <button type="button" onclick="ViralShortsStudio.jumpScene(3)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">4.체크</button>
+              <button type="button" onclick="ViralShortsStudio.jumpScene(3)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">4.요약</button>
               <button type="button" onclick="ViralShortsStudio.jumpScene(4)" class="py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10px] font-extrabold cursor-pointer">5.CTA</button>
             </div>
           </div>
@@ -42871,7 +43009,7 @@ function closeAllModals() {
             </div>
 
             <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70 space-y-1.5">
-              <label class="block text-[11px] font-extrabold text-emerald-800">✅ 4컷 — 체크리스트 3선 순차 팝업 (13.6~18.6초)</label>
+              <label id="vs-chk-section-label" class="block text-[11px] font-extrabold text-emerald-800">📌 4컷 — 핵심 포인트 3선 순차 팝업 (13.6~18.6초)</label>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                 <input id="vs-chk-1" type="text" oninput="ViralShortsStudio.onEdit()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-semibold text-xs" />
                 <input id="vs-chk-2" type="text" oninput="ViralShortsStudio.onEdit()" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-semibold text-xs" />
@@ -43024,7 +43162,7 @@ function closeAllModals() {
             const clean = topic.replace(/^\[[^\]]+\]\s*/, '').slice(0, 28);
             suggestions = [
               { style: '호기심 유발형', badge: '🔥 호기심', title: `${clean}, 막상 해보면 제일 많이 놓치는 핵심 포인트 3가지`, reason: '실수 포인트를 짚어 모바일 검색 클릭률을 끌어올립니다.' },
-              { style: '숫자·리스트형', badge: '📊 숫자형', title: `2026 ${clean} 핵심 정리 5단계 — 3분 만에 끝내는 체크리스트`, reason: '구체적인 숫자와 소요 시간으로 읽기 부담을 낮춥니다.' },
+              { style: '숫자·리스트형', badge: '📊 숫자형', title: `2026 ${clean} 핵심 정리 5가지 — 3분 만에 끝내는 실전 요약`, reason: '구체적인 숫자와 소요 시간으로 읽기 부담을 낮춥니다.' },
               { style: '손실 회피형', badge: '💡 놓침주의', title: `${clean} 그냥 넘어가면 손해 보는 조건과 꼭 챙길 기준 정리`, reason: '손실 회피 심리를 자연스럽게 자극해 클릭을 유도합니다.' },
               { style: '실전 경험형', badge: '✨ 실전후기', title: `직접 찾아보고 정리한 ${clean} 가장 빠른 해결 순서`, reason: '실제 사용자 시점의 친근한 말투로 신뢰도를 높입니다.' },
               { style: '검색 최적화형', badge: '🎯 SEO정석', title: `${clean} 완벽 가이드: 신청 기준·방법·주의사항 한눈에 비교`, reason: '핵심 키워드를 앞배치해 네이버·구글 색인에 유리합니다.' }
@@ -43379,21 +43517,31 @@ function closeAllModals() {
           }
           const defaultTags = (tagList.length ? tagList.slice(0, 4).join(' ') : '#2026생활정보 #꿀팁') + ' #쇼츠 #저장필수';
 
+          const adaptiveMeta = (window.BlogEditorialImageStudio && BlogEditorialImageStudio.getAdaptiveCardMeta)
+            ? BlogEditorialImageStudio.getAdaptiveCardMeta(cleanTitle)
+            : { shortsHeading: '📌 한눈에 보는 핵심 요약 3선', shortsLabel: '📌 4컷 — 핵심 포인트 3선 순차 팝업 (13.6~18.6초)', shortsIcon: '📌', badgeChar: '✦' };
+
           this.data = {
             hookBadge: '🚨 지금 모르면 손해! 20초 요약',
             hookTitle: cleanTitle.slice(0, 46),
-            p1Title: (h2s[0] || '가장 먼저 체크할 핵심 기준').slice(0, 30),
-            p1Desc: (pTexts[0] || '핵심 조건과 변경된 기준을 먼저 알면 시간과 비용을 크게 아낄 수 있습니다.').slice(0, 86),
-            p2Title: (h2s[1] || '실수 없이 바로 적용하는 방법').slice(0, 30),
-            p2Desc: (pTexts[1] || pTexts[0] || '단계별 절차와 주의사항을 순서대로 따라 하면 누구나 쉽게 마무리할 수 있어요.').slice(0, 86),
+            p1Title: (h2s[0] || '가장 먼저 확인할 핵심 내용').slice(0, 30),
+            p1Desc: (pTexts[0] || '가장 중요한 기준과 핵심 내용을 20초 만에 알기 쉽게 정리해 드립니다.').slice(0, 86),
+            p2Title: (h2s[1] || '실생활에서 바로 쓰는 핵심 팁').slice(0, 30),
+            p2Desc: (pTexts[1] || pTexts[0] || '복잡한 내용 중 꼭 기억해야 할 포인트만 깔끔하게 골라 담았습니다.').slice(0, 86),
             checks: [
-              (lis[0] || '핵심 조건과 신청 대상 먼저 확인하기').slice(0, 32),
-              (lis[1] || '헷갈리는 주의사항과 기한 미리 체크하기').slice(0, 32),
-              (lis[2] || '공식 경로에서 안전하게 최종 확인하기').slice(0, 32)
+              (lis[0] || '핵심 내용과 주요 기준 먼저 살펴보기').slice(0, 32),
+              (lis[1] || '헷갈리기 쉬운 포인트 미리 짚어두기').slice(0, 32),
+              (lis[2] || '내 상황에 맞춰 가볍게 적용해 보기').slice(0, 32)
             ],
+            scene4Heading: adaptiveMeta.shortsHeading || '📌 한눈에 보는 핵심 요약 3선',
+            scene4Icon: adaptiveMeta.shortsIcon || '📌',
+            scene4BadgeChar: adaptiveMeta.badgeChar || '✦',
             ctaText: '나중에 찾지 말고 지금 저장! 📌',
             hashtags: defaultTags
           };
+
+          const lbl4 = document.getElementById('vs-chk-section-label');
+          if (lbl4) lbl4.textContent = adaptiveMeta.shortsLabel || '📌 4컷 — 핵심 포인트 3선 순차 팝업 (13.6~18.6초)';
 
           const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
           setVal('vs-hook-badge', this.data.hookBadge);
@@ -43644,7 +43792,7 @@ function closeAllModals() {
           ctx.stroke();
 
           // High-clarity vector/emoji hero badge per scene
-          const icons = ['⚡', '📌', '💡', '✅', '📌'];
+          const icons = ['⚡', '📌', '💡', this.data.scene4Icon || '📌', '📌'];
           ctx.font = '88px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -43842,11 +43990,11 @@ function closeAllModals() {
             const dLines = this._wrapText(ctx, pDesc, W - 176, 4);
             dLines.forEach((l, i) => ctx.fillText(l, 88, 825 + i * 52));
           } else if (sceneIdx === 3) {
-            // SCENE 4: CHECKLIST 3선 (Sequential Pop-In)
+            // SCENE 4: ADAPTIVE SUMMARY / TIPS / CHECKLIST 3선 (Sequential Pop-In)
             ctx.font = '900 42px "Pretendard", "Malgun Gothic", sans-serif';
             ctx.fillStyle = th.textMain;
             ctx.textAlign = 'center';
-            ctx.fillText('✅ 지금 꼭 확인할 3가지', W / 2, 545);
+            ctx.fillText(this.data.scene4Heading || '📌 한눈에 보는 핵심 요약 3선', W / 2, 545);
 
             this.data.checks.forEach((txt, idx) => {
               const delay = 0.25 + idx * 0.85;
@@ -43862,16 +44010,16 @@ function closeAllModals() {
               ctx.strokeStyle = th.cardBorder;
               ctx.stroke();
 
-              // Emerald check circle
+              // Adaptive badge circle
               ctx.beginPath();
               ctx.arc(108, y + 59, 28, 0, Math.PI * 2);
               ctx.fillStyle = th.checkBg;
               ctx.fill();
-              ctx.font = '900 30px sans-serif';
+              ctx.font = '900 28px sans-serif';
               ctx.fillStyle = '#FFFFFF';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              ctx.fillText('✓', 108, y + 61);
+              ctx.fillText(this.data.scene4BadgeChar || '✦', 108, y + 61);
 
               // Checklist text
               ctx.font = '800 28px "Pretendard", "Malgun Gothic", sans-serif';
@@ -44028,7 +44176,7 @@ function closeAllModals() {
             `[3컷 · 8.6~13.6초 핵심 포인트 2]`,
             `${this.data.p2Title} — ${this.data.p2Desc}`,
             ``,
-            `[4컷 · 13.6~18.6초 체크리스트 3선]`,
+            `[4컷 · 13.6~18.6초 ${this.data.scene4Heading || '핵심 요약 3선'}]`,
             `1) ${this.data.checks[0]}`,
             `2) ${this.data.checks[1]}`,
             `3) ${this.data.checks[2]}`,
