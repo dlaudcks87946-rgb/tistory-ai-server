@@ -10075,9 +10075,47 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <span>현재 원고 주제를 자동 세팅해서 바로 열어드립니다</span>
           </span>
           <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="ArticleFactChecker.run(false, true)" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] transition cursor-pointer shadow-2xs" title="현재 원고의 수치·기준·사실 여부를 실시간 뉴스 근거와 대조하여 정밀 팩트체크합니다">✅ 원고 자동 팩트체크</button>
             <button type="button" onclick="FreeAiToolsHub.openPerplexity()" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold text-[11px] transition cursor-pointer" title="현재 주제로 Perplexity에서 최신 공식 기준·숫자 팩트체크를 바로 실행합니다">🔍 Perplexity 팩트체크</button>
             <button type="button" onclick="FreeAiToolsHub.openImageFX()" class="px-3 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-bold text-[11px] transition cursor-pointer" title="현재 주제에 맞는 감성 영어 프롬프트를 클립보드에 자동 복사하고 Google ImageFX를 엽니다">🎨 ImageFX 프롬프트 복사+열기</button>
             <button type="button" onclick="FreeAiToolsHub.openCapCut()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-[11px] transition cursor-pointer" title="저장한 숏폼(.webm)을 2차 편집할 수 있는 CapCut 무료 웹 에디터를 엽니다">✂️ CapCut 무료 웹 편집</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🔎 원고 작성 완료 시 자동 실행되는 실시간 팩트체크 리포트 카드 -->
+      <div id="auto-factcheck-card" class="hidden bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden text-xs">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 px-5 py-3.5 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow-xs">🔎</span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-extrabold text-sm text-slate-900">AI 자동 팩트체크 리포트</h3>
+                <span id="fc-score-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black">검증 대기</span>
+                <span id="fc-counts-badge" class="text-[11px] font-bold text-slate-500"></span>
+              </div>
+              <p id="fc-summary-text" class="text-[11px] text-slate-600 mt-0.5">원고 작성이 완료되면 최신 뉴스·공식 기준과 대조해 수치와 사실 여부를 자동 검증합니다.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="fc-btn-autofix" onclick="ArticleFactChecker.applyAutoFix()" class="hidden px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-extrabold text-xs transition cursor-pointer shadow-xs">
+              🔧 지적 항목 원고에 자동 수정 반영
+            </button>
+            <button type="button" id="fc-btn-rerun" onclick="ArticleFactChecker.run(false, true)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs transition cursor-pointer">
+              🔄 다시 팩트체크
+            </button>
+            <button type="button" onclick="ArticleFactChecker.toggleBody()" id="fc-btn-toggle" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 font-bold text-xs transition cursor-pointer">
+              접기
+            </button>
+          </div>
+        </div>
+        <!-- Body -->
+        <div id="fc-body-wrap" class="p-4 sm:p-5 space-y-3">
+          <div id="fc-claims-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+          <div id="fc-sources-wrap" class="hidden pt-2.5 border-t border-slate-100">
+            <div class="text-[11px] font-extrabold text-slate-500 mb-1.5">📰 실시간 검증에 참고한 최신 뉴스·출처:</div>
+            <div id="fc-sources-list" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
       </div>
@@ -44412,6 +44450,249 @@ function closeAllModals() {
           if (typeof showToast === 'function') showToast('✂️ CapCut 무료 웹 에디터를 열었습니다! 저장한 숏폼(.webm)을 드래그해 바로 편집하세요.', 'info');
         }
       };
+
+      // ========================================================
+      // 9. 🔎 원고 완료 시 자동 팩트체크 + 원클릭 자동 교정 (ArticleFactChecker)
+      // ========================================================
+      window.ArticleFactChecker = {
+        busy: false,
+        lastCheckedSig: '',
+        lastResult: null,
+        debounceTimer: null,
+        initializedAt: Date.now(),
+
+        _getSignature(title, html) {
+          const clean = (html || '').replace(/<figure[\s\S]*?<\/figure>/gi, '').replace(/<[^>]+>/g, '').replace(/\s+/g, '').slice(0, 600);
+          return `${(title || '').trim()}::${clean.length}::${clean.slice(0, 120)}`;
+        },
+
+        toggleBody() {
+          const b = document.getElementById('fc-body-wrap');
+          const btn = document.getElementById('fc-btn-toggle');
+          if (!b) return;
+          const hidden = b.classList.toggle('hidden');
+          if (btn) btn.textContent = hidden ? '펼치기' : '접기';
+        },
+
+        scheduleAutoCheck() {
+          // 초기 페이지 로드 직후(기본 데모 화면)에는 불필요한 자동 호출 방지 — 실제 새 원고가 작성되었을 때만 자동 실행!
+          if (Date.now() - this.initializedAt < 3200) return;
+          if (this.debounceTimer) clearTimeout(this.debounceTimer);
+          this.debounceTimer = setTimeout(() => {
+            const bodyEl = document.getElementById('preview-body');
+            if (!bodyEl) return;
+            const txt = (bodyEl.innerText || '').trim();
+            const h2Count = bodyEl.querySelectorAll('h2').length;
+            if (h2Count < 2 || txt.length < 450 || txt.includes('실시간 연구 성과 100% 통합 원고 생성 중')) return;
+            const title = (document.getElementById('preview-title')?.textContent || '').trim();
+            const sig = this._getSignature(title, bodyEl.innerHTML);
+            if (sig === this.lastCheckedSig) return;
+            this.run(true, false);
+          }, 1300);
+        },
+
+        async run(isAuto = false, force = false) {
+          if (this.busy) return;
+          const card = document.getElementById('auto-factcheck-card');
+          const bodyWrap = document.getElementById('fc-body-wrap');
+          const listEl = document.getElementById('fc-claims-list');
+          const scoreBadge = document.getElementById('fc-score-badge');
+          const countsBadge = document.getElementById('fc-counts-badge');
+          const summaryEl = document.getElementById('fc-summary-text');
+          const fixBtn = document.getElementById('fc-btn-autofix');
+          const rerunBtn = document.getElementById('fc-btn-rerun');
+          const srcWrap = document.getElementById('fc-sources-wrap');
+
+          const bodyEl = document.getElementById('preview-body');
+          const titleEl = document.getElementById('preview-title');
+          if (!bodyEl || !card) return;
+
+          const title = (titleEl ? titleEl.textContent : '').replace(/^\[[^\]]+\]\s*/, '').trim();
+          const topic = (document.getElementById('input-topic')?.value || title).trim();
+          const cleanHtml = typeof getCleanPublishHtml === 'function' ? getCleanPublishHtml(bodyEl.innerHTML) : bodyEl.innerHTML;
+          if (!cleanHtml || cleanHtml.length < 150) {
+            if (!isAuto && typeof showToast === 'function') showToast('먼저 원고를 작성한 뒤 팩트체크를 실행해 주세요!', 'warning');
+            return;
+          }
+
+          const sig = this._getSignature(title, cleanHtml);
+          if (!force && sig === this.lastCheckedSig && this.lastResult) {
+            card.classList.remove('hidden');
+            return;
+          }
+
+          this.busy = true;
+          this.lastCheckedSig = sig;
+          card.classList.remove('hidden');
+          if (bodyWrap) bodyWrap.classList.remove('hidden');
+          if (fixBtn) fixBtn.classList.add('hidden');
+          if (srcWrap) srcWrap.classList.add('hidden');
+          if (rerunBtn) rerunBtn.disabled = true;
+
+          if (scoreBadge) {
+            scoreBadge.className = 'px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black';
+            scoreBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>자동 팩트체크 중...';
+          }
+          if (countsBadge) countsBadge.textContent = '';
+          if (summaryEl) summaryEl.textContent = `"${title.slice(0, 36)}" 원고의 수치·기준·사실 여부를 실시간 한국 뉴스·공식 기준과 대조하고 있습니다...`;
+          if (listEl) {
+            listEl.innerHTML = '<div class="col-span-full p-5 rounded-xl bg-indigo-50/50 border border-indigo-100 text-center text-indigo-700 font-bold"><i class="fa-solid fa-magnifying-glass fa-bounce mr-2"></i>원고 내 핵심 수치와 주장을 하나씩 사실 검증하는 중입니다 (약 3~6초)...</div>';
+          }
+
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/article/factcheck`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, topic, html: cleanHtml })
+            });
+            const data = await res.json();
+            if (data && data.success) {
+              this.lastResult = data;
+              this.renderResult(data);
+              if (typeof addLog === 'function') {
+                addLog('한연구원', `🔎 [자동 팩트체크 완료] 신뢰도 ${data.overall_score}점 (${data.overall_verdict}) — 확인 ${data.counts?.verified || 0} / 주의 ${data.counts?.caution || 0} / 오류 ${data.counts?.error || 0}`, 'text-cyan-400');
+              }
+              if (!isAuto && typeof showToast === 'function') {
+                showToast(`🔎 팩트체크 완료! 신뢰도 ${data.overall_score}점 (${data.overall_verdict})`, 'success');
+              }
+            } else {
+              if (summaryEl) summaryEl.textContent = data?.error || '팩트체크 결과를 가져오지 못했습니다.';
+              if (listEl) listEl.innerHTML = '';
+            }
+          } catch (e) {
+            if (summaryEl) summaryEl.textContent = '서버 연결 후 팩트체크를 다시 시도해 주세요.';
+            if (listEl) listEl.innerHTML = '';
+          } finally {
+            this.busy = false;
+            if (rerunBtn) rerunBtn.disabled = false;
+          }
+        },
+
+        renderResult(d) {
+          const scoreBadge = document.getElementById('fc-score-badge');
+          const countsBadge = document.getElementById('fc-counts-badge');
+          const summaryEl = document.getElementById('fc-summary-text');
+          const listEl = document.getElementById('fc-claims-list');
+          const fixBtn = document.getElementById('fc-btn-autofix');
+          const srcWrap = document.getElementById('fc-sources-wrap');
+          const srcList = document.getElementById('fc-sources-list');
+
+          const score = Number(d.overall_score || 85);
+          const cnt = d.counts || { verified: 0, caution: 0, error: 0 };
+          const hasIssues = (cnt.error || 0) + (cnt.caution || 0) > 0;
+
+          if (scoreBadge) {
+            const cls = cnt.error > 0
+              ? 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-black'
+              : (score >= 85 && cnt.caution <= 1
+                ? 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black'
+                : 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black');
+            scoreBadge.className = cls;
+            scoreBadge.textContent = `${score}점 · ${d.overall_verdict || '검증 완료'}`;
+          }
+          if (countsBadge) {
+            countsBadge.textContent = `✅ 확인 ${cnt.verified || 0} · ⚠️ 변동주의 ${cnt.caution || 0} · ❌ 수정필요 ${cnt.error || 0} (${d.checked_at || ''})`;
+          }
+          if (summaryEl) summaryEl.textContent = d.summary || '핵심 수치와 기준 검증이 완료되었습니다.';
+
+          if (fixBtn) {
+            fixBtn.classList.toggle('hidden', !hasIssues);
+          }
+
+          if (listEl) {
+            const claims = d.claims || [];
+            listEl.innerHTML = claims.map(c => {
+              const st = c.status || 'verified';
+              const meta = st === 'error'
+                ? { bg: 'bg-rose-50/80 border-rose-200', pill: 'bg-rose-600 text-white', label: '❌ 오류·수정 필요' }
+                : (st === 'caution'
+                  ? { bg: 'bg-amber-50/80 border-amber-200', pill: 'bg-amber-500 text-white', label: '⚠️ 최신 변동 확인' }
+                  : { bg: 'bg-emerald-50/60 border-emerald-200', pill: 'bg-emerald-600 text-white', label: '✅ 사실 확인됨' });
+              return `
+                <div class="p-3 rounded-xl border ${meta.bg} flex flex-col justify-between gap-1.5">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="px-2 py-0.5 rounded-full ${meta.pill} text-[10px] font-black">${meta.label}</span>
+                      <span class="text-[10px] font-bold text-slate-500 truncate">${c.source_hint || ''}</span>
+                    </div>
+                    <div class="font-extrabold text-slate-900 text-xs leading-snug">${c.claim || ''}</div>
+                    <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${c.detail || ''}</p>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+
+          const sources = d.sources || [];
+          if (srcWrap && srcList) {
+            if (sources.length > 0) {
+              srcWrap.classList.remove('hidden');
+              srcList.innerHTML = sources.map(s => `
+                <a href="${s.url || '#'}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-[10.5px] font-bold transition truncate max-w-[260px]" title="${s.title || ''}">
+                  🔗 ${(s.title || '참고 출처').slice(0, 34)}
+                </a>
+              `).join('');
+            } else {
+              srcWrap.classList.add('hidden');
+            }
+          }
+        },
+
+        async applyAutoFix() {
+          if (this.busy || !this.lastResult) return;
+          const issues = (this.lastResult.claims || []).filter(c => c.status === 'error' || c.status === 'caution');
+          if (!issues.length) return;
+
+          const bodyEl = document.getElementById('preview-body');
+          const titleEl = document.getElementById('preview-title');
+          const fixBtn = document.getElementById('fc-btn-autofix');
+          if (!bodyEl) return;
+
+          const title = (titleEl ? titleEl.textContent : '').replace(/^\[[^\]]+\]\s*/, '').trim();
+          const cleanHtml = typeof getCleanPublishHtml === 'function' ? getCleanPublishHtml(bodyEl.innerHTML) : bodyEl.innerHTML;
+
+          this.busy = true;
+          if (fixBtn) { fixBtn.disabled = true; fixBtn.textContent = '⏳ 지적 사항 원고에 반영 중...'; }
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/article/factcheck_fix`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, html: cleanHtml, issues })
+            });
+            const j = await res.json();
+            if (j && j.success && j.html) {
+              bodyEl.innerHTML = j.html;
+              try {
+                if (typeof ensureVisualMediaOnReport === 'function') ensureVisualMediaOnReport(title, true);
+              } catch (e) {}
+              if (window.ReportQualityBar) window.ReportQualityBar.update();
+              if (window.RealRndReportAudit) window.RealRndReportAudit.update(false);
+              if (typeof showToast === 'function') showToast(j.message || '🔧 팩트체크 지적 사항이 원고에 자동 수정 반영되었습니다!', 'success');
+              this.busy = false;
+              this.lastCheckedSig = '';
+              // 교정 완료 후 재검증 자동 실행!
+              setTimeout(() => this.run(false, true), 400);
+              return;
+            } else {
+              if (typeof showToast === 'function') showToast(j?.error || '자동 수정에 실패했습니다.', 'warning');
+            }
+          } catch (e) {
+            if (typeof showToast === 'function') showToast('자동 수정 중 네트워크 오류가 발생했습니다.', 'error');
+          } finally {
+            this.busy = false;
+            if (fixBtn) { fixBtn.disabled = false; fixBtn.textContent = '🔧 지적 항목 원고에 자동 수정 반영'; }
+          }
+        }
+      };
+
+      // 원고 본문(#preview-body)에 새 완성 원고가 들어오면 자동으로 팩트체크 예약 실행!
+      setTimeout(() => {
+        const pb = document.getElementById('preview-body');
+        if (pb && typeof MutationObserver !== 'undefined') {
+          const fcObs = new MutationObserver(() => window.ArticleFactChecker.scheduleAutoCheck());
+          fcObs.observe(pb, { childList: true, subtree: false });
+        }
+      }, 600);
 
       window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
       window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
