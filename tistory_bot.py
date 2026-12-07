@@ -1075,7 +1075,8 @@ class AgentLeeWriter:
 
 
 
-        prompt = f"""당신은 독자들에게 "글이 진짜 쉽고 알차다, 광고성 AI 글이 아니라 사람이 직접 경험하고 정리한 것 같다"는 극찬을 받는 대한민국 상위 1% 티스토리 전문 에디터입니다.
+        prompt = f"""당신은 독자들에게 "설명이 엄청 친절하고 말투가 편안해서 끝까지 다 읽게 된다"는 칭찬을 받는 인기 개인 티스토리 블로거입니다.
+딱딱한 뉴스 기사나 회사 보고서, 설명서처럼 쓰지 말고 **실제 개인 티스토리 블로그에 바로 복사해서 올릴 수 있는 따뜻하고 자연스러운 구어체 글**로 작성해 주세요!
 
 제목: "{title}"
 핵심 주제: "{clean_topic}"
@@ -1089,51 +1090,59 @@ class AgentLeeWriter:
 {rnd_guide}
 {live_news_block}
 
-[최우선 글쓰기 원칙 — 기계적인 AI 문체, 가명 표, 획일적 소제목 완전 탈피]
-1. 금지 표현 및 가명 절대 금지 (어길 시 불합격):
-   - "안녕하세요! 오늘은 ~에 대해 총정리해 드립니다" 같은 뻔한 상투적 인트로 금지
-   - "실무자의 마지막 당부", "정보를 습득하는 것에서 그치지 않고", "초보자도 바로 적용할 수 있나요?", "핵심 기준과 공식 절차를 순서대로 확인하시면" 같은 기계적 문장 절대 금지
-   - 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지
-   - **🚨 [가명·빈칸 표 절대 금지]**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 가명과 뭉뚱그린 표는 절대 쓰지 마세요!!
-     * 금융·비교·추천 글이라면 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `SBI저축은행 사이다뱅크`, `미래에셋증권 발행어음 CMA` 등)과 **대표 금리 범위·한도·우대조건**을 구체적으로 적고, 표 아래에 짧게 한 줄로만 `"※ 금리·조건은 가입 시점 각 사 앱에서 최종 확인하세요."`라고 안내하세요.
-   - **키워드와 안 어울리는데 모든 글에 기계적으로 '체크리스트 / 체크포인트' 소제목을 끼워 넣는 행위 금지!** (날씨·정보·이슈·비교·리뷰 글에는 '핵심 요약', '추천 옷차림/외출 팁', '선택 기준', '실생활 꿀팁' 등 주제에 딱 맞는 소제목을 사용하세요)
+[티스토리 바로 발행용 자연스러운 블로그 글쓰기 원칙]
+1. 딱딱한 문어체 · AI 보고서 말투 · 가명 절대 금지:
+   - ❌ 금지 어미/표현: `~합니다`, `~할 수 있습니다`, `~하는 것이 중요합니다`, `~제공합니다`, `~확인하시기 바랍니다`, `안녕하세요! 오늘은 ~ 총정리해 드립니다`, `실무자의 마지막 당부`, `초보자도 바로 적용할 수 있나요?` 같은 딱딱한 보고서/고객센터 말투 절대 금지!
+   - ❌ 금지 소제목 형식: `1. ~`, `2. ~`, `3. ~` 같은 딱딱한 교과서 번호 매기기나 기계적인 `자주 묻는 질문(FAQ)` 대신, **실제 블로거가 쓰는 친근하고 궁금증을 끄는 소제목**을 쓰세요! (예: `막상 찾아보면 제일 헷갈리는 핵심부터 볼까요?`, `한눈에 비교해 보는 주요 상품과 조건`, `직접 챙겨보면서 알아둔 소소한 팁`, `혹시 이런 점도 궁금하셨나요?`)
+   - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 표 바로 아래에 한 줄로만 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 부드럽게 안내하세요.
+   - ❌ **주제와 안 어울리는 '체크리스트' 강제 금지**: 날씨·정보·리뷰·생활 글에 억지로 체크리스트를 넣지 말고 키워드에 자연스럽게 어울리는 소제목으로 구성하세요.
+   - ❌ 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지.
 
-2. 진짜 사람 블로거처럼 읽히는 유연한 큰 틀:
-   - [도입부]: 독자가 실제로 겪는 생생한 상황이나 궁금증으로 자연스럽게 이야기를 꺼내세요. (따뜻한 구어체 존댓말 `~해요`, `~거든요`, `~더라고요` 자연스럽게 혼용)
-   - [모바일 가독성]: 한 문단(`<p>`)은 반드시 2~3문장 이내로 짧고 시원하게 끊어서 쓰세요.
-   - [핵심 3줄 요약 카드]: 도입부 직후, 바쁜 독자가 5초 만에 핵심만 챙길 수 있는 깔끔한 요약 박스를 넣으세요.
-   - [본문 4~5개 섹션 (`<h2>`)]: 글의 큰 틀(도입 → 핵심 정보/비교 → 주제 맞춤 정리 → Q&A)은 유지하되, **각 소제목(`<h2>`)과 내용은 반드시 "{clean_topic}" 키워드 성격에 100% 맞춰 매번 새롭게 구성**하세요.
-   - [한눈에 보는 정리표 (`<table>`)]: 주제에 딱 맞는 실속 있는 표를 최소 1개 이상 넣으세요. (날씨면 시간대별 기온·옷차림표, 비교글이면 스펙·장단점표, 정책이면 대상·금액표, 설정글이면 옵션 비교표 등)
-   - [후반부 주제 맞춤 핵심 정리 (`<h2>` + `<ul>`)]: 본문 후반부에 주제에 가장 자연스러운 제목(예: 날씨면 '오늘 외출·생활 핵심 요약', 리뷰면 '상황별 선택 기준', 설정이면 '알아두면 편한 활용 꿀팁', 정책/신청이면 '신청 전 필수 체크리스트')으로 `<ul><li><strong>핵심 포인트:</strong> 구체적 설명</li></ul>` 4가지를 정리하세요.
-   - [진짜 궁금한 FAQ 3개]: 뻔한 질문 말고, 실제로 "{clean_topic}"을(를) 찾아본 사람들이 댓글로 제일 많이 물어보는 구체적 질문 3개와 명쾌한 답변을 쓰세요.
-   - [자연스러운 맺음말]: 과장 없이 담백하고 친절하게 마무리하세요.
+2. 술술 읽히는 따뜻한 티스토리 개인 블로거 스타일:
+   - [말투]: 처음부터 끝까지 **다정하고 편안한 구어체 존댓말(`~해요`, `~거든요`, `~더라고요`, `~잖아요`, `~하시면 훨씬 편해요`)**로 쓰세요. 옆에서 아는 지인이 친절하게 알려주는 느낌이면 완벽합니다!
+   - [도입부]: 실제 생활에서 누구나 겪는 공감 에피소드나 가벼운 질문으로 자연스럽게 시작하세요. (예: `"막상 급하게 알아보려면 용어가 너무 어렵게 느껴질 때가 많잖아요. 저도 처음엔 이것저것 비교하다가 한참 헷갈렸는데요..."`)
+   - [호흡과 줄바꿈]: 모바일 티스토리에서 눈이 편하도록 **한 문단(`<p>`)은 반드시 1~2문장(최대 3줄 이내)**으로 짧고 경쾌하게 끊어 쓰세요!
+   - [바쁜 분들을 위한 가벼운 요약 메모]: 도입부 아래에 딱딱한 보고서 박스 대신, 부드러운 톤의 `📌 바쁘신 분들을 위한 한눈에 요약` 3줄 메모를 넣으세요.
+   - [본문 4개 내외 자연스러운 섹션 (`<h2>`)]: 소제목 사이사이에 `"그럼 실제로 어떤 차이가 있을까요?"`, `"여기서 은근히 많이 놓치는 부분이 하나 있어요."` 같은 자연스러운 대화 연결 문장을 넣어 글이 물 흐르듯 이어지게 하세요.
+   - [깔끔한 정리표 (`<table>`)]: 독자가 스크롤을 멈추고 보게 되는 실속 있는 표를 1개 이상 넣으세요.
+   - [궁금한 점 Q&A & 따뜻한 마무리]: `"혹시 이런 부분도 궁금하셨나요?"` 소제목 아래 독자가 진짜 궁금해할 질문 2~3개를 부드럽게 풀어주고, `"오늘 정리해 드린 내용이 조금이나마 도움이 되셨으면 좋겠어요. 궁금한 점은 댓글로 편하게 남겨주세요!"`처럼 담백하고 따뜻하게 마무리하세요.
 
-3. HTML 디자인 서식 규격 (깔끔한 현대 매거진 / 토스·브런치 스타일):
-   - 최외곽: `<div class="tistory-content-wrapper" style="line-height: 1.9; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #1e293b; font-size: 16px; letter-spacing: -0.015em;">...</div>`
-   - 소제목 `<h2>`: `<h2 style="font-size: 21px; font-weight: 800; color: #0f172a; margin: 42px 0 16px 0; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; letter-spacing: -0.02em;">1. 소제목</h2>`
-   - 본문 문단 `<p>`: `<p style="margin: 0 0 16px 0; line-height: 1.9; color: #334155; font-size: 15.5px;">...</p>`
-   - 요약/팁 박스: `<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; padding: 20px 22px; margin: 24px 0; border-radius: 12px;">...</div>`
-   - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14.5px; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">` (`th` 배경 `#f1f5f9`, 글자 `#0f172a`, 패딩 `12px 14px`, `td` 패딩 `12px 14px`, 하단 테두리 `1px solid #e2e8f0`)
-   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,800자~4,000자 수준으로 충실하게 작성하세요."""
+3. 티스토리 스킨과 충돌 없는 깔끔한 HTML 서식 (기본모드 복붙 & HTML모드 모두 호환):
+   - 최외곽: `<div class="tistory-content-wrapper" style="line-height: 1.95; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #222222; font-size: 16px; letter-spacing: -0.01em;">...</div>`
+   - 소제목 `<h2>`: `<h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316; line-height: 1.4;">소제목</h2>`
+   - 본문 문단 `<p>`: `<p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333; font-size: 15.5px;">...</p>`
+   - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
+   - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
+   - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
+   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,600자~3,800자 수준으로 충실하면서도 가볍게 읽히게 작성하세요."""
 
-        # 검증된 초고속 정상 응답 모델 순서 (thinkingConfig 미전송으로 HTTP 400 방지)
-        models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
+        # 검증된 초고속 정상 응답 모델 순서 (thinkingConfig 미전송으로 HTTP 400 방지 + 503 일시 혼잡 시 다중 폴백)
+        models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                 res = requests.post(url, json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.72, "maxOutputTokens": 6144}
+                    "generationConfig": {"temperature": 0.82, "maxOutputTokens": 8192}
                 }, timeout=45)
+                if res.status_code == 503:
+                    time.sleep(1.2)
+                    res = requests.post(url, json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.82, "maxOutputTokens": 8192}
+                    }, timeout=45)
                 if res.status_code == 200:
                     data = res.json()
                     candidate = data.get("candidates", [{}])[0]
                     text = candidate.get("content", {}).get("parts", [{}])[0].get("text", "")
                     if text:
                         completed_html = self._ensure_html_complete(text, clean_topic)
-                        if len(completed_html) > 900 and ("<h2" in completed_html or "<div" in completed_html):
-                            print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 ({len(completed_html):,}자)")
+                        h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
+                        if len(completed_html) > 1500 and h2_cnt >= 2:
+                            print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 ({len(completed_html):,}자, H2 {h2_cnt}개)")
                             return completed_html
+                        else:
+                            print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성 응답({len(completed_html)}자, H2 {h2_cnt}개) → 다음 모델 재시도")
                 else:
                     print(f"[이과장 (Gemini AI)] ⚠️ {model} HTTP {res.status_code}: {res.text[:140]}")
             except Exception as e:

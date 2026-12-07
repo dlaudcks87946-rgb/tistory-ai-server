@@ -10021,11 +10021,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           </button>
 
-          <button id="btn-copy-html" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition flex items-center gap-1.5 cursor-pointer">
+          <button id="btn-copy-rich-tistory" onclick="copyRichForTistoryEditor()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md shadow-orange-500/20 transition flex items-center gap-1.5 cursor-pointer" title="티스토리 글쓰기 기본모드에서 그대로 Ctrl+V 하면 소제목·표·박스 서식이 예쁘게 붙여넣어집니다">
 
-            <i class="fa-solid fa-copy"></i>
+            <i class="fa-solid fa-paste"></i>
 
-            <span>본문 HTML 복사</span>
+            <span>📋 티스토리 바로 붙여넣기</span>
+
+          </button>
+
+          <button id="btn-copy-html" class="px-4 py-2.5 rounded-xl border border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer" title="티스토리 HTML 모드용 소스코드를 복사합니다">
+
+            <i class="fa-solid fa-code"></i>
+
+            <span>HTML 코드 복사</span>
 
           </button>
 
@@ -21782,27 +21790,29 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
         topicSectionRule = `- [건강·음식·생활실천 맞춤 구성]: '체크리스트' 대신 '일상에서 바로 실천하는 관리 포인트' 소제목으로 4가지를 정리하세요.`;
       }
 
-      const prompt = `당신은 독자들에게 "글이 진짜 쉽고 알차다, 광고성 AI 글이 아니라 사람이 직접 경험하고 정리한 것 같다"는 극찬을 받는 대한민국 상위 1% 티스토리 전문 에디터입니다.
+      const prompt = `당신은 독자들에게 "설명이 쉽고 말투가 따뜻해서 끝까지 술술 읽힌다"는 칭찬을 받는 인기 개인 티스토리 블로거입니다.
+딱딱한 보고서나 설명서처럼 쓰지 말고, 실제 개인 티스토리 블로그에 바로 복사해서 올릴 수 있는 친근하고 자연스러운 구어체 존댓말(~해요, ~거든요, ~더라고요, ~잖아요)로 작성해 주세요!
 주제: "${topic}"
 
-[최우선 글쓰기 원칙 — 기계적인 AI 문체 및 획일적 소제목 완전 탈피]
-1. 절대 쓰지 말아야 할 금지 표현:
-   - "안녕하세요! 오늘은 ~ 총정리해 드립니다", "실무자의 마지막 당부", "초보자도 바로 적용할 수 있나요?", "정보를 습득하는 것에서 그치지 않고" 같은 뻔한 AI 기계 문구 금지
+[티스토리 바로 발행용 자연스러운 블로그 원칙]
+1. 딱딱한 문어체 · 보고서 말투 · 가명 절대 금지:
+   - ~합니다, ~할 수 있습니다, ~확인하시기 바랍니다, "안녕하세요! 오늘은 ~ 총정리해 드립니다", "실무자의 마지막 당부", "초보자도 바로 적용할 수 있나요?" 같은 딱딱한 표현 금지!
+   - 1., 2., 3. 같은 교과서 번호 소제목이나 "자주 묻는 질문(FAQ)" 대신 친근한 블로그형 소제목 사용!
    - 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 절대 금지
-   - [가명·빈칸 표 절대 금지]: A은행, B저축은행, C증권사, A사, B제품, "변동(최신 확인)", "상품별 상이" 같은 알맹이 없는 표 금지! 반드시 실제 한국에서 쓰이는 구체적인 금융사·상품명·제품명과 대표적인 금리/가격/한도 범위를 적고, 표 하단에 한 줄로만 "※ 가입·구매 시점 최신 조건 확인" 안내를 넣으세요.
+   - [가명·빈칸 표 절대 금지]: A은행, B저축은행, C증권사, A사, B제품, "변동(최신 확인)", "상품별 상이" 같은 알맹이 없는 표 금지! 반드시 실제 한국에서 쓰이는 구체적인 금융사·상품명·제품명과 대표적인 금리/가격/한도 범위를 적고, 표 하단에 한 줄로만 "※ 가입·구매 시점 공식 앱에서 최신 조건을 확인해 주세요." 안내를 넣으세요.
    - 키워드와 안 어울리는데 기계적으로 '체크리스트' 소제목을 끼워 넣는 행위 금지
-2. 키워드에 맞춰 유연하게 변하는 사람 블로거의 큰 틀:
-   - [도입부]: 독자가 실제로 겪는 생생한 상황이나 궁금증으로 자연스럽게 이야기를 꺼내세요. 따뜻한 구어체 존댓말(~해요, ~거든요, ~더라고요)을 자연스럽게 섞어 쓰고, 한 문단(<p>)은 2~3문장 이내로 짧게 끊으세요.
-   - [핵심 3줄 요약 박스]: 바쁜 독자가 5초 만에 핵심만 챙길 수 있는 깔끔한 요약 카드를 넣으세요.
-   - [본문 소제목 4~5개 (<h2>)]: 글의 큰 틀(도입 → 핵심 정보/비교 → 주제 맞춤 정리 → Q&A)은 유지하되, 각 소제목과 내용은 반드시 "${topic}"의 성격에 맞게 매번 새롭게 구성하세요.
+2. 술술 읽히는 티스토리 개인 블로그 구성:
+   - [도입부]: 일상 공감 에피소드나 부드러운 질문으로 말 걸듯 시작하고, 한 문단(<p>)은 반드시 1~2문장으로 짧게 끊으세요.
+   - [가벼운 3줄 요약 메모]: 바쁜 독자를 위한 따뜻한 요약 박스 1개.
+   - [본문 소제목 4개 내외 (<h2>)]: 각 소제목과 내용은 "${topic}" 성격에 맞게 자연스럽게 짓고, 섹션 사이사이에 부드러운 대화 연결 문장을 넣으세요.
    - [한눈에 보는 표 (<table>)]: 주제에 딱 맞는 실속 있는 정리/비교표를 최소 1개 포함하세요.
    ${topicSectionRule}
-   - [진짜 궁금한 FAQ 3개]: 실제로 "${topic}"을(를) 찾은 독자가 가장 궁금해할 구체적인 질문 3개와 명쾌한 답변.
-3. 현대적 매거진 HTML 스타일:
-   - 최외곽: <div class="tistory-content-wrapper" style="line-height:1.9;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;color:#1e293b;font-size:16px;">...</div>
-   - H2 소제목: <h2 style="font-size:21px;font-weight:800;color:#0f172a;margin:40px 0 16px 0;padding-bottom:10px;border-bottom:2px solid #e2e8f0;">1. 제목</h2>
-   - 본문 문단: <p style="margin:0 0 16px 0;line-height:1.9;color:#334155;font-size:15.5px;">...</p>
-   - 요약/팁 박스: <div style="background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #3b82f6;padding:20px 22px;margin:24px 0;border-radius:12px;">...</div>
+   - [궁금한 점 Q&A & 따뜻한 마무리]: "혹시 이런 부분도 궁금하셨나요?" 아래 자연스러운 질문 2~3개와 담백하고 친절한 맺음말.
+3. 티스토리 스킨 호환 깔끔한 HTML 스타일:
+   - 최외곽: <div class="tistory-content-wrapper" style="line-height:1.95;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;color:#222222;font-size:16px;">...</div>
+   - H2 소제목: <h2 style="font-size:20px;font-weight:800;color:#111827;margin:40px 0 16px 0;padding:0 0 8px 10px;border-left:4px solid #f97316;">소제목</h2>
+   - 본문 문단: <p style="margin:0 0 16px 0;line-height:1.95;color:#333333;font-size:15.5px;">...</p>
+   - 요약/꿀팁 박스: <div style="background:#fffaf5;border:1px solid #fed7aa;padding:18px 20px;margin:22px 0;border-radius:12px;">...</div>
    - 마크다운 백틱(\`\`\`html) 없이 오직 순수 HTML만 출력하고 </div>로 완전히 끝맺으세요.`;
 
       const models = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite-preview'];
@@ -21817,7 +21827,7 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.72, maxOutputTokens: 6144 }
+              generationConfig: { temperature: 0.82, maxOutputTokens: 6144 }
             })
           });
           clearTimeout(timeoutId);
@@ -44717,6 +44727,58 @@ function closeAllModals() {
           fcObs.observe(pb, { childList: true, subtree: false });
         }
       }, 600);
+
+      // 📋 티스토리 글쓰기 기본모드용 리치 서식 복사 (HTML 모드로 안 바꿔도 Ctrl+V 한 번으로 표·소제목·박스 그대로 붙여넣기!)
+      window.copyRichForTistoryEditor = async function () {
+        const bodyEl = document.getElementById('preview-body');
+        if (!bodyEl) return;
+        const cleanHtml = typeof getCleanPublishHtml === 'function'
+          ? getCleanPublishHtml(bodyEl.innerHTML)
+          : bodyEl.innerHTML;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = cleanHtml;
+        // 티스토리 에디터 기본모드에서 깔끔하게 붙도록 base64 이미지 태그는 제외하고 텍스트·표·소제목·박스 서식만 정돈 (이미지는 개별 복사/저장 버튼으로 원하는 위치에 삽입!)
+        tmp.querySelectorAll('figure[data-media-injected], [data-editorial-studio-bar], [data-img-toolbar]').forEach(el => el.remove());
+        const richHtml = tmp.innerHTML;
+        const plainText = (tmp.innerText || tmp.textContent || '').trim();
+
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'text/html': new Blob([richHtml], { type: 'text/html' }),
+                'text/plain': new Blob([plainText], { type: 'text/plain' })
+              })
+            ]);
+            if (typeof showToast === 'function') {
+              showToast('📋 티스토리 기본모드용 서식 복사 완료! 글쓰기 화면에 바로 Ctrl+V 하세요 (이미지는 각 이미지 아래 [이미지 복사]로 원하는 곳에 붙여넣으세요!)', 'success');
+            }
+            return;
+          }
+        } catch (e) {}
+
+        // Fallback via hidden contenteditable selection copy
+        try {
+          const holder = document.createElement('div');
+          holder.setAttribute('contenteditable', 'true');
+          holder.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          holder.innerHTML = richHtml;
+          document.body.appendChild(holder);
+          const range = document.createRange();
+          range.selectNodeContents(holder);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          holder.remove();
+          if (typeof showToast === 'function') {
+            showToast('📋 티스토리 기본모드용 서식이 복사되었습니다! 글쓰기 화면에 Ctrl+V 하세요.', 'success');
+          }
+        } catch (e) {
+          if (typeof copyText === 'function') copyText(plainText, '클린 본문 텍스트가 복사되었습니다.');
+        }
+      };
 
       window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
       window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
