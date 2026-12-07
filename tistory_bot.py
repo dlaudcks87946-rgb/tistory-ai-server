@@ -915,7 +915,7 @@ class AgentKimPlanner:
 
                 "2. 세부 내용 및 상세 분석",
 
-                "3. 실전에 바로 적용하는 실천 가이드",
+                "3. 상황별 핵심 비교와 실생활 활용 팁",
 
                 "4. 주의사항 및 실전 꿀팁",
 
@@ -991,8 +991,28 @@ class AgentLeeWriter:
         category_specific_guide = ""
         low = (clean_topic + " " + title).lower()
 
-        # 키워드 성격(의도)별 맞춤 글 구조 및 마무리 섹션 스타일 자동 판별 (기계적 체크리스트 끼워넣기 완전 제거!)
-        if any(w in low for w in ["날씨", "기온", "비 예보", "눈 예보", "장마", "태풍", "미세먼지", "초미세먼지", "황사", "자외선", "일교차", "폭염", "한파", "옷차림", "기상", "날씨예보"]):
+        # 최우선 판별: TOP N / BEST N / 인기순위 / 추천 순위형 키워드 (파킹통장 TOP 5, 제품 BEST 5 등)
+        m_top_n = re.search(r'(?:top|best|베스트|추천)\s*(\d+)', low)
+        is_ranking_topic = bool(m_top_n) or any(w in low for w in ["인기순위", "순위", "top 5", "top5", "top 3", "top3", "best 5", "best5", "추천 리스트", "금리 높은"])
+        top_n_count = int(m_top_n.group(1)) if m_top_n else (5 if any(w in low for w in ["파킹통장", "인기순위", "순위", "추천"]) else 3)
+        top_n_count = max(3, min(7, top_n_count))
+
+        # 키워드 성격(의도)별 맞춤 글 구조 및 마무리 섹션 스타일 자동 판별 (기계적 체크리스트·실천가이드 끼워넣기 완전 제거!)
+        if is_ranking_topic:
+            section_style_guide = f"""- [🚨 최우선 키워드 맞춤 구성 — 추천 순위 · TOP {top_n_count} 리스트형]:
+  * 제목이 'TOP {top_n_count} / 인기순위 / 추천'이므로 독자는 **실제 추천 상품 {top_n_count}가지가 각각 무엇이고 왜 좋은지**를 보러 들어왔습니다!
+  * ❌ **절대 금지**: '단계별 실천 가이드', '화면 보고 따라하기', '신청 4단계 절차', '체크리스트' 같은 엉뚱한 가이드 소제목을 절대 만들지 마세요!
+  * ✅ **반드시 이 구조로 작성하세요**:
+    1) 따뜻한 도입부 + **한눈에 보는 TOP {top_n_count} 비교표(`<table>`)**: 실제 한국에서 인기 있는 구체적 상품/금융사/브랜드 **{top_n_count}곳의 실명**과 핵심 스펙(금리·한도·가격·우대조건·특징)을 표 1개에 깔끔하게 정리!
+    2) **추천 TOP {top_n_count} 하나씩 자세히 살펴보기**: 1위부터 {top_n_count}위까지 각 실제 상품명(예: 파킹통장이면 `OK저축은행 OK짠테크통장`, `SC제일은행 하이통장`, `케이뱅크 플러스박스`, `토스뱅크 통장`, `카카오뱅크 세이프박스`, `SBI저축은행 사이다뱅크`, `애큐온저축은행 플러스자유예금` 등 실제 시중 대표 상품 {top_n_count}개)을 **개별적으로** 장점·아쉬운 점·추천 대상까지 친절하게 소개!
+    3) **내 상황에 딱 맞는 상품 고르는 기준**: 금액대·사용 패턴별로 어떤 상품을 고르면 좋은지 3~4가지 선택 팁 정리!
+    4) **혹시 이런 점도 궁금하셨나요?**: 실제 가입/구매 전 많이 묻는 질문 2~3개와 따뜻한 마무리."""
+            category_specific_guide = f"""- [추천 순위 / TOP {top_n_count} 전문 지침]:
+  1) 제목에서 약속한 숫자({top_n_count}개)만큼 **반드시 실제 존재하는 구체적인 상품명·금융사명·제품명 {top_n_count}개**를 빠짐없이 추천하고 비교하세요. (가명 A은행/B사 절대 금지!)
+  2) 각 상품마다 '장점', '주의할 우대조건/한도', '이런 분께 딱 맞아요'를 솔직하고 균형 있게 써주세요.
+  3) 금리·가격 등 변동될 수 있는 숫자는 대표 범위로 적고, 표 바로 아래에 한 줄로만 `"※ 금리와 우대조건은 시점에 따라 달라질 수 있어 가입 전 각 공식 앱에서 최신 기준을 확인해 주세요."`라고 부드럽게 안내하세요."""
+
+        elif any(w in low for w in ["날씨", "기온", "비 예보", "눈 예보", "장마", "태풍", "미세먼지", "초미세먼지", "황사", "자외선", "일교차", "폭염", "한파", "옷차림", "기상", "날씨예보"]):
             section_style_guide = """- [키워드 맞춤 구성 — 날씨·기상·생활예보형]:
   * '체크리스트'라는 단어를 억지로 쓰지 마세요! 날씨 글에 체크리스트는 어색합니다.
   * 자연스러운 소제목 흐름 예시: ① 시간대별 기온·강수·체감 흐름 → ② 기온대별 추천 옷차림·준비물 비교표 → ③ 오늘 외출·생활할 때 기억할 핵심 요약 4가지 → ④ 날씨 관련 자주 묻는 질문
@@ -1681,41 +1701,33 @@ class AgentLeeWriter:
 
 
 
-    <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 38px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
 
-        3. [실전편] 화면 보고 따라하는 단계별 실천 가이드
-
-    </h2>
-
-    <p>누구나 10분 만에 직관적으로 따라 할 수 있는 구체적인 단계별 절차입니다.</p>
-
-    
-
-    <ol style="padding-left: 20px; margin-bottom: 24px;">
-
-        <li style="margin-bottom: 10px;"><strong>1단계 (환경 접속):</strong> 공식 웹사이트에 접속하여 안전하게 인증 로그인을 진행합니다.</li>
-
-        <li style="margin-bottom: 10px;"><strong>2단계 (메뉴 이동):</strong> 해당하는 세부 관리 또는 신청 메뉴를 선택하여 진입합니다.</li>
-
-        <li style="margin-bottom: 10px;"><strong>3단계 (정보 입력 및 검토):</strong> 필수 정보를 누락 없이 꼼꼼히 입력하고 첨부 자료를 등록합니다.</li>
-
-        <li style="margin-bottom: 10px;"><strong>4단계 (최종 실행):</strong> 완료 확인 후 접수번호 또는 설정 완료 상태를 저장해 둡니다.</li>
-
-    </ol>
-
-
-
-    <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
-
-        4. 자주 묻는 질문(FAQ) 및 실전 꿀팁
+        상황별로 알맞게 고르고 활용하는 팁
 
     </h2>
 
-    <p><strong>Q. 초보자도 바로 적용할 수 있나요?</strong><br>A. 네, 안내해 드린 기본 단계부터 차근차근 진행하시면 큰 어려움 없이 적용 가능합니다.</p>
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">막상 {clean_topic}을(를) 고르거나 적용하려고 하면 선택지가 많아서 헷갈릴 때가 많잖아요. 아래 순서대로 가볍게 비교해 보시면 훨씬 쉽게 결정하실 수 있어요.</p>
 
-    <p style="margin-top: 10px;"><strong>Q. 오류나 보완 요청이 발생하면 어떻게 하나요?</strong><br>A. 안내된 공식 고객센터 또는 문의 창구를 통해 접수번호를 제시하시면 신속히 안내받으실 수 있습니다.</p>
+    <ul style="padding-left: 20px; margin-bottom: 24px; line-height: 1.9; color: #333333;">
 
-    <p style="margin-top: 10px;"><strong>Q. 가장 주의해야 할 사항은 무엇인가요?</strong><br>A. 기한이 정해진 사안의 경우 마감 직전 트래픽 몰림에 대비하여 최소 2~3일 전 여유 있게 진행하시는 것을 권장합니다.</p>
+        <li style="margin-bottom: 10px;"><strong>내 조건부터 가볍게 정리하기:</strong> 내가 가장 중요하게 생각하는 기준(금리·가격·편의성 등) 1~2가지를 먼저 정해두면 비교가 빨라져요.</li>
+
+        <li style="margin-bottom: 10px;"><strong>숨은 조건과 한도 확인하기:</strong> 겉으로 보이는 숫자만 보지 말고 우대조건이나 적용 한도, 기간을 함께 살펴보세요.</li>
+
+        <li style="margin-bottom: 10px;"><strong>공식 앱·홈페이지에서 최신 기준 확인:</strong> 최종 선택 직전에 공식 채널에서 최근 변동된 사항이 없는지 한 번만 더 확인해 두시면 안심이에요.</li>
+
+    </ul>
+
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 38px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
+
+        혹시 이런 점도 궁금하셨나요?
+
+    </h2>
+
+    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 처음 알아보는데 어떤 것부터 보는 게 좋을까요?</strong><br>A. 위에 정리된 핵심 기준과 비교표에서 내 상황에 가장 가까운 항목 2~3개만 먼저 추려보시면 훨씬 수월해요.</p>
+
+    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 조건이 자주 바뀌기도 하나요?</strong><br>A. 네, 시기에 따라 혜택이나 기준이 조금씩 달라질 수 있어서 최종 결정 전 공식 안내 페이지에서 최신 내용을 꼭 확인하시는 걸 추천드려요.</p>
 
 
 
