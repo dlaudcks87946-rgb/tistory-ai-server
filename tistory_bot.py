@@ -283,7 +283,20 @@ class DatabaseManager:
                         data_json TEXT NOT NULL,
                         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS ai_mistake_notebook (
+                        id SERIAL PRIMARY KEY,
+                        category TEXT NOT NULL DEFAULT 'image_mismatch',
+                        topic TEXT DEFAULT '',
+                        wrong_pattern TEXT NOT NULL,
+                        correct_rule TEXT NOT NULL,
+                        avoid_words TEXT DEFAULT '',
+                        preferred_domain TEXT DEFAULT '',
+                        hit_count INTEGER DEFAULT 1,
+                        auto_detected BOOLEAN DEFAULT FALSE,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
                 """)
+            cls._seed_default_mistakes(conn, "postgresql")
         except Exception as e:
             print(f"[DatabaseManager] PG init tables warning: {e}")
 
@@ -315,9 +328,187 @@ class DatabaseManager:
                     data_json TEXT NOT NULL,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS ai_mistake_notebook (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    category TEXT NOT NULL DEFAULT 'image_mismatch',
+                    topic TEXT DEFAULT '',
+                    wrong_pattern TEXT NOT NULL,
+                    correct_rule TEXT NOT NULL,
+                    avoid_words TEXT DEFAULT '',
+                    preferred_domain TEXT DEFAULT '',
+                    hit_count INTEGER DEFAULT 1,
+                    auto_detected INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
             """)
+            cls._seed_default_mistakes(conn, "sqlite")
         except Exception as e:
             print(f"[DatabaseManager] SQLite init tables warning: {e}")
+
+    @classmethod
+    def _seed_default_mistakes(cls, conn, eng: str):
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) FROM ai_mistake_notebook")
+            cnt = cur.fetchone()[0]
+            if cnt and int(cnt) > 0:
+                return
+            defaults = [
+                (
+                    "structure_mismatch",
+                    "TOP 5 · 인기순위 · 추천",
+                    "TOP 5 추천/순위 글에 '단계별 실천 가이드' 본문과 화살표 단계 이미지가 나옴",
+                    "TOP N·인기순위·추천 글은 반드시 실제 상품 1~5위 비교표와 개별 추천 리뷰로 작성하고, 2번 이미지는 실제 상품 1~3위 비교 카드로 생성",
+                    "실천 가이드,단계별 절차,화면 보고 따라하기",
+                    "finance"
+                ),
+                (
+                    "article_tone",
+                    "금융 · 파킹통장 · 금리 비교",
+                    "금융사/상품명을 A저축은행·B인터넷은행·변동(특판 확인) 같은 가명으로 얼버무림",
+                    "반드시 실제 한국 대표 금융사·상품명(토스뱅크 통장, OK저축은행 OK짠테크통장, 케이뱅크 플러스박스 등)과 대표 금리 범위를 명시",
+                    "A저축은행,B인터넷은행,C증권사,변동(특판 확인),상품별 상이",
+                    "finance"
+                ),
+                (
+                    "image_mismatch",
+                    "날씨 · 생활정보 · 리뷰",
+                    "날씨·리뷰 글에 관련 없는 '체크리스트' 또는 금융/연금 문구가 이미지에 들어감",
+                    "날씨·정보·리뷰 글에는 체크리스트 대신 '핵심 요약 / 선택 기준' 카드와 주제에 맞는 아이콘을 사용",
+                    "공적연금,금융소득,사업자등록증",
+                    ""
+                )
+            ]
+            for cat, top, wrong, rule, avoid, dom in defaults:
+                if eng == "postgresql":
+                    cur.execute(
+                        "INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected) VALUES (%s,%s,%s,%s,%s,%s,1,TRUE)",
+                        (cat, top, wrong, rule, avoid, dom)
+                    )
+                else:
+                    cur.execute(
+                        "INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected) VALUES (?,?,?,?,?,?,1,1)",
+                        (cat, top, wrong, rule, avoid, dom)
+                    )
+        except Exception as e:
+            print(f"[DatabaseManager] seed mistakes warning: {e}")
+
+    # --- 3. 📓 AI 오답노트 (원고·이미지 실수 영구 학습 DB) ---
+    @classmethod
+    def add_mistake_lesson(cls, category: str, topic: str, wrong_pattern: str, correct_rule: str, avoid_words: str = "", preferred_domain: str = "", auto_detected: bool = False) -> Dict:
+        conn, eng = cls.get_connection()
+        cat = (category or "image_mismatch").strip()[:40]
+        top = (topic or "").strip()[:120]
+        wrong = (wrong_pattern or "").strip()[:300]
+        rule = (correct_rule or "").strip()[:400]
+        avoid = (avoid_words or "").strip()[:240]
+        dom = (preferred_domain or "").strip()[:40]
+        if not wrong or not rule:
+            return {"success": False, "error": "잘못된 내용과 개선 규칙을 모두 입력해 주세요."}
+        try:
+            cur = conn.cursor()
+            # 동일/유사 규칙이 이미 있으면 중복 삽입 대신 hit_count 누적!
+            if eng == "postgresql":
+                cur.execute("SELECT id, hit_count FROM ai_mistake_notebook WHERE wrong_pattern = %s OR correct_rule = %s LIMIT 1", (wrong, rule))
+            else:
+                cur.execute("SELECT id, hit_count FROM ai_mistake_notebook WHERE wrong_pattern = ? OR correct_rule = ? LIMIT 1", (wrong, rule))
+            existing = cur.fetchone()
+            if existing:
+                new_hits = int(existing[1] or 1) + 1
+                if eng == "postgresql":
+                    cur.execute("UPDATE ai_mistake_notebook SET hit_count = %s, avoid_words = COALESCE(NULLIF(%s,''), avoid_words), preferred_domain = COALESCE(NULLIF(%s,''), preferred_domain) WHERE id = %s", (new_hits, avoid, dom, existing[0]))
+                else:
+                    cur.execute("UPDATE ai_mistake_notebook SET hit_count = ?, avoid_words = CASE WHEN ?!='' THEN ? ELSE avoid_words END, preferred_domain = CASE WHEN ?!='' THEN ? ELSE preferred_domain END WHERE id = ?", (new_hits, avoid, avoid, dom, dom, existing[0]))
+                return {"success": True, "id": existing[0], "merged": True, "hit_count": new_hits}
+
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, 1, %s, CURRENT_TIMESTAMP)
+                    RETURNING id
+                """, (cat, top, wrong, rule, avoid, dom, bool(auto_detected)))
+                row = cur.fetchone()
+                new_id = row[0] if row else 1
+            else:
+                cur.execute("""
+                    INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, 1, ?, CURRENT_TIMESTAMP)
+                """, (cat, top, wrong, rule, avoid, dom, 1 if auto_detected else 0))
+                new_id = cur.lastrowid
+            return {"success": True, "id": new_id, "merged": False, "hit_count": 1}
+        except Exception as e:
+            print(f"[DatabaseManager] add_mistake_lesson warning: {e}")
+            return {"success": False, "error": str(e)}
+
+    @classmethod
+    def get_mistake_lessons(cls, limit: int = 50) -> List[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT id, category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected, created_at FROM ai_mistake_notebook ORDER BY id DESC LIMIT %s", (limit,))
+            else:
+                cur.execute("SELECT id, category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected, created_at FROM ai_mistake_notebook ORDER BY id DESC LIMIT ?", (limit,))
+            rows = cur.fetchall()
+            return [{
+                "id": r[0],
+                "category": r[1],
+                "topic": r[2] or "",
+                "wrong_pattern": r[3] or "",
+                "correct_rule": r[4] or "",
+                "avoid_words": r[5] or "",
+                "preferred_domain": r[6] or "",
+                "hit_count": int(r[7] or 1),
+                "auto_detected": bool(r[8]),
+                "created_at": str(r[9])[:16] if r[9] else ""
+            } for r in rows]
+        except Exception:
+            return []
+
+    @classmethod
+    def get_relevant_mistakes(cls, topic: str, limit: int = 8, bump_hits: bool = True) -> List[Dict]:
+        """현재 작성할 주제와 가장 관련 높은 오답노트 규칙 + 공통 규칙을 우선 추출하고 적용 횟수 누적"""
+        all_items = cls.get_mistake_lessons(limit=60)
+        if not all_items:
+            return []
+        t_low = (topic or "").lower()
+        t_tokens = [w for w in re.split(r"[\s,.\-!?/()·]+", t_low) if len(w) >= 2]
+        scored = []
+        for it in all_items:
+            hay = f"{it['topic']} {it['wrong_pattern']} {it['correct_rule']} {it['avoid_words']}".lower()
+            score = sum(3 for tok in t_tokens if tok in hay)
+            # 일반 공통 규칙 가점
+            if not it["topic"] or any(g in it["topic"] for g in ["TOP", "추천", "금융", "날씨", "공통"]):
+                score += 1
+            scored.append((score, it))
+        scored.sort(key=lambda x: (x[0], x[1]["id"]), reverse=True)
+        picked = [x[1] for x in scored[:limit]]
+
+        if bump_hits and picked:
+            conn, eng = cls.get_connection()
+            try:
+                cur = conn.cursor()
+                for it in picked:
+                    if eng == "postgresql":
+                        cur.execute("UPDATE ai_mistake_notebook SET hit_count = COALESCE(hit_count, 1) + 1 WHERE id = %s", (it["id"],))
+                    else:
+                        cur.execute("UPDATE ai_mistake_notebook SET hit_count = COALESCE(hit_count, 1) + 1 WHERE id = ?", (it["id"],))
+            except Exception:
+                pass
+        return picked
+
+    @classmethod
+    def delete_mistake_lesson(cls, lesson_id: int) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("DELETE FROM ai_mistake_notebook WHERE id = %s", (lesson_id,))
+            else:
+                cur.execute("DELETE FROM ai_mistake_notebook WHERE id = ?", (lesson_id,))
+            return True
+        except Exception:
+            return False
 
     @classmethod
     def _sync_initial_json(cls):
@@ -979,6 +1170,23 @@ class AgentLeeWriter:
         except Exception:
             pass
 
+        # [📓 AI 오답노트 영구 DB 학습 규칙 자동 주입 — 과거에 잘못했던 실수 절대 재발 금지!]
+        mistake_notebook_block = ""
+        try:
+            lessons = DatabaseManager.get_relevant_mistakes(clean_topic, limit=8, bump_hits=True)
+            if lessons:
+                rules_lines = []
+                all_avoids = []
+                for idx_l, ls in enumerate(lessons, 1):
+                    rules_lines.append(f"  {idx_l}) [과거 실수] {ls['wrong_pattern']} ➔ [필수 규칙] {ls['correct_rule']}")
+                    if ls.get("avoid_words"):
+                        all_avoids.extend([w.strip() for w in ls["avoid_words"].split(",") if w.strip()])
+                avoid_line = f"\n  * 오답노트 누적 금지어(절대 사용 금지): {', '.join(dict.fromkeys(all_avoids))}" if all_avoids else ""
+                mistake_notebook_block = "\n[📓 DB 오답노트 누적 학습 규칙 — 아래 과거 실수를 절대 반복하지 마세요!]:\n" + "\n".join(rules_lines) + avoid_line
+                print(f"[AI 오답노트] 🧠 DB 학습 규칙 {len(lessons)}건 자동 적용 완료 (주제: '{clean_topic[:28]}')")
+        except Exception:
+            pass
+
         rnd_guide = ""
         if rnd_keywords:
             rnd_guide = f"""- [블로그 R&D 연구소 실시간 검색엔진 알고리즘 최적화 지침 (송연구원 & 한연구원)]:
@@ -1109,6 +1317,7 @@ class AgentLeeWriter:
 
 {rnd_guide}
 {live_news_block}
+{mistake_notebook_block}
 
 [티스토리 바로 발행용 자연스러운 블로그 글쓰기 원칙]
 1. 딱딱한 문어체 · AI 보고서 말투 · 가명 절대 금지:
@@ -4022,6 +4231,7 @@ class RndPersistenceStore:
                 "competitor_count": len(comp_items),
                 "cpc_saved_count": len(cpc_items),
                 "lsi_cluster_count": len(lsi_items),
+                "mistake_lessons_count": len(DatabaseManager.get_mistake_lessons(100)),
                 "last_crawled_at": rnd_state.get("last_crawled_at") or "대기중"
             },
             "integrations": {
@@ -4621,6 +4831,25 @@ class ArticleFactCheckEngine:
         cnt_c = sum(1 for c in claims_list if c.get("status") == "caution")
         cnt_e = sum(1 for c in claims_list if c.get("status") == "error")
 
+        # 📓 팩트체크에서 명백한 오류(error)가 잡히면 자동으로 AI 오답노트 DB에 기록하여 다음 글에서 재발 방지!
+        auto_logged_mistakes = 0
+        for c in claims_list:
+            if c.get("status") == "error" and c.get("claim") and c.get("detail"):
+                try:
+                    res_log = DatabaseManager.add_mistake_lesson(
+                        category="fact_error",
+                        topic=clean_title[:60],
+                        wrong_pattern=f"사실 오류: {c['claim']}",
+                        correct_rule=c["detail"][:260],
+                        avoid_words="",
+                        preferred_domain="",
+                        auto_detected=True
+                    )
+                    if res_log.get("success"):
+                        auto_logged_mistakes += 1
+                except Exception:
+                    pass
+
         return {
             "success": True,
             "title": clean_title,
@@ -4629,6 +4858,7 @@ class ArticleFactCheckEngine:
             "overall_verdict": result.get("overall_verdict", "일부 확인 필요"),
             "summary": result.get("summary", ""),
             "counts": {"verified": cnt_v, "caution": cnt_c, "error": cnt_e},
+            "auto_logged_mistakes": auto_logged_mistakes,
             "claims": claims_list,
             "sources": sources
         }
@@ -5201,6 +5431,22 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             }, ensure_ascii=False).encode("utf-8"))
             return
 
+        elif self.path.startswith("/api/notebook/list"):
+            lessons = DatabaseManager.get_mistake_lessons(100)
+            total_hits = sum(int(x.get("hit_count", 1)) for x in lessons)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "count": len(lessons),
+                "total_hits": total_hits,
+                "database": DatabaseManager.get_status(),
+                "lessons": lessons
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
         elif self.path.startswith("/api/rnd/hub"):
             snap = RndPersistenceStore.get_hub_snapshot()
             self.send_response(200)
@@ -5531,6 +5777,45 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/notebook/add":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            res = DatabaseManager.add_mistake_lesson(
+                category=payload.get("category", "image_mismatch"),
+                topic=payload.get("topic", ""),
+                wrong_pattern=payload.get("wrong_pattern", ""),
+                correct_rule=payload.get("correct_rule", ""),
+                avoid_words=payload.get("avoid_words", ""),
+                preferred_domain=payload.get("preferred_domain", ""),
+                auto_detected=bool(payload.get("auto_detected", False))
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/notebook/delete":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+                lid = int(payload.get("id", 0))
+            except Exception:
+                lid = 0
+            ok = DatabaseManager.delete_mistake_lesson(lid) if lid > 0 else False
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "id": lid}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/article/factcheck":

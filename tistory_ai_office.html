@@ -10061,6 +10061,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <i class="fa-solid fa-box-archive text-amber-500"></i>
             <span>보관함 보기</span>
           </button>
+          <button type="button" onclick="openRndProjectsModal('notebook')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer" title="잘못된 이미지·원고 패턴을 DB에 기록해 다음부터 똑같은 실수를 막아주는 AI 오답노트">
+            <span>📓 오답노트</span>
+            <span id="qb-notebook-cnt" class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">3</span>
+          </button>
         </div>
       </div>
 
@@ -30205,22 +30209,42 @@ async function triggerRealPublish(payloadData = null) {
 
       function detectVisualDomain(topic) {
         const t = (topic || '').toLowerCase();
+        const DOMAIN_META = {
+          phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: '스마트폰 실전 가이드' },
+          health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
+          travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
+          ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
+          finance: { key: 'finance', kicker: 'FINANCE & POLICY', pill: '금융 · 혜택 핵심 정리' },
+          living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
+        };
+        // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙을 최우선 적용!
+        try {
+          const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
+          for (const r of rules) {
+            if (r && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
+              const toks = r.topic.toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2);
+              if (toks.some(tok => t.includes(tok))) {
+                return DOMAIN_META[r.preferred_domain];
+              }
+            }
+          }
+        } catch (e) {}
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱/.test(t)) {
-          return { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: '스마트폰 실전 가이드' };
+          return DOMAIN_META.phone;
         }
         if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|건강|관절|혈압/.test(t)) {
-          return { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' };
+          return DOMAIN_META.health;
         }
         if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|과태료|운전|면허/.test(t)) {
-          return { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' };
+          return DOMAIN_META.travel;
         }
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
-          return { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' };
+          return DOMAIN_META.ai_blog;
         }
-        if (/연말정산|세금|환급|대출|금리|보험|실손|청년|지원금|도약계좌|연금|피부양자|건강보험|청약|증여|irp|파킹통장|장려금/.test(t)) {
-          return { key: 'finance', kicker: 'FINANCE & POLICY', pill: '금융 · 혜택 핵심 정리' };
+        if (/연말정산|세금|환급|대출|금리|보험|실손|청년|지원금|도약계좌|연금|피부양자|건강보험|청약|증여|irp|파킹통장|장려금|적금|예금|cma|은행|카드/.test(t)) {
+          return DOMAIN_META.finance;
         }
-        return { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 실전 가이드' };
+        return DOMAIN_META.living;
       }
 
       function drawEditorialBackground(c, W, H, th) {
@@ -31039,12 +31063,32 @@ async function triggerRealPublish(payloadData = null) {
         });
       }
 
-      // 3. 매거진급 고화질 PNG 3종 렌더링 (1200x675 실제 PNG — TOP 추천이면 2번 카드에 실제 표 TOP 3 상품 반영!)
+      // 📓 DB 오답노트 누적 금지어 필터링 (과거 신고된 잘못된 문구가 카드 이미지에 절대 재등장하지 않도록!)
+      const dbAvoidWords = [];
+      try {
+        const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
+        const tLowAll = safeTopic.toLowerCase();
+        rules.forEach(r => {
+          if (!r || !r.avoid_words) return;
+          const toks = (r.topic || '').toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2);
+          const isMatch = !toks.length || toks.some(tok => tLowAll.includes(tok)) || /공통|추천|top/i.test(r.topic || '');
+          if (isMatch) {
+            r.avoid_words.split(',').map(w => w.trim()).filter(Boolean).forEach(w => dbAvoidWords.push(w));
+          }
+        });
+      } catch (e) {}
+      const hasDbAvoidWord = (txt) => dbAvoidWords.some(w => (txt || '').includes(w));
+
+      const filteredSections = sections.filter(s => !hasDbAvoidWord(s.title));
+      const filteredChecklist = extractedChecklist.filter(c => !hasDbAvoidWord(c.title) && !hasDbAvoidWord(c.desc));
+      const filteredTableTop = tableTopItems.filter(it => !hasDbAvoidWord(it.title));
+
+      // 3. 매거진급 고화질 PNG 3종 렌더링 (1200x675 실제 PNG — DB 오답노트 규칙 자동 반영!)
       const card3Meta = BlogEditorialImageStudio.getAdaptiveCardMeta(safeTopic);
       const isRankTopic = /top\s*\d|best\s*\d|인기순위|순위|추천|비교|파킹통장/i.test(safeTopic);
-      const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, rawH2Texts, activeTheme);
-      const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, sections, activeTheme, tableTopItems);
-      const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, extractedChecklist, activeTheme, checkpointH2Title);
+      const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
+      const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, filteredSections.length >= 2 ? filteredSections : sections, activeTheme, filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems);
+      const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, filteredChecklist.length >= 2 ? filteredChecklist : extractedChecklist, activeTheme, hasDbAvoidWord(checkpointH2Title) ? '' : checkpointH2Title);
 
       // 상단 이미지 스타일 컨트롤 바 (본문 복사 시 자동 제외됨!)
       const studioBar = document.createElement('div');
@@ -31067,13 +31111,17 @@ async function triggerRealPublish(payloadData = null) {
         fig.innerHTML = `
           <img src="${pngUrl}" alt="${safeTopic} - ${caption}" style="width:100%; max-width:860px; aspect-ratio:16/9; border-radius:18px; box-shadow:0 16px 36px rgba(15, 23, 42, 0.12); border:1px solid #e2e8f0; display:block; margin:0 auto; object-fit:cover;" />
           <figcaption style="font-size:13px; color:#64748b; margin-top:10px; font-weight:500;">${caption}</figcaption>
-          <div data-img-toolbar="1" style="margin-top:8px; display:inline-flex; gap:8px; justify-content:center;">
+          <div data-img-toolbar="1" style="margin-top:8px; display:inline-flex; flex-wrap:wrap; gap:8px; justify-content:center;">
             <button type="button" data-copy-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:11.5px; font-weight:800; cursor:pointer;">📋 이미지 복사 (티스토리 Ctrl+V)</button>
             <button type="button" data-dl-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#f8fafc; color:#334155; border:1px solid #cbd5e1; font-size:11.5px; font-weight:800; cursor:pointer;">📥 PNG 저장</button>
+            <button type="button" data-report-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#fff1f2; color:#be123c; border:1px solid #fecdd3; font-size:11.5px; font-weight:800; cursor:pointer;" title="이 이미지가 원고 내용과 다르면 오답노트에 기록해 다음부터 자동으로 고치게 합니다">🚩 이미지 오답 기록</button>
           </div>
         `;
         fig.querySelector(`[data-copy-png="${id}"]`).addEventListener('click', () => BlogEditorialImageStudio.copyPngToClipboard(pngUrl, `${safeTopic.slice(0, 14)}_${fileTag}`));
         fig.querySelector(`[data-dl-png="${id}"]`).addEventListener('click', () => BlogEditorialImageStudio.downloadPng(pngUrl, `${safeTopic.slice(0, 18)}_${fileTag}`));
+        fig.querySelector(`[data-report-png="${id}"]`).addEventListener('click', () => {
+          if (window.MistakeNotebookStudio) window.MistakeNotebookStudio.openQuickReport(id, safeTopic, caption);
+        });
         return fig;
       };
 
@@ -39291,10 +39339,11 @@ function closeAllModals() {
         </button>
       </div>
 
-      <!-- 5 Practical R&D Tabs -->
+      <!-- 6 Practical R&D Tabs -->
       <div class="bg-purple-50/80 px-4 sm:px-5 pt-3 pb-2.5 border-b border-purple-200/70 flex flex-wrap items-center gap-1.5 text-xs">
         <button type="button" data-rnd-tab="lsi" onclick="BlogRndLabHub.switchTab('lsi')" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-extrabold cursor-pointer transition shadow-2xs">🔎 롱테일 키워드 발굴</button>
         <button type="button" data-rnd-tab="season" onclick="BlogRndLabHub.switchTab('season')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🗓️ 시즌 선점 레이더</button>
+        <button type="button" data-rnd-tab="notebook" onclick="BlogRndLabHub.switchTab('notebook')" class="px-3 py-1.5 rounded-xl bg-white text-rose-700 hover:bg-rose-50 border border-rose-200 font-extrabold cursor-pointer transition">📓 AI 오답노트 <span id="rnd-tab-nb-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="competitor" onclick="BlogRndLabHub.switchTab('competitor')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🕵️‍♂️ 경쟁자 역분석 보관함 <span id="rnd-tab-comp-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="cpc" onclick="BlogRndLabHub.switchTab('cpc')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">💰 CPC 평가 보관함 <span id="rnd-tab-cpc-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="status" onclick="BlogRndLabHub.switchTab('status')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">📊 DB · 연동 현황</button>
@@ -39337,6 +39386,54 @@ function closeAllModals() {
             <span id="rnd-season-date-badge" class="px-2.5 py-1 rounded-full bg-white text-amber-900 border border-amber-200 text-[11px] font-extrabold">KST 기준</span>
           </div>
           <div id="rnd-season-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- TAB 1.8: 📓 AI 오답노트 (Railway PostgreSQL 영구 학습 DB) -->
+        <div id="rnd-panel-notebook" class="hidden space-y-4">
+          <div class="bg-gradient-to-r from-rose-50 via-orange-50 to-amber-50 p-4 rounded-2xl border border-rose-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-rose-950 text-sm">📓 AI 오답노트 — 쓸수록 똑똑해지는 영구 DB 학습 시스템</div>
+              <p class="text-[11px] text-rose-800 mt-0.5">이미지 불일치·원고 구조·말투·팩트체크 오류를 DB에 쌓아두고, <b>다음 원고 작성과 이미지 생성 시 자동으로 반영</b>해 같은 실수를 막습니다!</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="nb-total-lessons-badge" class="px-2.5 py-1 rounded-full bg-white text-rose-800 border border-rose-200 text-[11px] font-extrabold">학습 규칙 0건</span>
+              <span id="nb-total-hits-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">누적 재발방지 0회</span>
+            </div>
+          </div>
+
+          <!-- 새 오답 규칙 직접 추가 폼 -->
+          <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-2xs space-y-2.5">
+            <div class="font-extrabold text-slate-900 text-xs">✍️ 새 오답 규칙 직접 기록 (Railway PostgreSQL에 즉시 저장)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="nb-new-cat" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs">
+                <option value="image_mismatch">🖼️ 이미지 불일치 오답</option>
+                <option value="structure_mismatch">📑 원고 구조/소제목 오답</option>
+                <option value="article_tone">🗣️ 말투/가명 표현 오답</option>
+                <option value="fact_error">🔎 사실/수치 오류 오답</option>
+              </select>
+              <input id="nb-new-topic" type="text" placeholder="적용 주제 키워드 (예: 파킹통장, 날씨, 공통)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold text-xs" />
+              <select id="nb-new-domain" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs">
+                <option value="">이미지 아이콘 테마 (자동 유지)</option>
+                <option value="finance">💰 금융·차트·금리 테마</option>
+                <option value="phone">📱 스마트폰·IT 테마</option>
+                <option value="health">🌿 건강·웰빙 테마</option>
+                <option value="travel">✈️ 여행·교통 테마</option>
+                <option value="ai_blog">🤖 AI·디지털 테마</option>
+                <option value="living">🌤️ 생활·날씨·노트 테마</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="nb-new-wrong" type="text" placeholder="무엇이 잘못되었나요? (예: TOP 5 글에 실천 가이드 이미지가 나옴)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs" />
+              <input id="nb-new-rule" type="text" placeholder="다음부터 어떻게 해야 하나요? (예: 실제 상품 1~5위 비교로 작성)" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs" />
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="nb-new-avoid" type="text" placeholder="금지어 (쉼표 구분, 예: 실천 가이드, A저축은행)" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs" />
+              <button type="button" onclick="MistakeNotebookStudio.submitFromTab()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs cursor-pointer transition shadow-2xs">💾 DB 오답노트에 저장</button>
+            </div>
+          </div>
+
+          <!-- 저장된 오답노트 목록 -->
+          <div id="nb-lessons-list" class="space-y-2.5"></div>
         </div>
 
         <!-- TAB 2: 🕵️‍♂️ 1위 경쟁자 역분석 보관함 (DB 영구 저장) -->
@@ -44041,7 +44138,7 @@ function closeAllModals() {
 
         switchTab(tab) {
           this.activeTab = tab;
-          ['lsi', 'season', 'competitor', 'cpc', 'status'].forEach(t => {
+          ['lsi', 'season', 'notebook', 'competitor', 'cpc', 'status'].forEach(t => {
             const p = document.getElementById(`rnd-panel-${t}`);
             if (p) p.classList.toggle('hidden', t !== tab);
             const btn = document.querySelector(`[data-rnd-tab="${t}"]`);
@@ -44054,6 +44151,7 @@ function closeAllModals() {
             }
           });
           if (tab === 'season') this.loadSeasonRadar();
+          if (tab === 'notebook' && window.MistakeNotebookStudio) window.MistakeNotebookStudio.loadList(false);
         },
 
         async loadSeasonRadar() {
@@ -44810,9 +44908,286 @@ function closeAllModals() {
         }
       };
 
+      // ========================================================
+      // 10. 📓 AI 오답노트 (Railway PostgreSQL 영구 학습 DB + 이미지 즉시 교정)
+      // ========================================================
+      window.__MISTAKE_NOTEBOOK_RULES__ = window.__MISTAKE_NOTEBOOK_RULES__ || [];
+      window.MistakeNotebookStudio = {
+        lessons: [],
+        activeTopic: '',
+
+        async syncRules() {
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/notebook/list`, { cache: 'no-cache' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && Array.isArray(data.lessons)) {
+                this.lessons = data.lessons;
+                window.__MISTAKE_NOTEBOOK_RULES__ = data.lessons;
+                this._updateBadges(data.count || data.lessons.length, data.total_hits || 0);
+                return data;
+              }
+            }
+          } catch (e) {}
+          return null;
+        },
+
+        _updateBadges(count, totalHits) {
+          const b1 = document.getElementById('qb-notebook-cnt');
+          const b2 = document.getElementById('rnd-tab-nb-cnt');
+          const b3 = document.getElementById('nb-total-lessons-badge');
+          const b4 = document.getElementById('nb-total-hits-badge');
+          if (b1) b1.textContent = String(count);
+          if (b2) b2.textContent = String(count);
+          if (b3) b3.textContent = `학습 규칙 ${count}건`;
+          if (b4) b4.textContent = `누적 재발방지 ${totalHits}회`;
+        },
+
+        async loadList(showToastFlag = false) {
+          const data = await this.syncRules();
+          this.renderTabList(this.lessons);
+          if (showToastFlag && typeof showToast === 'function') {
+            showToast(`📓 AI 오답노트 DB 동기화 완료! (총 ${this.lessons.length}건 학습 중)`, 'info');
+          }
+        },
+
+        renderTabList(items) {
+          const box = document.getElementById('nb-lessons-list');
+          if (!box) return;
+          if (!items || !items.length) {
+            box.innerHTML = '<div class="p-8 text-center rounded-2xl bg-white border border-dashed border-rose-200 text-slate-400">아직 기록된 오답이 없습니다. 이미지 아래 [🚩 이미지 오답 기록]을 누르거나 위에서 직접 추가해 보세요!</div>';
+            return;
+          }
+          const catMeta = {
+            image_mismatch: { label: '🖼️ 이미지 불일치', cls: 'bg-rose-100 text-rose-800' },
+            structure_mismatch: { label: '📑 원고 구조', cls: 'bg-amber-100 text-amber-900' },
+            article_tone: { label: '🗣️ 말투·가명', cls: 'bg-purple-100 text-purple-800' },
+            fact_error: { label: '🔎 사실 오류', cls: 'bg-sky-100 text-sky-800' }
+          };
+          box.innerHTML = '';
+          items.forEach(it => {
+            const cm = catMeta[it.category] || { label: '📓 학습 규칙', cls: 'bg-slate-100 text-slate-700' };
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-4 border border-rose-100 shadow-2xs space-y-2';
+            const avoidHtml = it.avoid_words
+              ? `<div class="flex flex-wrap gap-1 pt-1"><span class="text-[10px] font-extrabold text-rose-600">🚫 금지어:</span>${it.avoid_words.split(',').filter(Boolean).map(w => `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">${w.trim()}</span>`).join('')}</div>`
+              : '';
+            const domHtml = it.preferred_domain
+              ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">🎨 아이콘 고정: ${it.preferred_domain}</span>`
+              : '';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full ${cm.cls} text-[10px] font-black">${cm.label}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">🛡️ 적용 ${it.hit_count || 1}회</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${it.auto_detected ? '🤖 자동 기록' : '✍️ 대표님 기록'}</span>
+                  ${domHtml}
+                  ${it.topic ? `<span class="text-[11px] font-extrabold text-slate-700"># ${it.topic}</span>` : ''}
+                </div>
+                <button type="button" data-del-nb="${it.id}" class="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer" title="규칙 삭제"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                <div class="p-2.5 rounded-xl bg-rose-50/60 border border-rose-100 text-rose-950"><b class="block text-rose-700 mb-0.5">❌ 과거 잘못된 점</b>${it.wrong_pattern}</div>
+                <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-emerald-950"><b class="block text-emerald-700 mb-0.5">✅ 다음부터 지킬 규칙</b>${it.correct_rule}</div>
+              </div>
+              ${avoidHtml}
+            `;
+            card.querySelector('[data-del-nb]').addEventListener('click', () => this.deleteLesson(it.id));
+            box.appendChild(card);
+          });
+        },
+
+        openQuickReport(imgIdx, topic, caption) {
+          this.activeTopic = (topic || '').trim();
+          const modal = document.getElementById('modal-mistake-report');
+          if (!modal) return;
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          setVal('mr-topic', this.activeTopic.slice(0, 48));
+          setVal('mr-domain', '');
+          setVal('mr-wrong', `${imgIdx}번 이미지(${(caption || '').replace(/^▲\s*/, '').slice(0, 28)})가 원고 주제와 맞지 않음`);
+          setVal('mr-rule', '');
+          setVal('mr-avoid', '');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        },
+
+        closeQuickReport() {
+          const modal = document.getElementById('modal-mistake-report');
+          if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        },
+
+        fillPreset(kind) {
+          const t = (document.getElementById('mr-topic')?.value || this.activeTopic || '이 주제').trim();
+          const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+          if (kind === 'icon') {
+            setVal('mr-wrong', `"${t}" 이미지의 그림/아이콘이 주제와 어울리지 않음`);
+            setVal('mr-rule', `"${t}" 관련 글은 위에서 선택한 올바른 도메인 아이콘과 주제 맞춤 설명으로만 이미지를 생성`);
+          } else if (kind === 'guide') {
+            setVal('mr-wrong', `추천·순위 글("${t}")에 엉뚱한 '실천 가이드/단계별 절차'가 들어감`);
+            setVal('mr-rule', `추천·TOP N 글에는 실천 가이드를 절대 넣지 말고 실제 상품 비교·추천 내용으로만 작성`);
+            setVal('mr-avoid', '실천 가이드, 단계별 절차, 화면 보고 따라하기');
+          } else {
+            setVal('mr-wrong', `"${t}" 이미지에 원고와 무관한 엉뚱한 문구가 포함됨`);
+            setVal('mr-rule', `반드시 본문의 실제 소제목과 표 데이터만 반영하고 주제와 무관한 단어는 모두 제외`);
+          }
+        },
+
+        async submitQuickReport() {
+          const gv = (id) => (document.getElementById(id)?.value || '').trim();
+          const topic = gv('mr-topic') || this.activeTopic;
+          const preferred_domain = gv('mr-domain');
+          const wrong_pattern = gv('mr-wrong');
+          const correct_rule = gv('mr-rule') || (preferred_domain ? `"${topic}" 주제는 ${preferred_domain} 도메인 이미지 스타일로 생성` : '원고 주제와 일치하는 내용·이미지로만 생성');
+          const avoid_words = gv('mr-avoid');
+
+          if (!wrong_pattern) {
+            if (typeof showToast === 'function') showToast('무엇이 잘못되었는지 간단히 적어주세요!', 'warning');
+            return;
+          }
+
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/notebook/add`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                category: 'image_mismatch',
+                topic,
+                wrong_pattern,
+                correct_rule,
+                avoid_words,
+                preferred_domain,
+                auto_detected: false
+              })
+            });
+            const j = await res.json();
+            if (j && j.success) {
+              await this.syncRules();
+              this.closeQuickReport();
+              // 방금 학습한 오답노트 규칙으로 현재 원고의 PNG 이미지 3장을 즉시 재렌더링!
+              const curTitle = (document.getElementById('preview-title')?.textContent || topic).replace(/^\[[^\]]+\]\s*/, '').trim();
+              try {
+                if (typeof injectMediaVisualBlocks === 'function') injectMediaVisualBlocks(curTitle);
+              } catch (e) {}
+              if (typeof showToast === 'function') {
+                showToast('📓 오답노트 DB 저장 완료! 방금 규칙으로 이미지를 즉시 다시 그렸고, 다음 글부터도 자동 적용됩니다.', 'success');
+              }
+              return;
+            }
+          } catch (e) {}
+          if (typeof showToast === 'function') showToast('오답노트 저장 중 오류가 발생했습니다.', 'error');
+        },
+
+        async submitFromTab() {
+          const gv = (id) => (document.getElementById(id)?.value || '').trim();
+          const category = gv('nb-new-cat') || 'image_mismatch';
+          const topic = gv('nb-new-topic');
+          const preferred_domain = gv('nb-new-domain');
+          const wrong_pattern = gv('nb-new-wrong');
+          const correct_rule = gv('nb-new-rule');
+          const avoid_words = gv('nb-new-avoid');
+          if (!wrong_pattern || !correct_rule) {
+            if (typeof showToast === 'function') showToast('잘못된 점과 다음부터 지킬 규칙을 모두 입력해 주세요!', 'warning');
+            return;
+          }
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/notebook/add`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, auto_detected: false })
+            });
+            const j = await res.json();
+            if (j && j.success) {
+              ['nb-new-topic', 'nb-new-wrong', 'nb-new-rule', 'nb-new-avoid'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+              if (typeof showToast === 'function') showToast('📓 새 오답 규칙이 Railway DB에 영구 저장되었습니다! 다음 원고·이미지부터 자동 반영됩니다.', 'success');
+              this.loadList(false);
+            }
+          } catch (e) {}
+        },
+
+        async deleteLesson(id) {
+          try {
+            await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/notebook/delete`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id })
+            });
+            if (typeof showToast === 'function') showToast('🗑️ 오답노트 규칙이 삭제되었습니다.', 'info');
+            this.loadList(false);
+          } catch (e) {}
+        }
+      };
+
+      // 페이지 로드 시 DB 오답노트 학습 규칙 자동 동기화!
+      setTimeout(() => { if (window.MistakeNotebookStudio) window.MistakeNotebookStudio.syncRules(); }, 700);
+
       window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
       window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
     })();
   </script>
+
+  <!-- ========================================================
+       MODAL: 📓 이미지·원고 오답노트 빠른 기록 팝업 (DB 즉시 학습 + 이미지 즉시 교정)
+       ======================================================== -->
+  <div id="modal-mistake-report" onclick="if(event.target === this) MistakeNotebookStudio.closeQuickReport()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-[#FFFDF9] rounded-3xl max-w-lg w-full border-2 border-rose-300 shadow-2xl overflow-hidden text-xs">
+      <div class="bg-gradient-to-r from-rose-500 to-orange-500 px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📓</span>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base">이미지 · 원고 오답노트 기록</h3>
+            <p id="mr-subtitle" class="text-[11px] text-rose-50">DB에 기록하면 지금 이미지가 즉시 교정되고, 다음 글부터 같은 실수를 안 합니다!</p>
+          </div>
+        </div>
+        <button type="button" onclick="MistakeNotebookStudio.closeQuickReport()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">🎯 대상 주제 키워드</label>
+          <input id="mr-topic" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">⚡ 빠른 선택 (클릭하면 자동 입력)</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="MistakeNotebookStudio.fillPreset('icon')" class="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold cursor-pointer">🖼️ 그림/아이콘이 주제와 안 맞음</button>
+            <button type="button" onclick="MistakeNotebookStudio.fillPreset('guide')" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold cursor-pointer">📑 추천 글에 실천 가이드가 나옴</button>
+            <button type="button" onclick="MistakeNotebookStudio.fillPreset('words')" class="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold cursor-pointer">🚫 원고와 다른 엉뚱한 문구 포함</button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">🎨 이 주제에 맞는 올바른 이미지 아이콘 (선택 시 즉시 재렌더링!)</label>
+          <select id="mr-domain" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold">
+            <option value="">자동 유지</option>
+            <option value="finance">💰 금융 · 금리 · 통장 · 차트</option>
+            <option value="phone">📱 스마트폰 · IT · 앱 설정</option>
+            <option value="health">🌿 건강 · 음식 · 웰빙</option>
+            <option value="travel">✈️ 여행 · 항공 · 교통</option>
+            <option value="ai_blog">🤖 AI · 코딩 · 블로그·생산성</option>
+            <option value="living">🌤️ 날씨 · 살림 · 일반 노트</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">❌ 무엇이 잘못되었나요?</label>
+          <input id="mr-wrong" type="text" placeholder="예: 파킹통장 TOP 5 글인데 실천 가이드가 이미지에 들어감" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">✅ 다음부터 어떻게 만들면 좋을까요?</label>
+          <input id="mr-rule" type="text" placeholder="예: 실제 인기 상품명과 금리 비교 중심으로 만들고 실천 가이드 금지" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">🚫 이 주제에서 절대 빼야 할 금지어 (쉼표 구분)</label>
+          <input id="mr-avoid" type="text" placeholder="예: 실천 가이드, 체크리스트, A저축은행" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="MistakeNotebookStudio.closeQuickReport()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">취소</button>
+          <button type="button" onclick="MistakeNotebookStudio.submitQuickReport()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-extrabold cursor-pointer shadow-sm">💾 DB 저장 + 이미지 즉시 교정</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
 </body></html>
