@@ -71,14 +71,20 @@ def pick_recommended_keyword(base_url: str) -> tuple:
     candidates = []
     try:
         res = get_json(f"{base_url}/api/golden/realtime?category=all", timeout=15)
-        items = res.get("keywords") or res.get("data") or []
+        raw_data = res.get("data")
+        if isinstance(raw_data, dict):
+            items = raw_data.get("keywords") or raw_data.get("items") or []
+        elif isinstance(raw_data, list):
+            items = raw_data
+        else:
+            items = res.get("keywords") or []
         for it in items:
             if isinstance(it, dict):
                 kw = (it.get("keyword") or it.get("title") or "").strip()
                 cat = it.get("category") or "general"
-                if kw and len(kw) >= 4:
+                if kw and len(kw) >= 4 and re.search(r"[가-힣]", kw):
                     candidates.append((kw, cat))
-            elif isinstance(it, str) and len(it.strip()) >= 4:
+            elif isinstance(it, str) and len(it.strip()) >= 4 and re.search(r"[가-힣]", it):
                 candidates.append((it.strip(), "general"))
     except Exception as e:
         print(f"[QA] golden/realtime fetch warning: {e}")
