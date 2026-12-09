@@ -295,6 +295,16 @@ class DatabaseManager:
                         auto_detected BOOLEAN DEFAULT FALSE,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS site_live_patches (
+                        id SERIAL PRIMARY KEY,
+                        prompt TEXT NOT NULL,
+                        summary TEXT NOT NULL,
+                        css_code TEXT DEFAULT '',
+                        dom_ops_json TEXT DEFAULT '[]',
+                        custom_html TEXT DEFAULT '',
+                        active BOOLEAN DEFAULT TRUE,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
                 """)
             cls._seed_default_mistakes(conn, "postgresql")
         except Exception as e:
@@ -338,6 +348,16 @@ class DatabaseManager:
                     preferred_domain TEXT DEFAULT '',
                     hit_count INTEGER DEFAULT 1,
                     auto_detected INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS site_live_patches (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    prompt TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    css_code TEXT DEFAULT '',
+                    dom_ops_json TEXT DEFAULT '[]',
+                    custom_html TEXT DEFAULT '',
+                    active INTEGER DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
             """)
@@ -506,6 +526,100 @@ class DatabaseManager:
                 cur.execute("DELETE FROM ai_mistake_notebook WHERE id = %s", (lesson_id,))
             else:
                 cur.execute("DELETE FROM ai_mistake_notebook WHERE id = ?", (lesson_id,))
+            return True
+        except Exception:
+            return False
+
+    # --- 4. 🎨 실시간 AI 홈페이지 커스텀 패치 영구 저장 (site_live_patches) ---
+    @classmethod
+    def save_live_patch(cls, prompt: str, summary: str, css_code: str = "", dom_ops: list = None, custom_html: str = "") -> Dict:
+        conn, eng = cls.get_connection()
+        ops_str = json.dumps(dom_ops or [], ensure_ascii=False)
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO site_live_patches (prompt, summary, css_code, dom_ops_json, custom_html, active, created_at)
+                    VALUES (%s, %s, %s, %s, %s, TRUE, CURRENT_TIMESTAMP)
+                    RETURNING id
+                """, (prompt[:300], summary[:300], css_code[:8000], ops_str[:4000], custom_html[:4000]))
+                row = cur.fetchone()
+                pid = row[0] if row else 1
+            else:
+                cur.execute("""
+                    INSERT INTO site_live_patches (prompt, summary, css_code, dom_ops_json, custom_html, active, created_at)
+                    VALUES (?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+                """, (prompt[:300], summary[:300], css_code[:8000], ops_str[:4000], custom_html[:4000]))
+                pid = cur.lastrowid
+            return {"success": True, "id": pid}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    @classmethod
+    def get_live_patches(cls, limit: int = 30) -> List[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("SELECT id, prompt, summary, css_code, dom_ops_json, custom_html, active, created_at FROM site_live_patches ORDER BY id ASC LIMIT %s", (limit,))
+            else:
+                cur.execute("SELECT id, prompt, summary, css_code, dom_ops_json, custom_html, active, created_at FROM site_live_patches ORDER BY id ASC LIMIT ?", (limit,))
+            rows = cur.fetchall()
+            out = []
+            for r in rows:
+                try:
+                    ops = json.loads(r[4] or "[]")
+                except Exception:
+                    ops = []
+                out.append({
+                    "id": r[0],
+                    "prompt": r[1] or "",
+                    "summary": r[2] or "",
+                    "css_code": r[3] or "",
+                    "dom_ops": ops if isinstance(ops, list) else [],
+                    "custom_html": r[5] or "",
+                    "active": bool(r[6]),
+                    "created_at": str(r[7])[:16] if r[7] else ""
+                })
+            return out
+        except Exception:
+            return []
+
+    @classmethod
+    def toggle_live_patch(cls, patch_id: int, active: bool) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("UPDATE site_live_patches SET active = %s WHERE id = %s", (bool(active), patch_id))
+            else:
+                cur.execute("UPDATE site_live_patches SET active = ? WHERE id = ?", (1 if active else 0, patch_id))
+            return True
+        except Exception:
+            return False
+
+    @classmethod
+    def delete_live_patch(cls, patch_id: int) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("DELETE FROM site_live_patches WHERE id = %s", (patch_id,))
+            else:
+                cur.execute("DELETE FROM site_live_patches WHERE id = ?", (patch_id,))
+            return True
+        except Exception:
+            return False
+
+    @classmethod
+    def reset_all_live_patches(cls) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("UPDATE site_live_patches SET active = FALSE")
+            else:
+                cur.execute("UPDATE site_live_patches SET active = 0")
             return True
         except Exception:
             return False
@@ -4957,6 +5071,173 @@ class ArticleFactCheckEngine:
         }
 
 
+class LiveSiteCustomizerEngine:
+    """자연어 입력으로 홈페이지 CSS·문구·레이아웃·커스텀 위젯 코드를 실시간 생성 & Railway DB에 영구 적용하는 엔진"""
+
+    @staticmethod
+    def _sanitize_html(raw: str) -> str:
+        s = (raw or "").strip()
+        if not s:
+            return ""
+        s = re.sub(r"<script[^>]*>.*?</script>", "", s, flags=re.S | re.I)
+        s = re.sub(r"<iframe[^>]*>.*?</iframe>", "", s, flags=re.S | re.I)
+        s = re.sub(r"\son\w+\s*=\s*(['\"]).*?\1", "", s, flags=re.S | re.I)
+        s = re.sub(r"javascript\s*:", "", s, flags=re.I)
+        return s[:3800]
+
+    @staticmethod
+    def _sanitize_css(raw: str) -> str:
+        s = (raw or "").strip()
+        if not s:
+            return ""
+        s = re.sub(r"</?style[^>]*>", "", s, flags=re.I)
+        s = re.sub(r"expression\s*\(|javascript\s*:|@import", "", s, flags=re.I)
+        return s[:6000]
+
+    @classmethod
+    def generate_and_save_patch(cls, user_prompt: str) -> Dict:
+        clean_prompt = (user_prompt or "").strip()
+        if not clean_prompt:
+            return {"success": False, "error": "원하는 변경 내용을 입력해 주세요!"}
+
+        api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+        patch_obj = None
+
+        if api_key:
+            sys_prompt = f"""당신은 사용자의 한국어 요청을 받아 웹 대시보드(티스토리 AI 컴퍼니)를 실시간으로 아름답게 바꾸는 프론트엔드 코드 생성 AI입니다.
+
+사용자 요청: "{clean_prompt}"
+
+현재 페이지의 주요 안전한 CSS 선택자:
+- 전체 배경/폰트: `body`, `main`
+- 상단 헤더 바: `header`
+- 상단 사이트 제목: `#site-brand-title` (현재: "티스토리 AI 컴퍼니")
+- 상단 브랜드 배지: `#site-brand-badge` (현재: "🌸 귀염뽀짝 리얼 오피스")
+- 상단 부제목: `#site-brand-subtitle` (현재: "오늘도 열일하는 귀여운 픽셀 사원들의 블로그 스튜디오 🐾")
+- 가상 오피스/최신보고서/원고 보관함 탭 버튼: `.tab-btn`, `#tab-nav-office`, `#tab-nav-report`, `#tab-nav-archive`
+- 숏폼 스튜디오 버튼: `#btn-open-viral-shorts`
+- 키워드 입력창: `#input-topic`
+- 원고 작성 시작 버튼: `#btn-start-sim`
+- 카드 박스들: `main section, main .rounded-2xl`
+- 커스텀 위젯/공지/메모 배너 영역: `custom_html` 필드에 깔끔한 HTML(Tailwind 클래스 또는 인라인 style 사용, `<script>` 금지!)을 넣으면 페이지 상단 `#live-custom-widget-slot`에 즉시 표시됩니다!
+
+규칙:
+1. CSS 변경 시 가독성을 해치지 않게 예쁘고 조화로운 색상을 쓰고, 기존 스타일을 덮어써야 할 때는 `!important`를 적절히 사용하세요.
+2. `#live-customizer-drawer` (편집기 창 자체)의 스타일은 망가뜨리지 마세요!
+3. 문구 변경이 필요하면 `dom_ops` 배열에 `{{"selector": "#site-brand-title", "action": "text", "value": "새 제목"}}` 형태로 넣으세요. 허용 action: `"text"`, `"placeholder"`, `"hide"`, `"show"`.
+4. 배너·메모·목표 카드·공지·위젯 추가 요청이면 `custom_html`에 깔끔하고 귀여운 카드 HTML을 넣어주세요. (요청이 단순 색상/글꼴/문구 변경이면 `custom_html`은 빈 문자열 `""`)
+5. 반드시 마크다운 코드펜스 없이 아래 순수 JSON만 출력하세요:
+{{
+  "summary": "변경된 내용을 한 줄로 친절하게 요약",
+  "css": "적용할 CSS 코드 (없으면 빈 문자열)",
+  "dom_ops": [],
+  "custom_html": ""
+}}"""
+
+            for m in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest"]:
+                try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+                    res = requests.post(url, json={
+                        "contents": [{"parts": [{"text": sys_prompt}]}],
+                        "generationConfig": {
+                            "temperature": 0.4,
+                            "maxOutputTokens": 1536,
+                            "responseMimeType": "application/json"
+                        }
+                    }, timeout=12)
+                    if res.status_code == 200:
+                        raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+                        raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
+                        raw_txt = re.sub(r"```\s*$", "", raw_txt).strip()
+                        m_obj = re.search(r"\{.*\}", raw_txt, flags=re.S)
+                        if m_obj:
+                            parsed = json.loads(m_obj.group(0))
+                            if isinstance(parsed, dict) and (parsed.get("css") or parsed.get("dom_ops") or parsed.get("custom_html")):
+                                patch_obj = parsed
+                                break
+                except Exception:
+                    continue
+
+        if not patch_obj:
+            low = clean_prompt.lower()
+            fb_css_parts = []
+            fb_ops = []
+            fb_html = ""
+            fb_summaries = []
+            if any(w in low for w in ["핑크", "분홍", "딸기"]):
+                fb_css_parts.append("body { background-color: #fff1f2 !important; background-image: radial-gradient(#fecdd3 1.2px, transparent 1.2px) !important; background-size: 22px 22px !important; } header { background: rgba(255,241,242,0.94) !important; border-bottom-color: #fecdd3 !important; }")
+                fb_summaries.append("딸기우유 핑크 파스텔 테마 적용")
+            elif any(w in low for w in ["민트", "초록", "그린"]):
+                fb_css_parts.append("body { background-color: #ecfdf5 !important; background-image: radial-gradient(#a7f3d0 1.2px, transparent 1.2px) !important; background-size: 22px 22px !important; } header { background: rgba(236,253,245,0.94) !important; border-bottom-color: #a7f3d0 !important; }")
+                fb_summaries.append("산뜻한 연민트 파스텔 테마 적용")
+            elif any(w in low for w in ["다크", "야간", "어둡", "검정"]):
+                fb_css_parts.append("body { background-color: #0f172a !important; background-image: none !important; color: #e2e8f0 !important; } header { background: rgba(15,23,42,0.95) !important; border-bottom-color: #334155 !important; } #site-brand-title { color: #f8fafc !important; } #site-brand-subtitle { color: #94a3b8 !important; }")
+                fb_summaries.append("다크 야간 모드 적용")
+            elif any(w in low for w in ["하늘", "블루", "파랑", "바다"]):
+                fb_css_parts.append("body { background-color: #f0f9ff !important; background-image: radial-gradient(#bae6fd 1.2px, transparent 1.2px) !important; background-size: 22px 22px !important; } header { background: rgba(240,249,255,0.94) !important; border-bottom-color: #bae6fd !important; }")
+                fb_summaries.append("하늘빛 스카이 파스텔 테마 적용")
+
+            # 제목/부제목 변경 요청 자동 인식
+            m_title = re.search(r"(?:제목|타이틀|이름|로고)[^'\"]*['\"]([^'\"]{2,60})['\"]", clean_prompt)
+            if m_title:
+                new_t = m_title.group(1).strip()
+                fb_ops.append({"selector": "#site-brand-title", "action": "text", "value": new_t})
+                fb_summaries.append(f"상단 제목을 '{new_t}'로 변경")
+            m_sub = re.search(r"(?:부제목|설명|슬로건)[^'\"]*['\"]([^'\"]{2,80})['\"]", clean_prompt)
+            if m_sub:
+                new_s = m_sub.group(1).strip()
+                fb_ops.append({"selector": "#site-brand-subtitle", "action": "text", "value": new_s})
+                fb_summaries.append(f"상단 부제목 변경")
+
+            if not fb_css_parts and not fb_ops:
+                fb_html = f'<div class="rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50 to-rose-50 border-2 border-orange-200 px-5 py-3.5 shadow-xs flex items-center justify-between gap-3"><div class="text-xs sm:text-sm font-extrabold text-orange-950">✨ {clean_prompt}</div><span class="px-2.5 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black">실시간 커스텀</span></div>'
+                fb_summaries.append(f"상단 커스텀 배너 추가: '{clean_prompt[:28]}'")
+
+            patch_obj = {
+                "summary": " · ".join(fb_summaries) + " 완료!",
+                "css": "\n".join(fb_css_parts),
+                "dom_ops": fb_ops,
+                "custom_html": fb_html
+            }
+
+        css_code = cls._sanitize_css(patch_obj.get("css", ""))
+        custom_html = cls._sanitize_html(patch_obj.get("custom_html", ""))
+        allowed_actions = {"text", "placeholder", "hide", "show"}
+        clean_ops = []
+        for op in (patch_obj.get("dom_ops") or [])[:12]:
+            if isinstance(op, dict) and op.get("selector") and op.get("action") in allowed_actions:
+                sel = str(op["selector"]).strip()[:120]
+                if "live-customizer" in sel:
+                    continue
+                clean_ops.append({
+                    "selector": sel,
+                    "action": op["action"],
+                    "value": str(op.get("value", ""))[:240]
+                })
+
+        summary = str(patch_obj.get("summary") or "실시간 홈페이지 변경이 적용되었습니다.").strip()[:280]
+        saved = DatabaseManager.save_live_patch(
+            prompt=clean_prompt,
+            summary=summary,
+            css_code=css_code,
+            dom_ops=clean_ops,
+            custom_html=custom_html
+        )
+        if not saved.get("success"):
+            return {"success": False, "error": saved.get("error", "DB 저장 실패")}
+
+        all_patches = DatabaseManager.get_live_patches(30)
+        return {
+            "success": True,
+            "patch_id": saved["id"],
+            "summary": summary,
+            "css_code": css_code,
+            "dom_ops": clean_ops,
+            "custom_html": custom_html,
+            "patches": all_patches
+        }
+
+
 class CompetitorReverseAnalyzer:
     """포털 1위 랭킹 경쟁자 글을 실시간 엑스레이 스캔하여 맹점 발굴 및 1위 탈환(Overtake) 전략 도출"""
 
@@ -5431,6 +5712,19 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             }, ensure_ascii=False).encode("utf-8"))
             return
 
+        elif self.path.startswith("/api/customizer/list"):
+            patches = DatabaseManager.get_live_patches(30)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "success": True,
+                "patches": patches,
+                "active_count": sum(1 for p in patches if p.get("active"))
+            }, ensure_ascii=False).encode("utf-8"))
+            return
+
         elif self.path.startswith("/api/notebook/list"):
             lessons = DatabaseManager.get_mistake_lessons(100)
             total_hits = sum(int(x.get("hit_count", 1)) for x in lessons)
@@ -5777,6 +6071,66 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/customizer/apply":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            res = LiveSiteCustomizerEngine.generate_and_save_patch(payload.get("prompt", ""))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/customizer/toggle":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+                pid = int(payload.get("id", 0))
+                act = bool(payload.get("active", True))
+            except Exception:
+                pid, act = 0, True
+            ok = DatabaseManager.toggle_live_patch(pid, act) if pid > 0 else False
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "patches": DatabaseManager.get_live_patches(30)}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/customizer/delete":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+                pid = int(payload.get("id", 0))
+            except Exception:
+                pid = 0
+            ok = DatabaseManager.delete_live_patch(pid) if pid > 0 else False
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "patches": DatabaseManager.get_live_patches(30)}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/customizer/reset":
+            content_length = int(self.headers.get("Content-Length", 0))
+            if content_length > 0:
+                _ = self.rfile.read(content_length)
+            ok = DatabaseManager.reset_all_live_patches()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "patches": DatabaseManager.get_live_patches(30)}, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/notebook/add":
