@@ -110,6 +110,87 @@ def pick_recommended_keyword(base_url: str) -> tuple:
     return candidates[0]
 
 
+def load_gemini_key() -> str:
+    k = os.getenv("GEMINI_API_KEY", "").strip()
+    if k:
+        return k
+    env_p = os.path.join(BASE_DIR, ".env")
+    if os.path.exists(env_p):
+        try:
+            with open(env_p, "r", encoding="utf-8") as f:
+                for line in f:
+                    if line.strip().startswith("GEMINI_API_KEY="):
+                        return line.split("=", 1)[1].strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return ""
+
+
+def audit_image_content_alignment(topic: str, title: str, h2s: list, plain_excerpt: str, card_paths: list) -> dict:
+    """Gemini Vision 멀티모달로 3장 PNG 이미지가 실제 원고 내용·주제와 잘 맞는지 자동 정밀 검사"""
+    api_key = load_gemini_key()
+    if not api_key or not card_paths:
+        return {"checked": False, "overall_score": None, "cards": []}
+
+    parts = [
+        {
+            "text": (
+                "당신은 한국 티스토리 블로그 편집장 겸 비주얼 QA 검수관입니다.\n"
+                "아래 원고 정보와 첨부된 3장의 블로그 인포그래픽 PNG 이미지(순서대로 카드 1: 대표 썸네일, 카드 2: 핵심/TOP 비교, 카드 3: 선택기준/요약/팁)를 대조해서 **이미지가 원고 내용과 정확히 맞는지** 엄격하게 평가하세요.\n\n"
+                f"- 키워드: {topic}\n"
+                f"- 원고 제목: {title}\n"
+                f"- 소제목(H2): {', '.join(h2s)}\n"
+                f"- 원고 본문 앞부분:\n{plain_excerpt[:900]}\n\n"
+                "검사 기준:\n"
+                "1. 그림/일러스트 아이콘과 상단 카테고리 배지가 원고 주제(금융/IT/건강/여행/생활 등)와 정확히 어울리는가?\n"
+                "2. 이미지에 적힌 상품명·수치·핵심 포인트가 원고 내용과 일치하며, 엉뚱한 주제(예: 추천 글에 실천 가이드, IT 글에 금융/연금 문구)가 섞이지 않았는가?\n"
+                "3. 마크다운 기호(**), 단어 붙음, 문장 중간 뚝 잘림, 텍스트 겹침, 어색한 해시태그가 없는가?\n\n"
+                "반드시 아래 순수 JSON만 반환하세요:\n"
+                "{\n"
+                '  "overall_score": 0~100 정수,\n'
+                '  "summary": "이미지-원고 일치도 한 줄 총평",\n'
+                '  "cards": [\n'
+                '    {"card_no": 1, "match_score": 0~100, "verdict": "pass 또는 fix_needed", "reason": "주제·내용 일치 여부 및 이상 여부 1문장", "fix_hint": "문제 있을 때만 수정 포인트(없으면 빈 문자열)"}\n'
+                "  ]\n"
+                "}"
+            )
+        }
+    ]
+
+    for p in card_paths[:3]:
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("ascii")
+            parts.append({"inline_data": {"mime_type": "image/png", "data": b64}})
+
+    for model in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            req = urllib.request.Request(
+                url,
+                data=json.dumps({
+                    "contents": [{"parts": parts}],
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200, "responseMimeType": "application/json"},
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            txt = data.get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+            txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.I)
+            txt = re.sub(r"```\s*$", "", txt).strip()
+            m = re.search(r"\{.*\}", txt, flags=re.S)
+            if m:
+                parsed = json.loads(m.group(0))
+                parsed["checked"] = True
+                parsed["model"] = model
+                return parsed
+        except Exception:
+            continue
+    return {"checked": False, "overall_score": None, "summary": "비전 일치도 검사 응답 지연", "cards": []}
+
+
 def run_audit():
     env = os.environ.copy()
     env["PORT"] = str(PORT)
@@ -304,6 +385,25 @@ def run_audit():
                 if len(saved_cards) < 3:
                     report["issues_found"].append(f"인포그래픽 PNG 카드 수 부족 ({len(saved_cards)}/3장)")
 
+                # 6. Gemini Vision 멀티모달 이미지-본문 내용 일치도 자동 검사!
+                if saved_cards:
+                    vis = audit_image_content_alignment(
+                        topic=topic,
+                        title=title,
+                        h2s=h2s,
+                        plain_excerpt=plain[:1000],
+                        card_paths=[c["path"] for c in saved_cards],
+                    )
+                    report["image_alignment"] = vis
+                    for vc in (vis.get("cards") or []):
+                        sc = vc.get("match_score")
+                        vd = vc.get("verdict")
+                        if (isinstance(sc, (int, float)) and sc < 85) or vd == "fix_needed":
+                            cno = vc.get("card_no", "?")
+                            reason = vc.get("reason", "내용 불일치")
+                            hint = vc.get("fix_hint", "")
+                            report["issues_found"].append(f"이미지 #{cno} 내용/시각 불일치 ({sc}점): {reason}" + (f" [수정힌트: {hint}]" if hint else ""))
+
                 logs = driver.get_log("browser")
                 severe = [
                     l.get("message", "")[:180]
@@ -342,6 +442,11 @@ def run_audit():
     print(f"FactCheck : score={report['factcheck'].get('score')} | {report['factcheck'].get('verdict')} | counts={report['factcheck'].get('counts')}")
     print(f"QualityBar: {report['quality_bar']}")
     print(f"PNG Cards : {len(report['png_cards'])} saved in {OUT_DIR}")
+    ia = report.get("image_alignment") or {}
+    if ia.get("checked"):
+        print(f"Img Match : overall={ia.get('overall_score')}점 | {ia.get('summary', '')}")
+        for vc in (ia.get("cards") or []):
+            print(f"  - Card #{vc.get('card_no')}: {vc.get('match_score')}점 [{vc.get('verdict')}] {vc.get('reason','')}")
     print(f"Issues ({len(report['issues_found'])}):")
     for iss in report["issues_found"]:
         print(f"  - {iss}")
