@@ -1129,7 +1129,7 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]
+            models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]
             res = None
             for m in models:
                 try:
@@ -1459,8 +1459,8 @@ class AgentLeeWriter:
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
    - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,600자~3,800자 수준으로 충실하면서도 가볍게 읽히게 작성하세요."""
 
-        # 검증된 초고속 정상 응답 모델 순서 (thinkingConfig 미전송으로 HTTP 400 방지 + 503 일시 혼잡 시 다중 폴백)
-        models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+        # 검증된 초고속 정상 응답 모델 순서 (gemini-3.5-flash-lite 0.9초 우선 + 503 혼잡 시 즉시 다중 폴백)
+        models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -1502,6 +1502,22 @@ class AgentLeeWriter:
         html = html.strip()
         html = re.sub(r"^```(?:html)?\s*", "", html, flags=re.IGNORECASE)
         html = re.sub(r"```\s*$", "", html)
+
+        # 마크다운 별표(**굵게**, __굵게__)가 HTML 본문에 그대로 새어 나가는 현상 100% 자동 정화
+        html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)
+        html = re.sub(r"__([^_<\n]{1,120}?)__", r"<strong>\1</strong>", html)
+        html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
+
+        # 저품질 위험어 자동 순화 (발행 안전 0건 유지)
+        risk_soften_map = [
+            ("무조건", "꼭"),
+            ("100% 보장", "안정적으로 기대"),
+            ("확정 수익", "기대 수익"),
+            ("초특급", "특별한"),
+            ("경악", "놀라운"),
+        ]
+        for bad_w, good_w in risk_soften_map:
+            html = html.replace(bad_w, good_w)
         
         # 최상위 wrapper div 점검
         if not html.startswith('<div class="tistory-content-wrapper"'):
@@ -4565,7 +4581,7 @@ class MediaAndVoiceStudio:
         before_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', stripped)).strip()
 
         prompt = f"{instruction}\n\n제목: {title}\n\n원본 HTML:\n{stripped[:12000]}"
-        for m in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -4576,6 +4592,8 @@ class MediaAndVoiceStudio:
                     out = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                     out = re.sub(r"^```(?:html)?\s*", "", out, flags=re.I)
                     out = re.sub(r"```\s*$", "", out).strip()
+                    out = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", out)
+                    out = re.sub(r"(?<!\*)\*\*(?!\*)", "", out)
                     if len(out) > 400 and "<h2" in out:
                         from difflib import SequenceMatcher
                         after_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', out)).strip()
@@ -4638,7 +4656,7 @@ class MediaAndVoiceStudio:
             api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
             if not mapped and api_key:
                 try:
-                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key={api_key}"
+                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
                     r = requests.post(u, json={
                         "contents": [{"parts": [{"text": f"Translate this Korean blog topic into 2 to 4 simple English words for stock photo search. Reply with ONLY the English words: {en_query}"}]}],
                         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 24}
@@ -4895,7 +4913,7 @@ class ArticleFactCheckEngine:
   ]
 }}"""
 
-            for m in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5001,7 +5019,7 @@ class ArticleFactCheckEngine:
 원본 HTML:
 {stripped_html[:12000]}"""
 
-        for m in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5012,6 +5030,8 @@ class ArticleFactCheckEngine:
                     out = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                     out = re.sub(r"^```(?:html)?\s*", "", out, flags=re.I)
                     out = re.sub(r"```\s*$", "", out).strip()
+                    out = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", out)
+                    out = re.sub(r"(?<!\*)\*\*(?!\*)", "", out)
                     if len(out) > 120 and ("<h2" in out or "<p" in out):
                         return out
             except Exception:
@@ -5134,7 +5154,7 @@ class LiveSiteCustomizerEngine:
   "custom_html": ""
 }}"""
 
-            for m in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-flash-lite-latest"]:
+            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5342,7 +5362,7 @@ class CompetitorReverseAnalyzer:
   ]
 }}"""
 
-            models = ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]
+            models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -6533,7 +6553,7 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
   {{"style": "실전 경험형", "badge": "✨ 실전후기", "title": "...", "reason": "한 줄 추천 이유"}},
   {{"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": "...", "reason": "한 줄 추천 이유"}}
 ]"""
-                for model in ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview"]:
+                for model in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                         req_body = {

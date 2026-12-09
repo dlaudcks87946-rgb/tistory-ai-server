@@ -21966,14 +21966,14 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
           try {
             aiData = await Promise.race([
               state.currentGeneratePromise,
-              new Promise((_, rej) => setTimeout(() => rej(new Error('Promise timeout')), 45000))
+              new Promise((_, rej) => setTimeout(() => rej(new Error('Promise timeout')), 65000))
             ]);
           } catch(e) {
             console.warn('Awaiting currentGeneratePromise timed out or failed:', e);
           }
         }
 
-        // 3. 백엔드 /api/generate 직접 호출 (1.5초 빠른 생존 체크 후 살아있으면 45초 동안 Gemini 고품질 집필 완료 대기!)
+        // 3. 백엔드 /api/generate 직접 호출 (1.5초 빠른 생존 체크 후 살아있으면 65초 동안 Gemini 고품질 집필 완료 대기!)
         if (!aiData) {
           try {
             const pingCtrl = new AbortController();
@@ -21982,9 +21982,9 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
             clearTimeout(pingTid);
 
             if (pingRes.ok) {
-              addLog("이과장", `✍️ [Gemini AI 에디터] '${cleanTopic}' 사람 문체 고품질 원고 집필 중... (약 6~12초)`, "text-amber-400");
+              addLog("이과장", `✍️ [Gemini AI 에디터] '${cleanTopic}' 사람 문체 고품질 원고 집필 중... (약 6~15초)`, "text-amber-400");
               const controller = new AbortController();
-              const timerId = setTimeout(() => controller.abort(), 45000);
+              const timerId = setTimeout(() => controller.abort(), 65000);
               const res = await fetch(`${API_BASE}/api/generate`, {
                 method: 'POST',
                 signal: controller.signal,
@@ -30995,30 +30995,53 @@ async function triggerRealPublish(payloadData = null) {
       const isTechOrHealth = /날씨|기온|비|눈|미세먼지|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
       const hasBadFinanceLeak = (str) => /공적연금|금융소득|사업자등록증|피부양자|임의계속가입|내 돈 지키는/i.test(str || '');
 
+      const cleanCardStr = (s) => (s || '')
+        .replace(/\*\*|__/g, '')
+        .replace(/^(?:[0-9]{1,2}[\.\)]\s*|[①②③④⑤\-\*•✅☑️✔️📌💡🔥👉]\s*)+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const makeCleanCardTitle = (cleaned) => {
+        if (!cleaned) return '';
+        if (cleaned.includes(':')) {
+          return cleaned.split(':')[0].trim().slice(0, 26);
+        }
+        // 문장 중간 글자가 뚝 잘리지 않도록 어절(단어) 경계로 깔끔하게 요약
+        const words = cleaned.split(/\s+/).filter(Boolean);
+        let out = '';
+        for (const w of words) {
+          if ((out + ' ' + w).trim().length <= 18) out = (out + ' ' + w).trim();
+          else break;
+        }
+        return out || cleaned.slice(0, 16);
+      };
+
+      const isGenericMiniLabel = (t) => /^(?:장점|단점|유의점|주의점|특징|요약|꿀팁|결론|참고|비고)$/i.test((t || '').trim());
+
       h2Elements.forEach((h2, idx) => {
-        const titleTxt = h2.textContent.trim();
+        const titleTxt = cleanCardStr(h2.textContent);
         let descTxt = '';
         let curr = h2.nextElementSibling;
         const secLis = [];
         while (curr && curr.tagName !== 'H2') {
           if (!descTxt && curr.tagName === 'P') {
-            const pt = curr.textContent.trim();
+            const pt = cleanCardStr(curr.textContent);
             if (pt.length >= 16) descTxt = pt;
           }
           if (curr.tagName === 'UL' || curr.tagName === 'OL') {
             curr.querySelectorAll('li').forEach(li => {
-              const lt = li.textContent.trim();
+              const lt = cleanCardStr(li.textContent);
               if (lt) secLis.push(lt);
             });
           } else if (curr.querySelectorAll) {
             curr.querySelectorAll('li').forEach(li => {
-              const lt = li.textContent.trim();
+              const lt = cleanCardStr(li.textContent);
               if (lt) secLis.push(lt);
             });
           }
           curr = curr.nextElementSibling;
         }
-        if (!/faq|자주 묻는 질문|질의응답/i.test(titleTxt)) {
+        if (!/faq|자주 묻는 질문|질의응답|궁금하셨나요/i.test(titleTxt)) {
           sections.push({ title: titleTxt, desc: descTxt || secLis[0] || `${titleTxt} 핵심 내용을 알기 쉽게 정리했습니다.` });
         }
         if (/요약|정리|팁|꿀팁|기준|포인트|실천|주의|옷차림|외출|체크포인트|체크리스트|준비사항|점검|마치며/i.test(titleTxt) && secLis.length > 0) {
@@ -31026,41 +31049,51 @@ async function triggerRealPublish(payloadData = null) {
           checkpointH2Title = titleTxt;
           secLis.forEach(raw => {
             if (isTechOrHealth && hasBadFinanceLeak(raw)) return;
-            const cleaned = raw.replace(/^(?:[0-9]{1,2}[\.\)]\s*|[①②③④⑤\-\*•]\s*)+/, '').trim();
+            const cleaned = cleanCardStr(raw);
             if (cleaned.includes(':')) {
               const [t, ...rest] = cleaned.split(':');
-              extractedChecklist.push({ title: t.trim(), desc: rest.join(':').trim() });
-            } else {
-              extractedChecklist.push({ title: cleaned.slice(0, 22), desc: cleaned });
+              const tClean = cleanCardStr(t);
+              const dClean = cleanCardStr(rest.join(':'));
+              if (!isGenericMiniLabel(tClean) && dClean.length >= 8) {
+                extractedChecklist.push({ title: tClean, desc: dClean });
+              }
+            } else if (cleaned.length >= 12) {
+              extractedChecklist.push({ title: makeCleanCardTitle(cleaned), desc: cleaned });
             }
           });
         }
       });
 
-      // 맞춤 정리 섹션이 별도로 없으면 본문 전체 <li>에서 주제에 맞는 4건 추출
+      // 맞춤 정리 섹션이 별도로 없으면 본문 전체 <li>에서 주제에 맞는 4건 추출 (단, '장점/단점' 같은 단독 단편 항목은 제외!)
       if (extractedChecklist.length < 3) {
         Array.from(body.querySelectorAll('li')).forEach(li => {
-          const raw = li.textContent.trim();
-          if (!raw || raw.length < 10) return;
-          if (isTechOrHealth && hasBadFinanceLeak(raw)) return;
-          const cleaned = raw.replace(/^(?:[0-9]{1,2}[\.\)]\s*|[①②③④⑤\-\*•]\s*)+/, '').trim();
+          const cleaned = cleanCardStr(li.textContent);
+          if (!cleaned || cleaned.length < 14) return;
+          if (/아래\s*표|아래에서|소개해\s*드릴|알아볼게요|정리해\s*드릴/.test(cleaned)) return;
+          if (isTechOrHealth && hasBadFinanceLeak(cleaned)) return;
           if (extractedChecklist.some(x => x.desc === cleaned)) return;
           if (cleaned.includes(':')) {
             const [t, ...rest] = cleaned.split(':');
-            extractedChecklist.push({ title: t.trim(), desc: rest.join(':').trim() });
+            const tClean = cleanCardStr(t);
+            const dClean = cleanCardStr(rest.join(':'));
+            if (isGenericMiniLabel(tClean) || dClean.length < 10) return;
+            extractedChecklist.push({ title: tClean, desc: dClean });
           } else {
-            extractedChecklist.push({ title: cleaned.slice(0, 22), desc: cleaned });
+            extractedChecklist.push({ title: makeCleanCardTitle(cleaned), desc: cleaned });
           }
         });
       }
 
-      // 본문 비교표(<table>)가 있으면 추천 TOP 3 실제 상품명·금리·특징을 직접 추출해 2번 카드에 반영!
+      // 본문 비교표(<table>)가 있으면 추천 TOP 3 실제 상품명·금리·특징을 직접 추출해 2번 카드에 반영! (<br>은 공백으로 변환해 단어 붙음 방지!)
       const tableTopItems = [];
       const firstTable = body.querySelector('table');
       if (firstTable) {
         const rows = Array.from(firstTable.querySelectorAll('tbody tr, tr'));
         rows.forEach(tr => {
-          const tds = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim()).filter(Boolean);
+          const tds = Array.from(tr.querySelectorAll('td')).map(td => {
+            const spaced = (td.innerHTML || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ');
+            return cleanCardStr(spaced);
+          }).filter(Boolean);
           if (tds.length >= 2 && !/구분|항목|상품명|금융사/i.test(tds[0])) {
             const pName = tds[0].replace(/^[0-9]+위\s*/, '').trim();
             const rateOrSpec = tds[1] || '';
