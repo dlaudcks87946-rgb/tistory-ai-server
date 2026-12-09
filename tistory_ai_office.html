@@ -30939,6 +30939,751 @@ async function triggerRealPublish(payloadData = null) {
         showToast(`📥 [${safeName}.png] 고화질 이미지(1200×675) 저장 완료!`, 'success');
       }
 
+      let currentLayoutMode = 'onepage';
+      try {
+        const savedMode = localStorage.getItem('editorial_img_mode');
+        if (savedMode === 'onepage' || savedMode === 'cards3') currentLayoutMode = savedMode;
+      } catch (e) {}
+
+      function setLayoutMode(mode) {
+        if (mode !== 'onepage' && mode !== 'cards3') return;
+        currentLayoutMode = mode;
+        try { localStorage.setItem('editorial_img_mode', mode); } catch (e) {}
+        injectMediaVisualBlocks(lastRenderedTopic || (state && state.topic) || '핵심 가이드');
+        showToast(mode === 'onepage'
+          ? '📰 [한 장 요약 포스터] 스타일로 변경되었습니다!'
+          : '🖼️ [슬라이드 카드 3종] 스타일로 변경되었습니다!', 'success');
+      }
+
+      // 4) Render "사회한장" Style Vertical 1-Page Visual Summary Infographic Poster (1080x1740 crisp PNG!)
+      function drawMiniIcon(c, iconName, cx, cy, sz = 36) {
+        const ink = '#1E293B';
+        c.save();
+        c.translate(cx, cy);
+        c.lineWidth = 2.4;
+        c.strokeStyle = ink;
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+
+        const r = sz * 0.5;
+        switch ((iconName || 'star').toLowerCase()) {
+          case 'money':
+          case 'hand_money':
+            // Stack of crisp green bills
+            c.fillStyle = '#4ADE80';
+            rrect(c, -r, -r * 0.55, sz, sz * 0.62, 6); c.fill(); c.stroke();
+            c.fillStyle = '#86EFAC';
+            rrect(c, -r * 0.72, -r * 0.3, sz * 0.72, sz * 0.34, 4); c.fill();
+            c.fillStyle = '#166534'; c.font = `900 ${Math.round(sz * 0.34)}px Pretendard, sans-serif`; c.textAlign = 'center';
+            c.fillText('₩', 0, r * 0.08);
+            break;
+          case 'car_coin':
+            // Cute blue mini car with gold coin
+            c.fillStyle = '#FACC15';
+            c.beginPath(); c.arc(0, -r * 0.45, r * 0.44, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#854D0E'; c.font = `900 ${Math.round(sz * 0.28)}px Pretendard, sans-serif`; c.textAlign = 'center';
+            c.fillText('₩', 0, -r * 0.34);
+            c.fillStyle = '#3B82F6';
+            rrect(c, -r * 0.95, -r * 0.05, sz * 0.95, sz * 0.42, 8); c.fill(); c.stroke();
+            c.fillStyle = '#1E293B';
+            c.beginPath(); c.arc(-r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
+            break;
+          case 'bank':
+            c.fillStyle = '#FDE047';
+            c.beginPath(); c.arc(0, r * 0.1, r * 0.74, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#CA8A04';
+            rrect(c, -r * 0.34, -r * 0.82, r * 0.68, r * 0.32, 4); c.fill(); c.stroke();
+            c.fillStyle = '#713F12'; c.font = `900 ${Math.round(sz * 0.42)}px Pretendard, sans-serif`; c.textAlign = 'center';
+            c.fillText('₩', 0, r * 0.26);
+            break;
+          case 'calendar':
+            c.fillStyle = '#FFFFFF';
+            rrect(c, -r * 0.8, -r * 0.72, sz * 0.8, sz * 0.78, 6); c.fill(); c.stroke();
+            c.fillStyle = '#F87171';
+            rrect(c, -r * 0.8, -r * 0.72, sz * 0.8, sz * 0.26, 5); c.fill(); c.stroke();
+            c.fillStyle = '#94A3B8';
+            for (let gx = -1; gx <= 1; gx++) {
+              for (let gy = 0; gy <= 1; gy++) {
+                c.fillRect(gx * r * 0.42 - 3, gy * r * 0.32 + 2, 6, 6);
+              }
+            }
+            break;
+          case 'wallet':
+            c.fillStyle = '#B45309';
+            rrect(c, -r * 0.85, -r * 0.52, sz * 0.85, sz * 0.66, 7); c.fill(); c.stroke();
+            c.fillStyle = '#4ADE80';
+            rrect(c, -r * 0.55, -r * 0.82, sz * 0.55, sz * 0.32, 4); c.fill(); c.stroke();
+            c.fillStyle = '#FDE68A';
+            rrect(c, r * 0.28, -r * 0.12, r * 0.58, r * 0.32, 4); c.fill(); c.stroke();
+            break;
+          case 'alarm':
+            c.fillStyle = '#EF4444';
+            c.beginPath(); c.arc(0, r * 0.08, r * 0.62, Math.PI, 0); c.lineTo(r * 0.62, r * 0.48); c.lineTo(-r * 0.62, r * 0.48); c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = '#94A3B8';
+            rrect(c, -r * 0.76, r * 0.46, sz * 0.76, r * 0.26, 4); c.fill(); c.stroke();
+            c.strokeStyle = '#F59E0B';
+            c.beginPath(); c.moveTo(0, -r * 0.92); c.lineTo(0, -r * 0.68); c.moveTo(-r * 0.72, -r * 0.55); c.lineTo(-r * 0.52, -r * 0.4); c.moveTo(r * 0.72, -r * 0.55); c.lineTo(r * 0.52, -r * 0.4); c.stroke();
+            break;
+          case 'home':
+            c.fillStyle = '#FDE68A';
+            rrect(c, -r * 0.64, -r * 0.08, sz * 0.64, sz * 0.46, 4); c.fill(); c.stroke();
+            c.fillStyle = '#FB923C';
+            c.beginPath(); c.moveTo(0, -r * 0.82); c.lineTo(r * 0.86, 0); c.lineTo(-r * 0.86, 0); c.closePath(); c.fill(); c.stroke();
+            c.fillStyle = '#92400E';
+            rrect(c, -r * 0.18, r * 0.24, r * 0.36, r * 0.56, 3); c.fill();
+            break;
+          case 'chart':
+            c.fillStyle = '#60A5FA'; rrect(c, -r * 0.72, r * 0.05, r * 0.34, r * 0.65, 3); c.fill(); c.stroke();
+            c.fillStyle = '#FBBF24'; rrect(c, -r * 0.18, -r * 0.28, r * 0.34, r * 0.98, 3); c.fill(); c.stroke();
+            c.fillStyle = '#34D399'; rrect(c, r * 0.36, -r * 0.68, r * 0.34, r * 1.38, 3); c.fill(); c.stroke();
+            break;
+          case 'plane':
+            c.fillStyle = '#60A5FA';
+            c.beginPath(); c.moveTo(r * 0.85, -r * 0.72); c.lineTo(-r * 0.85, 0); c.lineTo(-r * 0.15, r * 0.22); c.lineTo(r * 0.18, r * 0.82); c.closePath(); c.fill(); c.stroke();
+            break;
+          case 'phone':
+            c.fillStyle = '#38BDF8';
+            rrect(c, -r * 0.52, -r * 0.84, sz * 0.52, sz * 0.84, 7); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF';
+            rrect(c, -r * 0.38, -r * 0.62, sz * 0.38, sz * 0.54, 3); c.fill();
+            break;
+          case 'mic':
+            c.fillStyle = '#A855F7';
+            rrect(c, -r * 0.38, -r * 0.82, sz * 0.38, sz * 0.55, 10); c.fill(); c.stroke();
+            c.beginPath(); c.arc(0, -r * 0.1, r * 0.62, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+            c.beginPath(); c.moveTo(0, r * 0.52); c.lineTo(0, r * 0.84); c.moveTo(-r * 0.36, r * 0.84); c.lineTo(r * 0.36, r * 0.84); c.stroke();
+            break;
+          case 'heart':
+            c.fillStyle = '#FB7185';
+            c.beginPath();
+            c.moveTo(0, r * 0.74);
+            c.bezierCurveTo(-r * 1.1, r * 0.05, -r * 0.85, -r * 0.88, 0, -r * 0.28);
+            c.bezierCurveTo(r * 0.85, -r * 0.88, r * 1.1, r * 0.05, 0, r * 0.74);
+            c.fill(); c.stroke();
+            break;
+          case 'shield':
+            c.fillStyle = '#3B82F6';
+            c.beginPath();
+            c.moveTo(0, -r * 0.88); c.lineTo(r * 0.74, -r * 0.52); c.lineTo(r * 0.64, r * 0.26); c.lineTo(0, r * 0.88); c.lineTo(-r * 0.64, r * 0.26); c.lineTo(-r * 0.74, -r * 0.52); c.closePath();
+            c.fill(); c.stroke();
+            break;
+          case 'clock':
+            c.fillStyle = '#DBEAFE';
+            c.beginPath(); c.arc(0, 0, r * 0.78, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -r * 0.45); c.moveTo(0, 0); c.lineTo(r * 0.35, r * 0.2); c.stroke();
+            break;
+          case 'sun':
+            c.fillStyle = '#FACC15';
+            c.beginPath(); c.arc(0, 0, r * 0.55, 0, Math.PI * 2); c.fill(); c.stroke();
+            for (let a = 0; a < 8; a++) {
+              const rad = (a * Math.PI) / 4;
+              c.beginPath(); c.moveTo(Math.cos(rad) * r * 0.7, Math.sin(rad) * r * 0.7); c.lineTo(Math.cos(rad) * r * 0.94, Math.sin(rad) * r * 0.94); c.stroke();
+            }
+            break;
+          case 'gear':
+            c.fillStyle = '#94A3B8';
+            c.beginPath(); c.arc(0, 0, r * 0.74, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF';
+            c.beginPath(); c.arc(0, 0, r * 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            break;
+          case 'book':
+            c.fillStyle = '#60A5FA';
+            rrect(c, -r * 0.74, -r * 0.7, sz * 0.74, sz * 0.74, 5); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF';
+            rrect(c, -r * 0.46, -r * 0.42, sz * 0.46, sz * 0.16, 2); c.fill();
+            break;
+          case 'check':
+            c.fillStyle = '#22C55E';
+            c.beginPath(); c.arc(0, 0, r * 0.78, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.2;
+            c.beginPath(); c.moveTo(-r * 0.34, 0); c.lineTo(-r * 0.08, r * 0.28); c.lineTo(r * 0.38, -r * 0.26); c.stroke();
+            break;
+          default: // star / sparkle
+            c.fillStyle = '#FACC15';
+            c.beginPath();
+            for (let i = 0; i < 10; i++) {
+              const rad = (i * Math.PI) / 5 - Math.PI / 2;
+              const dist = i % 2 === 0 ? r * 0.84 : r * 0.38;
+              if (i === 0) c.moveTo(Math.cos(rad) * dist, Math.sin(rad) * dist);
+              else c.lineTo(Math.cos(rad) * dist, Math.sin(rad) * dist);
+            }
+            c.closePath(); c.fill(); c.stroke();
+        }
+        c.restore();
+      }
+
+      function drawPosterHeaderScene(c, sceneType, W, mainKeyword) {
+        const ink = '#1E293B';
+        // Soft pastel sky & cityscape backdrop
+        const bgGrad = c.createLinearGradient(0, 0, 0, 326);
+        bgGrad.addColorStop(0, '#B9DCFF');
+        bgGrad.addColorStop(0.62, '#DFEEFF');
+        bgGrad.addColorStop(1, '#F1F7FF');
+        c.fillStyle = bgGrad;
+        c.fillRect(0, 0, W, 326);
+
+        // Soft distant buildings silhouette
+        c.fillStyle = 'rgba(147, 197, 253, 0.42)';
+        [[0, 120, 90, 206], [85, 86, 75, 240], [165, 140, 80, 186], [260, 110, 95, 216], [620, 130, 88, 196], [715, 92, 92, 234], [910, 125, 110, 201], [990, 95, 90, 231]].forEach(([bx, by, bw, bh]) => {
+          rrect(c, bx, by, bw, bh, 6); c.fill();
+        });
+        // Ground strip
+        c.fillStyle = '#CBD5E1';
+        c.fillRect(0, 286, W, 40);
+        c.fillStyle = '#94A3B8';
+        c.fillRect(0, 286, W, 3);
+
+        // Left cute Korean webtoon thinking character (outlined in #1E293B)
+        c.save();
+        c.translate(152, 234);
+        c.strokeStyle = ink; c.lineWidth = 3.2; c.lineJoin = 'round'; c.lineCap = 'round';
+        // Shoulders & cozy sweater
+        c.fillStyle = '#60A5FA';
+        c.beginPath(); c.moveTo(-78, 92); c.quadraticCurveTo(-72, 16, 0, 14); c.quadraticCurveTo(72, 16, 78, 92); c.closePath(); c.fill(); c.stroke();
+        // Collar
+        c.fillStyle = '#FFFFFF';
+        c.beginPath(); c.moveTo(-22, 16); c.lineTo(0, 36); c.lineTo(22, 16); c.closePath(); c.fill(); c.stroke();
+        // Neck & head
+        c.fillStyle = '#FDE2C8';
+        rrect(c, -15, -8, 30, 28, 8); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(0, -56, 54, 58, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Ears
+        c.beginPath(); c.arc(-53, -52, 11, 0, Math.PI * 2); c.fill(); c.stroke();
+        // Hair (fluffy dark brown cartoon hair)
+        c.fillStyle = '#33241D';
+        c.beginPath();
+        c.moveTo(-58, -56);
+        c.bezierCurveTo(-68, -118, 4, -138, 48, -108);
+        c.bezierCurveTo(68, -94, 62, -62, 52, -52);
+        c.quadraticCurveTo(36, -78, 12, -74);
+        c.quadraticCurveTo(-18, -86, -42, -60);
+        c.closePath(); c.fill(); c.stroke();
+        // Eyes, brows, cheeks, gentle thinking mouth
+        c.fillStyle = ink;
+        c.beginPath(); c.arc(-16, -54, 4.5, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(20, -54, 4.5, 0, Math.PI * 2); c.fill();
+        c.lineWidth = 2.6;
+        c.beginPath(); c.moveTo(-26, -69); c.quadraticCurveTo(-16, -74, -8, -68); c.stroke();
+        c.beginPath(); c.moveTo(12, -68); c.quadraticCurveTo(22, -74, 30, -69); c.stroke();
+        c.fillStyle = 'rgba(251, 113, 133, 0.34)';
+        c.beginPath(); c.ellipse(-28, -40, 10, 6, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(30, -40, 10, 6, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(-4, -29); c.quadraticCurveTo(4, -24, 12, -29); c.stroke();
+        // Hand near chin (thinking pose!)
+        c.fillStyle = '#FDE2C8';
+        c.lineWidth = 3;
+        c.beginPath(); c.ellipse(26, -6, 15, 19, -0.35, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.restore();
+
+        // Center bespoke keyword-matched cartoon scene!
+        c.save();
+        c.strokeStyle = ink; c.lineWidth = 3.2; c.lineJoin = 'round'; c.lineCap = 'round';
+        if (sceneType === 'parking_finance') {
+          // Parking sign P
+          c.fillStyle = '#64748B'; rrect(c, 520, 118, 10, 168, 3); c.fill(); c.stroke();
+          c.fillStyle = '#1E40AF'; rrect(c, 488, 48, 74, 78, 10); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.font = '900 44px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('P', 525, 96);
+          c.font = '800 12px Pretendard, sans-serif'; c.fillText('PARKING', 525, 116);
+          // Bankbook gate on right
+          c.fillStyle = '#FFFFFF'; rrect(c, 624, 136, 206, 150, 18); c.fill(); c.stroke();
+          c.fillStyle = '#E2E8F0'; rrect(c, 646, 166, 162, 16, 6); c.fill();
+          c.fillStyle = '#1E293B';
+          const gateTxt = (mainKeyword || '파킹통장').trim().slice(0, 7);
+          c.font = `900 ${gateTxt.length > 5 ? 22 : 28}px Pretendard, sans-serif`; c.textAlign = 'center';
+          c.fillText(gateTxt, 727, 224);
+          // Striped barrier bar
+          c.fillStyle = '#EF4444'; rrect(c, 558, 224, 96, 16, 4); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.fillRect(574, 226, 14, 12); c.fillRect(606, 226, 14, 12);
+          // Cute blue car carrying giant gold ₩ coin!
+          c.fillStyle = '#FACC15';
+          c.beginPath(); c.arc(434, 174, 46, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#FEF08A';
+          c.beginPath(); c.arc(434, 174, 34, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#B45309'; c.font = '900 42px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('₩', 434, 189);
+          // Car body
+          c.fillStyle = '#3B82F6';
+          rrect(c, 326, 198, 212, 74, 24); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE';
+          rrect(c, 358, 208, 66, 30, 8); c.fill(); c.stroke();
+          // Headlight & wheels
+          c.fillStyle = '#FEF08A'; c.beginPath(); c.arc(342, 246, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#1E293B';
+          c.beginPath(); c.arc(378, 276, 24, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.beginPath(); c.arc(496, 276, 24, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#E2E8F0';
+          c.beginPath(); c.arc(378, 276, 10, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(496, 276, 10, 0, Math.PI * 2); c.fill();
+        } else if (sceneType === 'smartphone_ai') {
+          // Cute big smartphone with AI waveform & floating speech summary card
+          c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
+          c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
+          // Waveform bars
+          const bars = [26, 48, 72, 42, 64, 34, 52];
+          bars.forEach((bh, i) => {
+            c.fillStyle = i % 2 === 0 ? '#2563EB' : '#60A5FA';
+            rrect(c, 450 + i * 15, 168 - bh / 2, 10, bh, 5); c.fill();
+          });
+          c.fillStyle = '#2563EB'; rrect(c, 456, 226, 88, 28, 14); c.fill();
+          c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('AI 요약 ON', 500, 245);
+          // Floating summary note on right
+          c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 76, 22, 11); c.fill();
+          c.fillStyle = '#1D4ED8'; c.font = '800 13px Pretendard, sans-serif'; c.fillText('텍스트 변환', 666, 158);
+          c.fillStyle = '#94A3B8';
+          rrect(c, 628, 178, 148, 12, 6); c.fill();
+          rrect(c, 628, 202, 124, 12, 6); c.fill();
+          rrect(c, 628, 226, 136, 12, 6); c.fill();
+          drawMiniIcon(c, 'mic', 368, 210, 56);
+        } else if (sceneType === 'health_wellness') {
+          c.fillStyle = '#FFFFFF'; rrect(c, 390, 106, 230, 176, 24); c.fill(); c.stroke();
+          drawMiniIcon(c, 'heart', 462, 194, 72);
+          c.fillStyle = '#10B981';
+          c.beginPath(); c.ellipse(556, 194, 34, 48, 0.35, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; rrect(c, 646, 138, 164, 136, 20); c.fill(); c.stroke();
+          drawMiniIcon(c, 'shield', 728, 206, 68);
+        } else if (sceneType === 'travel_trip') {
+          // Airplane + suitcase + ticket
+          c.fillStyle = '#FFFFFF';
+          c.beginPath(); c.arc(460, 132, 36, 0, Math.PI * 2); c.arc(500, 122, 44, 0, Math.PI * 2); c.arc(544, 136, 32, 0, Math.PI * 2); c.fill();
+          drawMiniIcon(c, 'plane', 506, 130, 88);
+          c.fillStyle = '#FACC15'; rrect(c, 620, 148, 118, 136, 18); c.fill(); c.stroke();
+          c.fillStyle = '#64748B'; rrect(c, 656, 114, 46, 36, 8); c.stroke();
+          c.fillStyle = '#EF4444'; rrect(c, 646, 184, 66, 28, 8); c.fill(); c.stroke();
+        } else if (sceneType === 'weather_daily') {
+          drawMiniIcon(c, 'sun', 474, 152, 92);
+          c.fillStyle = '#FFFFFF';
+          c.beginPath(); c.arc(546, 210, 44, 0, Math.PI * 2); c.arc(598, 196, 54, 0, Math.PI * 2); c.arc(654, 212, 40, 0, Math.PI * 2); c.fill(); c.stroke();
+        } else {
+          // Policy / living smart desk scene
+          c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE'; rrect(c, 430, 126, 152, 24, 8); c.fill();
+          c.fillStyle = '#94A3B8'; rrect(c, 430, 166, 136, 12, 6); c.fill(); rrect(c, 430, 192, 112, 12, 6); c.fill();
+          drawMiniIcon(c, 'check', 556, 232, 54);
+          drawMiniIcon(c, 'star', 694, 184, 78);
+        }
+        c.restore();
+      }
+
+      function renderOnePageInfographicPng(poster, themeKey) {
+        const W = 1080, H = 1740;
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const c = cv.getContext('2d');
+        const p = poster || {};
+
+        // Accent palette by selected theme (default: 사회한장 Crisp Sky-Blue!)
+        const palMap = {
+          editorial_white: { primary: '#1677E6', deep: '#0E3A7E', softBg: '#EBF4FF', tint: '#CFE6FF', footer: '#0E2F63' },
+          warm_paper:      { primary: '#D97706', deep: '#78350F', softBg: '#FFF7ED', tint: '#FDE68A', footer: '#7C2D12' },
+          mint_clean:      { primary: '#0D9488', deep: '#115E59', softBg: '#ECFDF5', tint: '#A7F3D0', footer: '#134E4A' },
+          modern_dark:     { primary: '#2563EB', deep: '#0F172A', softBg: '#EFF6FF', tint: '#BFDBFE', footer: '#0F172A' }
+        };
+        const pal = palMap[themeKey] || palMap.editorial_white;
+
+        // Pure crisp white poster canvas
+        c.fillStyle = '#FFFFFF';
+        c.fillRect(0, 0, W, H);
+
+        // 1. Top Cute Illustrated Webtoon Banner
+        drawPosterHeaderScene(c, p.scene_type || 'parking_finance', W, p.main_keyword || '');
+
+        // Category Pill top-left
+        const catTxt = p.category_badge || '핵심 요약';
+        c.font = '800 22px Pretendard, sans-serif';
+        const catW = c.measureText(catTxt).width + 38;
+        rrect(c, 22, 18, catW, 44, 14);
+        c.fillStyle = pal.deep; c.fill();
+        c.fillStyle = '#FFFFFF'; c.textAlign = 'center';
+        c.fillText(catTxt, 22 + catW / 2, 47);
+
+        // Comic Speech Bubble above character
+        const sbLines = String(p.speech_bubble || '어떻게 시작하면\n좋을까?').split('\n').slice(0, 2);
+        c.save();
+        c.fillStyle = '#FFFFFF'; c.strokeStyle = '#1E293B'; c.lineWidth = 3;
+        rrect(c, 212, 18, 250, 96, 36); c.fill(); c.stroke();
+        // Bubble pointer tail
+        c.beginPath(); c.moveTo(256, 113); c.lineTo(234, 134); c.lineTo(280, 113); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#1E293B'; c.font = '800 22px Pretendard, sans-serif'; c.textAlign = 'center';
+        sbLines.forEach((ln, i) => c.fillText(ln.slice(0, 13), 337, 57 + i * 30));
+        c.restore();
+
+        // Top-right Callout Box
+        const coLines = String(p.side_callout || '핵심 내용을\n한 장으로\n완벽 정리!').split('\n').slice(0, 3);
+        c.save();
+        rrect(c, 854, 46, 200, 152, 20);
+        c.fillStyle = 'rgba(255,255,255,0.92)'; c.fill();
+        c.strokeStyle = pal.tint; c.lineWidth = 2; c.stroke();
+        c.textAlign = 'center';
+        coLines.forEach((ln, i) => {
+          const isLast = i === coLines.length - 1;
+          c.fillStyle = isLast ? pal.primary : '#1E293B';
+          c.font = `${isLast ? '900 25px' : '800 21px'} Pretendard, sans-serif`;
+          c.fillText(ln.slice(0, 11), 954, 92 + i * 36);
+        });
+        c.restore();
+
+        // 2. Giant Bold Newspaper/Poster Headline
+        const mainKw = String(p.main_keyword || '핵심 요약').trim();
+        let kwSize = mainKw.length > 10 ? 54 : (mainKw.length > 7 ? 66 : 82);
+        c.font = `900 ${kwSize}px Pretendard, -apple-system, sans-serif`;
+        while (c.measureText(mainKw).width > 980 && kwSize > 38) {
+          kwSize -= 4;
+          c.font = `900 ${kwSize}px Pretendard, -apple-system, sans-serif`;
+        }
+        c.fillStyle = pal.deep; c.textAlign = 'center';
+        c.fillText(mainKw, W / 2, 408);
+
+        const subHead = String(p.sub_headline || '핵심 포인트 한눈에 정리하기').trim();
+        c.fillStyle = '#0F172A';
+        c.font = `900 ${subHead.length > 22 ? 32 : 38}px Pretendard, -apple-system, sans-serif`;
+        c.fillText(subHead.slice(0, 28), W / 2, 460);
+
+        const subLine = String(p.subtitle || '꼭 알아야 할 핵심 정보를 한 장으로 보기 쉽게 정리했습니다.').trim();
+        c.fillStyle = '#475569';
+        let subSz = 20;
+        c.font = `600 ${subSz}px Pretendard, sans-serif`;
+        while (c.measureText(subLine).width > 980 && subSz > 14.5) {
+          subSz -= 1;
+          c.font = `600 ${subSz}px Pretendard, sans-serif`;
+        }
+        c.fillText(subLine, W / 2, 498);
+
+        // Helper: panel header (blue circle number + bold title)
+        const drawPanelHeader = (num, title, x, y, maxW) => {
+          c.fillStyle = pal.primary;
+          c.beginPath(); c.arc(x + 24, y + 24, 24, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FFFFFF'; c.font = '900 26px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText(String(num), x + 24, y + 33);
+          c.fillStyle = '#0F172A'; c.font = '900 26px Pretendard, sans-serif'; c.textAlign = 'left';
+          const cleanT = String(title || '').replace(/\*\*/g, '').trim();
+          c.fillText(cleanT.length > 17 ? cleanT.slice(0, 17) + '…' : cleanT, x + 60, y + 33);
+        };
+
+        const LX = 34, RX = 554, PW = 492;
+
+        // ============================================================
+        // PANEL ① (Left Top): Concept + 3-Step Visual Icon Flow
+        // ============================================================
+        const P1Y = 528;
+        drawPanelHeader(1, p.panel1?.title || '핵심 개념 한눈에 보기', LX, P1Y, PW);
+        c.fillStyle = '#334155'; c.font = '600 18.5px Pretendard, sans-serif'; c.textAlign = 'left';
+        const p1Lines = wrapLines(c, p.panel1?.desc || '', PW - 10, 2);
+        p1Lines.forEach((ln, i) => c.fillText(ln, LX + 4, P1Y + 80 + i * 28));
+
+        const steps = (Array.isArray(p.panel1?.steps) && p.panel1.steps.length >= 3)
+          ? p.panel1.steps.slice(0, 3)
+          : [{ icon: 'money', label: '준비' }, { icon: 'car_coin', label: '적용' }, { icon: 'check', label: '완료' }];
+        steps.forEach((st, idx) => {
+          const sx = LX + 78 + idx * 168;
+          const sy = P1Y + 178;
+          drawMiniIcon(c, st.icon, sx, sy, 54);
+          const lbl = String(st.label || '').trim().slice(0, 11);
+          const lblSz = lbl.length > 8 ? 14 : (lbl.length > 6 ? 15.5 : 17);
+          c.font = `800 ${lblSz}px Pretendard, sans-serif`; c.textAlign = 'center';
+          const pillW = Math.min(148, Math.max(114, c.measureText(lbl).width + 22));
+          if (idx === 1) {
+            rrect(c, sx - pillW / 2, sy + 36, pillW, 30, 8);
+            c.fillStyle = pal.softBg; c.fill();
+            c.fillStyle = pal.primary;
+          } else {
+            c.fillStyle = '#1E293B';
+          }
+          c.fillText(lbl, sx, sy + 57);
+          if (idx < 2) {
+            c.fillStyle = pal.primary;
+            c.beginPath(); c.moveTo(sx + 74, sy - 10); c.lineTo(sx + 92, sy); c.lineTo(sx + 74, sy + 10); c.closePath(); c.fill();
+          }
+        });
+        c.fillStyle = '#64748B'; c.font = '500 14px Pretendard, sans-serif'; c.textAlign = 'left';
+        c.fillText(String(p.panel1?.footnote || '').slice(0, 34), LX + 4, P1Y + 276);
+
+        // ============================================================
+        // PANEL ② (Right Top): Crisp Shaded Mini Comparison Table
+        // ============================================================
+        const P2Y = 528;
+        drawPanelHeader(2, p.panel2?.title || '핵심 비교표', RX, P2Y, PW);
+        const hdrs = (Array.isArray(p.panel2?.headers) && p.panel2.headers.length >= 3) ? p.panel2.headers : ['구분', '기존 방식', '추천 방식'];
+        const rows = (Array.isArray(p.panel2?.rows) && p.panel2.rows.length >= 1) ? p.panel2.rows.slice(0, 3) : [['특징', '일반', '우수']];
+        const tY = P2Y + 62;
+        const colWs = [110, 186, 196];
+        const colXs = [RX, RX + 110, RX + 296];
+        // Table rounded card outline
+        rrect(c, RX, tY, PW, 212, 14);
+        c.fillStyle = '#FFFFFF'; c.fill();
+        c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+        // Header row
+        rrect(c, colXs[0], tY, colWs[0] + colWs[1], 46, 12); c.fillStyle = '#F1F5F9'; c.fill();
+        rrect(c, colXs[2], tY, colWs[2], 46, 12); c.fillStyle = pal.tint; c.fill();
+        c.font = '800 17px Pretendard, sans-serif'; c.textAlign = 'center';
+        c.fillStyle = '#334155'; c.fillText(String(hdrs[0]).slice(0, 6), colXs[0] + colWs[0] / 2, tY + 30);
+        c.fillStyle = '#1E293B'; c.fillText(String(hdrs[1]).slice(0, 10), colXs[1] + colWs[1] / 2, tY + 30);
+        c.fillStyle = pal.deep;  c.fillText(String(hdrs[2]).slice(0, 10), colXs[2] + colWs[2] / 2, tY + 30);
+        // Body rows
+        rows.forEach((row, rIdx) => {
+          const ry = tY + 46 + rIdx * 55;
+          c.fillStyle = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+          c.fillRect(RX + 1, ry, colWs[0] + colWs[1] - 1, 54);
+          c.fillStyle = rIdx % 2 === 1 ? pal.softBg : '#F4F9FF';
+          c.fillRect(colXs[2], ry, colWs[2] - 1, 54);
+          c.strokeStyle = '#E2E8F0'; c.lineWidth = 1;
+          c.beginPath(); c.moveTo(RX, ry); c.lineTo(RX + PW, ry); c.stroke();
+          c.textAlign = 'center';
+          c.fillStyle = '#334155'; c.font = '800 16px Pretendard, sans-serif';
+          c.fillText(String(row[0] || '').slice(0, 6), colXs[0] + colWs[0] / 2, ry + 33);
+          c.fillStyle = '#475569'; c.font = '600 15.5px Pretendard, sans-serif';
+          c.fillText(String(row[1] || '').slice(0, 11), colXs[1] + colWs[1] / 2, ry + 33);
+          c.fillStyle = '#0F172A'; c.font = '800 15.5px Pretendard, sans-serif';
+          c.fillText(String(row[2] || '').slice(0, 11), colXs[2] + colWs[2] / 2, ry + 33);
+        });
+
+        // Subtle horizontal divider between Row 1 and Row 2
+        c.fillStyle = '#E2E8F0'; c.fillRect(34, 822, W - 68, 1.5);
+
+        // ============================================================
+        // PANEL ③ (Left Mid): 3 Side-by-Side Color-Coded Comparison Cards
+        // ============================================================
+        const P3Y = 842;
+        drawPanelHeader(3, p.panel3?.title || '유형·인기 3가지 비교', LX, P3Y, PW);
+        const cols3 = (Array.isArray(p.panel3?.cols) && p.panel3.cols.length >= 3) ? p.panel3.cols.slice(0, 3) : [];
+        const toneStyles = {
+          gray: { hdr: '#E2E8F0', hdrTxt: '#1E293B', tagBg: '#FEE2E2', tagTxt: '#B91C1C' },
+          pink: { hdr: '#F1F5F9', hdrTxt: '#1E293B', tagBg: '#FCE7F3', tagTxt: '#BE185D' },
+          blue: { hdr: pal.tint,  hdrTxt: pal.deep,  tagBg: pal.softBg, tagTxt: pal.primary }
+        };
+        const mW = 154, mGap = 15, mH = 248, mY = P3Y + 62;
+        cols3.forEach((col, i) => {
+          const mx = LX + i * (mW + mGap);
+          const st = toneStyles[col.tone] || (i === 2 ? toneStyles.blue : i === 1 ? toneStyles.pink : toneStyles.gray);
+          rrect(c, mx, mY, mW, mH, 16);
+          c.fillStyle = i === 2 ? '#F4F9FF' : '#F8FAFC'; c.fill();
+          c.strokeStyle = i === 2 ? pal.tint : '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+          // Header strip
+          rrect(c, mx, mY, mW, 40, 14);
+          c.fillStyle = st.hdr; c.fill();
+          c.fillStyle = st.hdrTxt; c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText(String(col.header || '').slice(0, 8), mx + mW / 2, mY + 27);
+          // Flat vector icon
+          drawMiniIcon(c, col.icon || 'star', mx + mW / 2, mY + 86, 48);
+          // 2-line concise description
+          c.fillStyle = '#1E293B'; c.font = '700 16px Pretendard, sans-serif'; c.textAlign = 'center';
+          const dls = String(col.desc || '').split('\n').slice(0, 2);
+          dls.forEach((dl, di) => c.fillText(dl.slice(0, 9), mx + mW / 2, mY + 146 + di * 24));
+          // Bottom pastel highlight pill
+          rrect(c, mx + 10, mY + mH - 44, mW - 20, 32, 10);
+          c.fillStyle = st.tagBg; c.fill();
+          c.fillStyle = st.tagTxt; c.font = '800 14.5px Pretendard, sans-serif';
+          c.fillText(String(col.tag || '').slice(0, 10), mx + mW / 2, mY + mH - 22);
+        });
+
+        // ============================================================
+        // PANEL ④ (Right Mid): 2×2 Cute Icon Grid + Tip Pill
+        // ============================================================
+        const P4Y = 842;
+        drawPanelHeader(4, p.panel4?.title || '이런 분·상황에 좋아요', RX, P4Y, PW);
+        const g4 = (Array.isArray(p.panel4?.grid) && p.panel4.grid.length >= 4) ? p.panel4.grid.slice(0, 4) : [];
+        const gW = 240, gH = 92, gGap = 12, gStartY = P4Y + 64;
+        g4.forEach((it, i) => {
+          const gx = RX + (i % 2) * (gW + gGap);
+          const gy = gStartY + Math.floor(i / 2) * (gH + gGap);
+          rrect(c, gx, gy, gW, gH, 14);
+          c.fillStyle = '#F8FAFC'; c.fill();
+          c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.2; c.stroke();
+          drawMiniIcon(c, it.icon || 'star', gx + 36, gy + 46, 42);
+          c.fillStyle = pal.deep; c.font = '900 17.5px Pretendard, sans-serif'; c.textAlign = 'left';
+          c.fillText(String(it.title || '').slice(0, 9), gx + 68, gy + 36);
+          c.fillStyle = '#475569'; c.font = '600 14px Pretendard, sans-serif';
+          const glines = wrapLines(c, it.desc || '', gW - 78, 2);
+          glines.forEach((gl, gi) => c.fillText(gl, gx + 68, gy + 58 + gi * 20));
+        });
+        // Bottom Tip Pill (auto-fit font so full Korean sentence never gets cut off!)
+        rrect(c, RX, gStartY + 206, PW, 40, 12);
+        c.fillStyle = '#F1F5F9'; c.fill();
+        c.fillStyle = '#334155'; c.textAlign = 'center';
+        const tipTxt = String(p.panel4?.tip || '').trim();
+        let tipSz = 14.5;
+        c.font = `700 ${tipSz}px Pretendard, sans-serif`;
+        while (c.measureText(tipTxt).width > PW - 24 && tipSz > 11.5) {
+          tipSz -= 0.5;
+          c.font = `700 ${tipSz}px Pretendard, sans-serif`;
+        }
+        c.fillText(tipTxt, RX + PW / 2, gStartY + 231);
+
+        // Subtle horizontal divider between Row 2 and Row 3
+        c.fillStyle = '#E2E8F0'; c.fillRect(34, 1170, W - 68, 1.5);
+
+        // ============================================================
+        // PANEL ⑤ (Left Bottom): Magnifier Checklist + Coral Warning Box
+        // ============================================================
+        const P5Y = 1190;
+        drawPanelHeader(5, p.panel5?.title || '꼭 확인할 체크포인트!', LX, P5Y, PW);
+        c.fillStyle = '#334155'; c.font = '600 17px Pretendard, sans-serif'; c.textAlign = 'left';
+        c.fillText(String(p.panel5?.lead || '').slice(0, 30), LX + 4, P5Y + 76);
+
+        // Left document + magnifier illustration
+        c.save();
+        c.strokeStyle = '#1E293B'; c.lineWidth = 2.6;
+        rrect(c, LX + 12, P5Y + 98, 116, 134, 10); c.fillStyle = '#F8FAFC'; c.fill(); c.stroke();
+        c.fillStyle = '#CBD5E1';
+        [118, 140, 162, 184].forEach(ly => { rrect(c, LX + 28, P5Y + ly, 82, 8, 4); c.fill(); });
+        // Magnifying glass
+        c.fillStyle = '#BAE6FD';
+        c.beginPath(); c.arc(LX + 114, P5Y + 194, 28, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.lineWidth = 6; c.strokeStyle = '#1E293B';
+        c.beginPath(); c.moveTo(LX + 134, P5Y + 214); c.lineTo(LX + 154, P5Y + 234); c.stroke();
+        c.restore();
+
+        // Right 4 blue checkmark rows
+        const chks = (Array.isArray(p.panel5?.checks) ? p.panel5.checks : []).slice(0, 4);
+        chks.forEach((ck, ci) => {
+          const cy = P5Y + 112 + ci * 34;
+          c.fillStyle = pal.primary;
+          c.beginPath(); c.arc(LX + 178, cy - 5, 11, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.4;
+          c.beginPath(); c.moveTo(LX + 173, cy - 5); c.lineTo(LX + 177, cy - 1); c.lineTo(LX + 184, cy - 9); c.stroke();
+          c.fillStyle = '#1E293B'; c.font = '800 17.5px Pretendard, sans-serif'; c.textAlign = 'left';
+          c.fillText(String(ck || '').replace(/\*\*/g, '').slice(0, 18), LX + 198, cy + 1);
+        });
+
+        // Bottom Red/Coral Warning Callout Box
+        const wy = P5Y + 252;
+        rrect(c, LX, wy, PW, 84, 16);
+        c.fillStyle = '#FEF2F2'; c.fill();
+        c.strokeStyle = '#FECACA'; c.lineWidth = 1.5; c.stroke();
+        c.fillStyle = '#DC2626';
+        c.beginPath(); c.arc(LX + 34, wy + 42, 18, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#FFFFFF'; c.font = '900 22px Pretendard, sans-serif'; c.textAlign = 'center';
+        c.fillText('!', LX + 34, wy + 50);
+        c.fillStyle = '#B91C1C'; c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'left';
+        c.fillText(String(p.panel5?.warning_title || '세부 조건을 꼭 확인하세요').slice(0, 25), LX + 66, wy + 34);
+        c.fillStyle = '#7F1D1D'; c.font = '600 14.5px Pretendard, sans-serif';
+        c.fillText(String(p.panel5?.warning_desc || '').slice(0, 32), LX + 66, wy + 60);
+
+        // ============================================================
+        // PANEL ⑥ (Right Bottom): Big Glossy Shield Badge + Bullet Box
+        // ============================================================
+        const P6Y = 1190;
+        drawPanelHeader(6, p.panel6?.title || '안전·핵심 기준 확인', RX, P6Y, PW);
+        c.fillStyle = '#334155'; c.font = '600 17px Pretendard, sans-serif'; c.textAlign = 'left';
+        const p6Lead = wrapLines(c, p.panel6?.lead || '', PW - 10, 2);
+        p6Lead.forEach((ln, i) => c.fillText(ln, RX + 4, P6Y + 76 + i * 24));
+
+        // Left Big Blue Glossy Shield
+        c.save();
+        const shX = RX + 104, shY = P6Y + 216;
+        c.strokeStyle = '#1E293B'; c.lineWidth = 3.2;
+        const shGrad = c.createLinearGradient(shX - 70, shY - 84, shX + 70, shY + 90);
+        shGrad.addColorStop(0, '#60A5FA'); shGrad.addColorStop(1, pal.primary);
+        c.fillStyle = shGrad;
+        c.beginPath();
+        c.moveTo(shX, shY - 86);
+        c.lineTo(shX + 78, shY - 56);
+        c.lineTo(shX + 68, shY + 30);
+        c.quadraticCurveTo(shX + 40, shY + 78, shX, shY + 94);
+        c.quadraticCurveTo(shX - 40, shY + 78, shX - 68, shY + 30);
+        c.lineTo(shX - 78, shY - 56);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Inner white shield face
+        c.fillStyle = '#EFF6FF';
+        c.beginPath();
+        c.moveTo(shX, shY - 68);
+        c.lineTo(shX + 60, shY - 44);
+        c.lineTo(shX + 52, shY + 22);
+        c.quadraticCurveTo(shX + 30, shY + 60, shX, shY + 74);
+        c.quadraticCurveTo(shX - 30, shY + 60, shX - 52, shY + 22);
+        c.lineTo(shX - 60, shY - 44);
+        c.closePath();
+        c.fill();
+        c.fillStyle = pal.deep; c.textAlign = 'center';
+        c.font = '800 16px Pretendard, sans-serif';
+        c.fillText(String(p.panel6?.badge_top || '핵심 기준').slice(0, 7), shX, shY - 22);
+        const bigB = String(p.panel6?.badge_big || '필수 확인').trim().slice(0, 7);
+        let bigSz = bigB.length >= 4 ? 25 : 30;
+        c.font = `900 ${bigSz}px Pretendard, sans-serif`;
+        while (c.measureText(bigB).width > 98 && bigSz > 17) {
+          bigSz -= 1;
+          c.font = `900 ${bigSz}px Pretendard, sans-serif`;
+        }
+        c.fillText(bigB, shX, shY + 16);
+        c.fillStyle = '#475569'; c.font = '700 14px Pretendard, sans-serif';
+        c.fillText(String(p.panel6?.badge_sub || '').slice(0, 8), shX, shY + 44);
+        // Cute stacked gold coins flanking bottom of shield
+        [shX - 78, shX + 78].forEach(cx => {
+          for (let ci = 0; ci < 3; ci++) {
+            c.fillStyle = ci === 2 ? '#FDE047' : '#FACC15';
+            c.beginPath(); c.ellipse(cx, shY + 86 - ci * 13, 22, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          }
+        });
+        c.restore();
+
+        // Right Tinted Bullet Card
+        const bX = RX + 220, bY = P6Y + 114, bW = 272, bH = 222;
+        rrect(c, bX, bY, bW, bH, 16);
+        c.fillStyle = pal.softBg; c.fill();
+        rrect(c, bX, bY, bW, 38, 14);
+        c.fillStyle = pal.tint; c.fill();
+        c.fillStyle = pal.deep; c.font = '900 17px Pretendard, sans-serif'; c.textAlign = 'center';
+        c.fillText(String(p.panel6?.list_title || '핵심 확인 대상').slice(0, 12), bX + bW / 2, bY + 25);
+        const buls = (Array.isArray(p.panel6?.bullets) ? p.panel6.bullets : []).slice(0, 4);
+        buls.forEach((bt, bi) => {
+          const by = bY + 66 + bi * 28;
+          c.fillStyle = pal.deep;
+          c.beginPath(); c.arc(bX + 20, by - 5, 5, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#1E293B'; c.font = '800 16px Pretendard, sans-serif'; c.textAlign = 'left';
+          c.fillText(String(bt || '').replace(/\*\*/g, '').slice(0, 14), bX + 34, by);
+        });
+        c.fillStyle = '#475569'; c.font = '500 12.5px Pretendard, sans-serif'; c.textAlign = 'left';
+        const nLines = wrapLines(c, p.panel6?.note || '', bW - 28, 2);
+        nLines.forEach((nl, ni) => c.fillText(nl, bX + 14, bY + 184 + ni * 18));
+
+        // ============================================================
+        // 4. Bottom Takeaway Banner ("✔ 이것만 기억하세요!")
+        // ============================================================
+        const TY = 1554;
+        rrect(c, 34, TY, W - 68, 92, 22);
+        c.fillStyle = pal.softBg; c.fill();
+        c.strokeStyle = pal.tint; c.lineWidth = 2; c.stroke();
+        c.fillStyle = pal.primary;
+        c.beginPath(); c.arc(88, TY + 46, 28, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#FFFFFF'; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(74, TY + 46); c.lineTo(84, TY + 56); c.lineTo(104, TY + 34); c.stroke();
+        c.fillStyle = pal.deep; c.font = '900 28px Pretendard, sans-serif'; c.textAlign = 'left';
+        c.fillText('이것만 기억하세요!', 130, TY + 56);
+        // Vertical separator
+        c.fillStyle = pal.tint; c.fillRect(398, TY + 18, 2, 56);
+        c.fillStyle = '#1E293B'; c.font = '700 17.5px Pretendard, sans-serif';
+        const tkLines = wrapLines(c, p.takeaway || '', W - 462, 2);
+        tkLines.forEach((tl, ti) => c.fillText(tl, 418, TY + 38 + ti * 26));
+
+        // ============================================================
+        // 5. Deep Navy Editorial Footer Bar
+        // ============================================================
+        c.fillStyle = pal.footer;
+        c.fillRect(0, 1666, W, 74);
+        c.fillStyle = '#FFFFFF'; c.font = '900 32px Pretendard, sans-serif'; c.textAlign = 'left';
+        c.fillText('한장요약', 36, 1714);
+        c.fillStyle = 'rgba(255,255,255,0.45)'; c.fillRect(172, 1686, 2, 34);
+        c.fillStyle = '#93C5FD'; c.font = '800 13px Pretendard, sans-serif';
+        c.fillText('BLOG IN ONE · VISUAL SUMMARY', 190, 1700);
+        c.fillStyle = '#E2E8F0'; c.font = '600 14.5px Pretendard, sans-serif';
+        c.fillText('복잡한 핵심 정보를 한 장으로 보기 쉽게 정리했습니다.', 190, 1720);
+        c.fillStyle = '#94A3B8'; c.textAlign = 'right';
+        const discTxt = String(p.disclaimer || '※ 이용 전 최신 공식 안내를 확인하세요.').trim();
+        let discSz = 12.5;
+        c.font = `500 ${discSz}px Pretendard, sans-serif`;
+        while (c.measureText(discTxt).width > 420 && discSz > 10) {
+          discSz -= 0.5;
+          c.font = `500 ${discSz}px Pretendard, sans-serif`;
+        }
+        c.fillText(discTxt, W - 34, 1712);
+
+        return cv.toDataURL('image/png');
+      }
+
       function setTheme(themeKey) {
         if (!THEMES[themeKey]) return;
         currentTheme = themeKey;
@@ -30951,11 +31696,14 @@ async function triggerRealPublish(payloadData = null) {
         THEMES,
         getTheme: () => currentTheme,
         setTheme,
+        getLayoutMode: () => currentLayoutMode,
+        setLayoutMode,
         setLastTopic: (t) => { lastRenderedTopic = t; },
         getAdaptiveCardMeta,
         renderCoverPng,
         renderSummaryBentoPng,
         renderChecklistGridPng,
+        renderOnePageInfographicPng,
         copyPngToClipboard,
         downloadPng
       };
@@ -31136,68 +31884,136 @@ async function triggerRealPublish(payloadData = null) {
       const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, filteredSections.length >= 2 ? filteredSections : sections, activeTheme, filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems);
       const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, filteredChecklist.length >= 2 ? filteredChecklist : extractedChecklist, activeTheme, hasDbAvoidWord(checkpointH2Title) ? '' : checkpointH2Title);
 
-      // 상단 이미지 스타일 컨트롤 바 (본문 복사 시 자동 제외됨!)
+      // 상단 이미지 스타일 컨트롤 바 (본문 복사 시 자동 제외됨!) — 한 장 요약 포스터(추천) vs 슬라이드 카드 3종 전환!
+      const activeMode = BlogEditorialImageStudio.getLayoutMode ? BlogEditorialImageStudio.getLayoutMode() : 'onepage';
       const studioBar = document.createElement('div');
       studioBar.setAttribute('data-editorial-studio-bar', '1');
-      studioBar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; margin:0 0 22px 0; border-radius:14px; background:#fff7ed; border:1.5px solid #fed7aa; font-family:Pretendard,sans-serif;';
+      studioBar.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; margin:0 0 22px 0; border-radius:14px; background:#eff6ff; border:1.5px solid #bfdbfe; font-family:Pretendard,sans-serif;';
       const themeBtns = Object.entries(BlogEditorialImageStudio.THEMES).map(([k, v]) => {
         const isOn = k === activeTheme;
-        return `<button type="button" onclick="BlogEditorialImageStudio.setTheme('${k}')" style="padding:5px 11px; border-radius:9999px; font-size:11.5px; font-weight:800; cursor:pointer; border:1.5px solid ${isOn ? '#ea580c' : '#fed7aa'}; background:${isOn ? '#ea580c' : '#ffffff'}; color:${isOn ? '#ffffff' : '#7c2d12'};">${v.label}</button>`;
+        return `<button type="button" onclick="BlogEditorialImageStudio.setTheme('${k}')" style="padding:5px 10px; border-radius:9999px; font-size:11px; font-weight:800; cursor:pointer; border:1.5px solid ${isOn ? '#1d4ed8' : '#bfdbfe'}; background:${isOn ? '#1d4ed8' : '#ffffff'}; color:${isOn ? '#ffffff' : '#1e3a8a'};">${v.label}</button>`;
       }).join('');
       studioBar.innerHTML = `
-        <span style="font-size:12px; font-weight:800; color:#9a3412;">🎨 에디토리얼 PNG 이미지 스튜디오 (1200×675 고화질)</span>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">${themeBtns}</div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+          <span style="font-size:12px; font-weight:900; color:#1e3a8a;">🎨 이미지 형식</span>
+          <button type="button" onclick="BlogEditorialImageStudio.setLayoutMode('onepage')" style="padding:5px 11px; border-radius:9999px; font-size:11.5px; font-weight:900; cursor:pointer; border:1.5px solid ${activeMode === 'onepage' ? '#2563eb' : '#cbd5e1'}; background:${activeMode === 'onepage' ? '#2563eb' : '#ffffff'}; color:${activeMode === 'onepage' ? '#ffffff' : '#334155'};">📰 한 장 요약 포스터 (추천)</button>
+          <button type="button" onclick="BlogEditorialImageStudio.setLayoutMode('cards3')" style="padding:5px 11px; border-radius:9999px; font-size:11.5px; font-weight:800; cursor:pointer; border:1.5px solid ${activeMode === 'cards3' ? '#2563eb' : '#cbd5e1'}; background:${activeMode === 'cards3' ? '#2563eb' : '#ffffff'}; color:${activeMode === 'cards3' ? '#ffffff' : '#334155'};">🖼️ 가로 카드 3종</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">${themeBtns}</div>
       `;
       body.prepend(studioBar);
 
-      const createFigure = (id, pngUrl, caption, fileTag) => {
+      const createFigure = (id, pngUrl, caption, fileTag, isPortrait = false) => {
         const fig = document.createElement('figure');
         fig.setAttribute('data-media-injected', String(id));
         fig.style.cssText = 'margin:28px 0 32px 0; text-align:center;';
+        const imgStyle = isPortrait
+          ? 'width:100%; max-width:680px; height:auto; border-radius:20px; box-shadow:0 20px 44px rgba(15, 23, 42, 0.16); border:1.5px solid #cbd5e1; display:block; margin:0 auto;'
+          : 'width:100%; max-width:860px; aspect-ratio:16/9; border-radius:18px; box-shadow:0 16px 36px rgba(15, 23, 42, 0.12); border:1px solid #e2e8f0; display:block; margin:0 auto; object-fit:cover;';
         fig.innerHTML = `
-          <img src="${pngUrl}" alt="${safeTopic} - ${caption}" style="width:100%; max-width:860px; aspect-ratio:16/9; border-radius:18px; box-shadow:0 16px 36px rgba(15, 23, 42, 0.12); border:1px solid #e2e8f0; display:block; margin:0 auto; object-fit:cover;" />
-          <figcaption style="font-size:13px; color:#64748b; margin-top:10px; font-weight:500;">${caption}</figcaption>
+          <img src="${pngUrl}" alt="${safeTopic} - ${caption}" style="${imgStyle}" />
+          <figcaption style="font-size:13px; color:#64748b; margin-top:10px; font-weight:600;">${caption}</figcaption>
           <div data-img-toolbar="1" style="margin-top:8px; display:inline-flex; flex-wrap:wrap; gap:8px; justify-content:center;">
             <button type="button" data-copy-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:11.5px; font-weight:800; cursor:pointer;">📋 이미지 복사 (티스토리 Ctrl+V)</button>
             <button type="button" data-dl-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#f8fafc; color:#334155; border:1px solid #cbd5e1; font-size:11.5px; font-weight:800; cursor:pointer;">📥 PNG 저장</button>
             <button type="button" data-report-png="${id}" style="padding:5px 12px; border-radius:9999px; background:#fff1f2; color:#be123c; border:1px solid #fecdd3; font-size:11.5px; font-weight:800; cursor:pointer;" title="이 이미지가 원고 내용과 다르면 오답노트에 기록해 다음부터 자동으로 고치게 합니다">🚩 이미지 오답 기록</button>
           </div>
         `;
-        fig.querySelector(`[data-copy-png="${id}"]`).addEventListener('click', () => BlogEditorialImageStudio.copyPngToClipboard(pngUrl, `${safeTopic.slice(0, 14)}_${fileTag}`));
-        fig.querySelector(`[data-dl-png="${id}"]`).addEventListener('click', () => BlogEditorialImageStudio.downloadPng(pngUrl, `${safeTopic.slice(0, 18)}_${fileTag}`));
+        fig.querySelector(`[data-copy-png="${id}"]`).addEventListener('click', () => {
+          const curSrc = fig.querySelector('img')?.src || pngUrl;
+          BlogEditorialImageStudio.copyPngToClipboard(curSrc, `${safeTopic.slice(0, 14)}_${fileTag}`);
+        });
+        fig.querySelector(`[data-dl-png="${id}"]`).addEventListener('click', () => {
+          const curSrc = fig.querySelector('img')?.src || pngUrl;
+          BlogEditorialImageStudio.downloadPng(curSrc, `${safeTopic.slice(0, 18)}_${fileTag}`);
+        });
         fig.querySelector(`[data-report-png="${id}"]`).addEventListener('click', () => {
           if (window.MistakeNotebookStudio) window.MistakeNotebookStudio.openQuickReport(id, safeTopic, caption);
         });
         return fig;
       };
 
-      const fig1 = createFigure(1, png1, `▲ ${safeTopic} 대표 썸네일`, '01_대표썸네일');
-      const fig2 = createFigure(2, png2, isRankTopic ? `▲ 한눈에 비교하는 ${safeTopic} 핵심 추천` : `▲ 한눈에 보는 ${safeTopic} 핵심 요약`, isRankTopic ? '02_인기추천비교' : '02_핵심요약');
-      const fig3 = createFigure(3, png3, card3Meta.caption, card3Meta.fileTag);
-
-      // 본문 자연스러운 배치: 대표 썸네일(도입부/첫 H2 앞), 핵심 요약(2번째 H2 앞), 체크리스트(체크리스트 H2 뒤 또는 후반부)
+      const fig1 = createFigure(1, png1, `▲ ${safeTopic} 대표 썸네일`, '01_대표썸네일', false);
       const h2List = body.querySelectorAll('h2');
-      if (h2List.length > 0) h2List[0].before(fig1);
-      else studioBar.after(fig1);
 
-      if (h2List.length >= 2) h2List[1].before(fig2);
-      else body.append(fig2);
+      if (activeMode === 'onepage' && typeof BlogEditorialImageStudio.renderOnePageInfographicPng === 'function') {
+        // 1) 로컬 본문에서 즉시 1차 한 장 요약 포스터 생성 (깜빡임 제로!)
+        const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 10);
+        const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
+        const instantPoster = {
+          category_badge: /파킹|금리|통장|금융|세금|건보|대출/.test(safeTopic) ? '금융 · 재테크' : (/갤럭시|아이폰|통화|배터리|앱|설정|ai/.test(safeTopic.toLowerCase()) ? 'IT · 디지털 꿀팁' : '핵심 정리'),
+          speech_bubble: `${shortKw.slice(0, 9)},\n어떻게 고를까?`,
+          side_callout: `한눈에 정리하는\n${shortKw.slice(0, 8)}\n핵심 요약!`,
+          main_keyword: shortKw.slice(0, 12),
+          sub_headline: (elements.previewTitle?.textContent || safeTopic).slice(0, 24),
+          subtitle: (firstP || `${safeTopic} 핵심 정보를 한 장으로 정리했습니다.`).slice(0, 42),
+          scene_type: /파킹|금리|통장|금융|적금|예금/.test(safeTopic) ? 'parking_finance' : (/갤럭시|아이폰|통화|스마트폰|배터리|ai/.test(safeTopic.toLowerCase()) ? 'smartphone_ai' : (/건강|식도염|수면|영양제/.test(safeTopic) ? 'health_wellness' : (/여행|비행기|기내|드라이브/.test(safeTopic) ? 'travel_trip' : 'policy_benefit'))),
+          panel1: { title: `${shortKw.slice(0, 8)} 핵심 요약`, desc: (firstP || `${shortKw}의 핵심 포인트와 활용법을 정리했습니다.`).slice(0, 56), steps: [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }], footnote: '※ 본문 핵심 내용을 기반으로 자동 요약 중입니다...' },
+          panel2: { title: '한눈에 보는 핵심 비교', headers: ['구분', '기본 선택', '추천 선택'], rows: top3Cols.length >= 3 ? top3Cols.map(x => [x.title.slice(0, 6), x.badge.slice(0, 10), x.desc.slice(0, 10)]) : [['핵심 기준', '기본 조건', '최적 조건'], ['활용도', '일반 수준', '맞춤 효율'], ['만족도', '보통', '높음']] },
+          panel3: { title: '핵심 TOP 3 비교', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: x.title.slice(0, 8), icon: ['bank', 'star', 'wallet'][i], desc: x.desc.slice(0, 16), tag: x.badge.slice(0, 9), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '가성비', tone: 'pink' }, { header: '포인트 3', icon: 'sparkle', desc: '내 상황 맞춤\n최적 선택', tag: '가장 추천', tone: 'blue' }] },
+          panel4: { title: '이런 분들께 추천해요', grid: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map((x, i) => ({ icon: ['alarm', 'home', 'chart', 'plane'][i], title: x.title.slice(0, 8), desc: x.desc.slice(0, 14) })), tip: '내 상황과 조건에 맞는 항목부터 우선순위를 정해 비교해 보세요.' },
+          panel5: { title: '꼭 확인할 주의사항!', lead: '선택 전에 아래 4가지를 꼭 점검해 보세요.', checks: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map(x => x.title.slice(0, 16)), warning_title: '세부 조건·최신 기준 확인은 필수!', warning_desc: '시점에 따라 조건이나 혜택이 변동될 수 있습니다.' },
+          panel6: { title: '안전·핵심 기준 체크', lead: '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: '핵심 점검', badge_big: '필수 확인', badge_sub: '(최신 기준)', list_title: '확인할 포인트', bullets: ['공식 앱·홈페이지', '적용 한도·조건', '유의사항 점검', '최신 공지 확인'], note: '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
+          takeaway: `${shortKw}는 겉으로 보이는 조건뿐 아니라 세부 기준과 내 생활 패턴에 맞는 옵션을 꼼꼼히 비교해 선택하는 것이 핵심입니다.`,
+          disclaimer: '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
+        };
+        const instantPosterPng = BlogEditorialImageStudio.renderOnePageInfographicPng(instantPoster, activeTheme);
+        const figPoster = createFigure(2, instantPosterPng, `▲ 한 장으로 끝내는 ${safeTopic} 핵심 요약 포스터 (저장 추천!)`, '02_한장요약포스터', true);
 
-      if (checkpointH2Idx !== -1 && h2List[checkpointH2Idx]) {
-        let targetEl = h2List[checkpointH2Idx];
-        let nextEl = targetEl.nextElementSibling;
-        while (nextEl && nextEl.tagName !== 'H2' && (nextEl.tagName === 'P' || nextEl.tagName === 'DIV' || nextEl.tagName === 'UL' || nextEl.tagName === 'OL')) {
-          targetEl = nextEl;
-          nextEl = targetEl.nextElementSibling;
-        }
-        targetEl.after(fig3);
-      } else if (h2List.length >= 4) {
-        h2List[h2List.length - 1].before(fig3);
+        if (h2List.length > 0) h2List[0].before(fig1);
+        else studioBar.after(fig1);
+
+        if (h2List.length >= 2) h2List[1].before(figPoster);
+        else body.append(figPoster);
+
+        // 2) 백엔드 /api/article/poster_data 비동기 호출로 원고 내용 100% 맞춤형 6패널 포스터로 정밀 업그레이드!
+        const cleanBodyHtml = body.cloneNode(true);
+        cleanBodyHtml.querySelectorAll('[data-media-injected], [data-editorial-studio-bar]').forEach(el => el.remove());
+        const apiBase = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+        fetch(`${apiBase}/api/article/poster_data`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: safeTopic,
+            title: elements.previewTitle?.textContent || safeTopic,
+            html: cleanBodyHtml.innerHTML
+          })
+        }).then(r => r.ok ? r.json() : null).then(d => {
+          if (d && d.success && d.poster && figPoster.isConnected) {
+            const upgradedPng = BlogEditorialImageStudio.renderOnePageInfographicPng(d.poster, BlogEditorialImageStudio.getTheme());
+            const imgEl = figPoster.querySelector('img');
+            if (imgEl) imgEl.src = upgradedPng;
+            figPoster.setAttribute('data-poster-upgraded', '1');
+            addLog("신디자이너", `📰 [한 장 요약 포스터] '${safeTopic}' 원고 100% 맞춤형 6패널 요약 포스터 완성!`, "text-sky-400");
+          }
+        }).catch(() => {});
+
+        addLog("신디자이너", `📰 [한 장 요약 스튜디오] '${safeTopic}' 대표 썸네일 + 세로형 한 장 요약 포스터(1080×1740) 배치 완료!`, "text-pink-400");
       } else {
-        body.append(fig3);
-      }
+        const fig2 = createFigure(2, png2, isRankTopic ? `▲ 한눈에 비교하는 ${safeTopic} 핵심 추천` : `▲ 한눈에 보는 ${safeTopic} 핵심 요약`, isRankTopic ? '02_인기추천비교' : '02_핵심요약', false);
+        const fig3 = createFigure(3, png3, card3Meta.caption, card3Meta.fileTag, false);
 
-      addLog("신디자이너", `🎨 [매거진 PNG 스튜디오] '${safeTopic}' 맞춤 고화질 PNG 3종(대표 썸네일·3단계 카드뉴스·실전 체크리스트) 제작 완료!`, "text-pink-400");
+        if (h2List.length > 0) h2List[0].before(fig1);
+        else studioBar.after(fig1);
+
+        if (h2List.length >= 2) h2List[1].before(fig2);
+        else body.append(fig2);
+
+        if (checkpointH2Idx !== -1 && h2List[checkpointH2Idx]) {
+          let targetEl = h2List[checkpointH2Idx];
+          let nextEl = targetEl.nextElementSibling;
+          while (nextEl && nextEl.tagName !== 'H2' && (nextEl.tagName === 'P' || nextEl.tagName === 'DIV' || nextEl.tagName === 'UL' || nextEl.tagName === 'OL')) {
+            targetEl = nextEl;
+            nextEl = targetEl.nextElementSibling;
+          }
+          targetEl.after(fig3);
+        } else if (h2List.length >= 4) {
+          h2List[h2List.length - 1].before(fig3);
+        } else {
+          body.append(fig3);
+        }
+        addLog("신디자이너", `🎨 [매거진 PNG 스튜디오] '${safeTopic}' 맞춤 고화질 PNG 3종 제작 완료!`, "text-pink-400");
+      }
     }
     window.injectMediaVisualBlocks = injectMediaVisualBlocks;
 

@@ -5258,6 +5258,227 @@ class LiveSiteCustomizerEngine:
         }
 
 
+class InfographicPosterDataEngine:
+    """원고 본문을 '사회한장' 스타일의 6패널 한 장 요약 인포그래픽 포스터 JSON으로 초고속 구조화하는 엔진"""
+
+    @staticmethod
+    def _detect_scene(topic: str) -> tuple:
+        low = (topic or "").lower()
+        if any(w in low for w in ["파킹통장", "예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
+            return ("parking_finance", "금융 · 재테크")
+        if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
+            return ("smartphone_ai", "IT · 디지털 꿀팁")
+        if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
+            return ("health_wellness", "건강 · 생활습관")
+        if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스"]):
+            return ("travel_trip", "여행 · 나들이")
+        if any(w in low for w in ["날씨", "기온", "미세먼지", "비", "눈", "옷차림", "장마", "태풍", "일교차"]):
+            return ("weather_daily", "날씨 · 데일리")
+        if any(w in low for w in ["건보료", "피부양자", "지원금", "연말정산", "세금", "환급", "청약", "월세", "보조금", "과태료", "정책", "보험"]):
+            return ("policy_benefit", "정책 · 생활금융")
+        return ("shopping_living", "생활 · 핵심정리")
+
+    @classmethod
+    def extract_poster_data(cls, topic: str, title: str, html: str) -> Dict:
+        clean_topic = (topic or title or "핵심 요약").strip()
+        clean_title = (title or clean_topic).strip()
+        plain = re.sub(r"<style[^>]*>.*?</style>|<script[^>]*>.*?</script>", " ", html or "", flags=re.S | re.I)
+        plain = re.sub(r"<[^>]+>", "\n", plain)
+        plain = re.sub(r"[ \t]+", " ", plain)
+        plain = re.sub(r"\n{2,}", "\n", plain).strip()
+
+        scene_type, cat_badge = cls._detect_scene(clean_topic + " " + clean_title)
+        api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
+
+        if api_key and len(plain) >= 120:
+            prompt = f"""당신은 한국의 인기 지식 인포그래픽('사회한장' 스타일) 전문 편집 디자이너입니다.
+아래 블로그 원고를 PPT 슬라이드가 아닌, 독자가 스마트폰에 저장해 두고 싶을 만큼 알차고 깔끔한 **'한 장 요약 인포그래픽 포스터(①~⑥ 6패널)'**용 JSON 데이터로 압축하세요.
+
+[원고 정보]
+- 키워드: {clean_topic}
+- 제목: {clean_title}
+- 본문 요약 발췌:
+{plain[:2600]}
+
+[엄격한 작성 규칙]
+1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치**만 사용하세요. 없는 숫자를 지어내지 마세요!
+2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(단어·구절 위주)** 쓰세요. 길게 늘여 쓰지 마세요!
+3. 마크다운 기호(`**`, `##`) 절대 금지!
+4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`
+5. 반드시 순수 JSON만 출력하세요:
+{{
+  "category_badge": "{cat_badge}",
+  "speech_bubble": "독자가 공감하는 짧은 질문 2줄 (각 10자 내외, \\n으로 줄바꿈)",
+  "side_callout": "주제 핵심 한줄 강조 3줄 (각 9자 내외, \\n으로 줄바꿈)",
+  "main_keyword": "가장 큰 포스터 메인 단어 (4~12자, 예: 파킹통장, 갤럭시 통화녹음)",
+  "sub_headline": "호기심을 끄는 부제목 (12~22자, 예: 그냥 입출금통장과 뭐가 다를까?)",
+  "subtitle": "부제목 아래 친근한 한 줄 설명 (22~38자)",
+  "scene_type": "{scene_type}",
+  "panel1": {{
+    "title": "핵심 개념 한 줄 질문 (14자 이내)",
+    "desc": "개념을 2줄로 쉽게 설명 (38~56자)",
+    "steps": [
+      {{"icon": "money", "label": "1단계(6자)"}},
+      {{"icon": "car_coin", "label": "2단계(6자)"}},
+      {{"icon": "hand_money", "label": "3단계(6자)"}}
+    ],
+    "footnote": "※ 간단한 보충 한 줄 (28자 이내)"
+  }},
+  "panel2": {{
+    "title": "핵심 비교표 제목 (14자 이내)",
+    "headers": ["구분", "비교A(6자)", "핵심B(6자)"],
+    "rows": [
+      ["항목1", "짧은값(9자)", "짧은값(9자)"],
+      ["항목2", "짧은값(9자)", "짧은값(9자)"],
+      ["항목3", "짧은값(9자)", "짧은값(9자)"]
+    ]
+  }},
+  "panel3": {{
+    "title": "유형·TOP3 비교 제목 (14자 이내)",
+    "cols": [
+      {{"header": "항목1(7자)", "icon": "bank", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "gray"}},
+      {{"header": "항목2(7자)", "icon": "calendar", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "pink"}},
+      {{"header": "항목3(7자)", "icon": "wallet", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "blue"}}
+    ]
+  }},
+  "panel4": {{
+    "title": "추천 대상·활용 상황 (14자 이내)",
+    "grid": [
+      {{"icon": "alarm", "title": "상황1(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "home", "title": "상황2(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "chart", "title": "상황3(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "plane", "title": "상황4(7자)", "desc": "설명 14자 이내"}}
+    ],
+    "tip": "하단 1줄 꿀팁 (32자 이내)"
+  }},
+  "panel5": {{
+    "title": "꼭 확인할 주의사항 (14자 이내)",
+    "lead": "간단한 안내 1줄 (26자 이내)",
+    "checks": [
+      "체크항목 1 (15자 이내)",
+      "체크항목 2 (15자 이내)",
+      "체크항목 3 (15자 이내)",
+      "체크항목 4 (15자 이내)"
+    ],
+    "warning_title": "핵심 경고 한 줄 (22자 이내)",
+    "warning_desc": "부연 설명 한 줄 (28자 이내)"
+  }},
+  "panel6": {{
+    "title": "안전·핵심 기준 확인 (14자 이내)",
+    "lead": "기준 설명 1~2줄 (38자 이내)",
+    "badge_top": "상단라벨(6자)",
+    "badge_big": "핵심수치(6자)",
+    "badge_sub": "(보조표기)",
+    "list_title": "핵심 대상·기준 (10자)",
+    "bullets": ["핵심1(11자)", "핵심2(11자)", "핵심3(11자)", "핵심4(11자)"],
+    "note": "※ 참고 한 줄 (26자 이내)"
+  }},
+  "takeaway": "이것만 기억하세요! 뒤에 붙을 최종 핵심 요약 2줄 (55~85자)",
+  "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+}}"""
+
+            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
+                try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+                    res = requests.post(url, json={
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {
+                            "temperature": 0.3,
+                            "maxOutputTokens": 2048,
+                            "responseMimeType": "application/json"
+                        }
+                    }, timeout=16)
+                    if res.status_code == 200:
+                        raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
+                        raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
+                        raw_txt = re.sub(r"```\s*$", "", raw_txt).strip()
+                        m_obj = re.search(r"\{.*\}", raw_txt, flags=re.S)
+                        if m_obj:
+                            parsed = json.loads(m_obj.group(0))
+                            if isinstance(parsed, dict) and parsed.get("panel1") and parsed.get("panel2") and parsed.get("panel5"):
+                                parsed["scene_type"] = parsed.get("scene_type") or scene_type
+                                return {"success": True, "source": m, "poster": parsed}
+                except Exception:
+                    continue
+
+        # 안전 폴백 (원고 키워드 기반 기본 6패널 구조)
+        short_kw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic[:10]
+        return {
+            "success": True,
+            "source": "fallback",
+            "poster": {
+                "category_badge": cat_badge,
+                "speech_bubble": f"{short_kw[:8]},\n어떻게 시작할까?",
+                "side_callout": f"한눈에 정리하는\n{short_kw[:8]}\n핵심 요약!",
+                "main_keyword": short_kw[:12],
+                "sub_headline": clean_title[:24],
+                "subtitle": f"복잡한 {short_kw} 정보를 한 장으로 보기 쉽게 정리했습니다.",
+                "scene_type": scene_type,
+                "panel1": {
+                    "title": f"{short_kw[:8]}, 핵심 개념은?",
+                    "desc": f"{short_kw}의 핵심 원리와 꼭 알아야 할 기본 구조를 먼저 이해해 보세요.",
+                    "steps": [
+                        {"icon": "book", "label": "개념 확인"},
+                        {"icon": "gear", "label": "조건 비교"},
+                        {"icon": "check", "label": "실전 적용"}
+                    ],
+                    "footnote": "※ 본문 핵심 내용을 한눈에 요약했습니다."
+                },
+                "panel2": {
+                    "title": "핵심 항목 한눈에 비교",
+                    "headers": ["구분", "기본 방식", "추천 방식"],
+                    "rows": [
+                        ["편의성", "기본 수준", "높은 효율"],
+                        ["핵심 혜택", "일반 조건", "최적 조건"],
+                        ["활용도", "단순 이용", "맞춤 활용"]
+                    ]
+                },
+                "panel3": {
+                    "title": "유형별 핵심 3가지 비교",
+                    "cols": [
+                        {"header": "기본형", "icon": "book", "desc": "입문자 추천\n간편한 시작", "tag": "부담 적음", "tone": "gray"},
+                        {"header": "실속형", "icon": "star", "desc": "조건 꼼꼼히\n혜택 극대화", "tag": "가성비 우수", "tone": "pink"},
+                        {"header": "맞춤형", "icon": "sparkle", "desc": "내 패턴 맞춤\n효율적 활용", "tag": "가장 추천", "tone": "blue"}
+                    ]
+                },
+                "panel4": {
+                    "title": "이런 분들께 특히 좋아요",
+                    "grid": [
+                        {"icon": "clock", "title": "시간 절약", "desc": "핵심만 빠르게 파악"},
+                        {"icon": "chart", "title": "비교 고민", "desc": "기준을 한눈에 정리"},
+                        {"icon": "check", "title": "실수 예방", "desc": "놓치기 쉬운 조건 점검"},
+                        {"icon": "star", "title": "실전 활용", "desc": "바로 적용 가능한 팁"}
+                    ],
+                    "tip": "내 상황에 맞는 조건부터 우선순위를 정해 비교해 보세요."
+                },
+                "panel5": {
+                    "title": "이용 전 꼭 확인할 점!",
+                    "lead": "겉으로 보이는 조건 외에 아래 사항도 꼭 챙기세요.",
+                    "checks": [
+                        "적용 대상 및 기본 자격 확인",
+                        "세부 한도와 우대 조건 점검",
+                        "시점별 변경 사항 최신 확인",
+                        "내 생활 패턴과의 적합성"
+                    ],
+                    "warning_title": "최신 공식 안내 확인은 필수!",
+                    "warning_desc": "조건과 기준은 시점에 따라 달라질 수 있습니다."
+                },
+                "panel6": {
+                    "title": "안전 기준도 챙기세요",
+                    "lead": "공식 채널과 안전 기준을 함께 확인하면 훨씬 안심하고 이용할 수 있습니다.",
+                    "badge_top": "핵심 점검",
+                    "badge_big": "필수 확인",
+                    "badge_sub": "(최신 기준)",
+                    "list_title": "확인할 공식 기준",
+                    "bullets": ["공식 앱·홈페이지", "약관 및 세부 한도", "수수료·유의사항", "고객센터 안내"],
+                    "note": "※ 이용 전 공식 홈페이지 최신 공지를 확인하세요."
+                },
+                "takeaway": f"{short_kw}는 핵심 기준과 조건을 먼저 파악하고 내 상황에 맞게 선택하는 것이 가장 중요합니다.",
+                "disclaimer": "※ 세부 조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+            }
+        }
+
+
 class CompetitorReverseAnalyzer:
     """포털 1위 랭킹 경쟁자 글을 실시간 엑스레이 스캔하여 맹점 발굴 및 1위 탈환(Overtake) 전략 도출"""
 
@@ -6190,6 +6411,25 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps({"success": ok, "id": lid}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/article/poster_data":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            res = InfographicPosterDataEngine.extract_poster_data(
+                topic=payload.get("topic", ""),
+                title=payload.get("title", ""),
+                html=payload.get("html", "")
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/article/factcheck":

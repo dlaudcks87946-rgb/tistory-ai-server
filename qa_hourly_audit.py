@@ -347,7 +347,16 @@ def run_audit():
                     title,
                     html,
                 )
-                time.sleep(3.5)
+                time.sleep(2.0)
+                # Wait up to 8s for async AI 6-panel One-Page Poster upgrade to finish
+                for _ in range(16):
+                    upgraded = driver.execute_script(
+                        "return !!document.querySelector('[data-poster-upgraded=\"1\"]') || document.querySelectorAll('#preview-body [data-media-injected]').length >= 3;"
+                    )
+                    if upgraded:
+                        break
+                    time.sleep(0.5)
+                time.sleep(0.6)
 
                 report["quality_bar"] = driver.execute_script(
                     """
@@ -382,8 +391,8 @@ def run_audit():
                     if not item.get("w"):
                         report["issues_found"].append(f"이미지 #{idx+1} 렌더링 실패 (width=0)")
                 report["png_cards"] = saved_cards
-                if len(saved_cards) < 3:
-                    report["issues_found"].append(f"인포그래픽 PNG 카드 수 부족 ({len(saved_cards)}/3장)")
+                if len(saved_cards) < 2:
+                    report["issues_found"].append(f"인포그래픽 PNG 이미지 수 부족 ({len(saved_cards)}장)")
 
                 # 6. Gemini Vision 멀티모달 이미지-본문 내용 일치도 자동 검사!
                 if saved_cards:
