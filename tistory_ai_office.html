@@ -30290,23 +30290,36 @@ async function triggerRealPublish(payloadData = null) {
           if (cand.length <= maxChars || picked.length === 0) picked.push(w);
           else break;
         }
-        // Remove dangling Korean connectives/modifiers if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히)$/;
-        const isDanglingTail = (w) => {
+        const wasTruncated = picked.length < words.length;
+        // Remove dangling Korean connectives/modifiers/particles if truncated mid-sentence
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|매번|똑같이)$/;
+        const genuineEulNouns = /^(?:마을|가을|고을|노을|거울|겨울|바늘|하늘|마늘|그늘|비늘|이슬|구슬|과일|.*(?:율|률|술|물))$/;
+        const isDanglingTail = (w, truncated = false) => {
           if (!w) return false;
           if (danglingSet.test(w)) return true;
           if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w)) return true;
-          if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼)$/.test(w)) return true;
+          if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|고르는|찾는)$/.test(w)) return true;
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
+          if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게)$/.test(w)) return true;
+          if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           return false;
         };
-        while (picked.length > 1 && isDanglingTail(picked[picked.length - 1])) {
+        while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
           picked.pop();
+        }
+        if (wasTruncated && picked.length === 1 && isDanglingTail(picked[0], true)) {
+          const tailPicked = [];
+          for (let i = words.length - 1; i >= 0; i--) {
+            const cand = [words[i]].concat(tailPicked).join(' ');
+            if (cand.length <= maxChars || tailPicked.length === 0) tailPicked.unshift(words[i]);
+            else break;
+          }
+          if (tailPicked.length) picked = tailPicked;
         }
         if (picked.length > 1 && picked[picked.length - 1].length >= 3) {
           picked[picked.length - 1] = picked[picked.length - 1]
             .replace(/(과|와|의|에서|에게|으로|부터|까지|에는|에도|를)$/, '')
-            .replace(/^(?!마을$|가을$|고을$|노을$)(.+)을$/, '$1');
+            .replace(/^(?!마을$|가을$|고을$|노을$|거울$|겨울$|.*율$|.*률$|.*술$|.*물$)(.+)을$/, '$1');
         }
         let out = picked.join(' ').trim();
         if (out.length > maxChars + 2) {
@@ -30354,6 +30367,17 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .trim();
+        if (s.length > maxChars) {
+          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+/g;
+          let m, bestTail = '';
+          while ((m = clauseMarkers.exec(s)) !== null) {
+            const tail = s.slice(m.index + m[0].length).trim();
+            if (tail.length >= 5 && tail.length <= maxChars + 2) {
+              bestTail = tail;
+            }
+          }
+          if (bestTail) s = bestTail;
+        }
         const out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars);
         return out || trimKoreanPhrase(text, maxChars);
       }
@@ -30757,8 +30781,13 @@ async function triggerRealPublish(payloadData = null) {
 
         // Big Bold Korean Editorial Headline (auto-wrapped cleanly!)
         const cleanTitle = (topic || '핵심 가이드').trim();
-        const fontSize = cleanTitle.length > 26 ? 44 : 50;
+        let fontSize = cleanTitle.length > 26 ? 44 : 50;
         c.font = `900 ${fontSize}px Pretendard, -apple-system, sans-serif`;
+        const longestTok = cleanTitle.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+        while (fontSize > 36 && c.measureText(longestTok).width > 610) {
+          fontSize -= 2;
+          c.font = `900 ${fontSize}px Pretendard, -apple-system, sans-serif`;
+        }
         const titleLines = wrapLines(c, cleanTitle, 610, 3);
         const startY = 236;
         const lineH = fontSize * 1.32;
@@ -30776,10 +30805,16 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText(line, 72, ly);
         });
 
-        // Clean real lead subtitle from article
+        // Clean real lead subtitle from article (prefer complete first sentence so it never cuts mid-word!)
         const subY = startY + titleLines.length * lineH + 22;
         c.font = '500 20px Pretendard, -apple-system, sans-serif';
-        const subText = leadText || '핵심 기준부터 실전 체크포인트까지 한눈에 보기 쉽게 정리했습니다.';
+        let subText = (leadText || '핵심 기준부터 실전 체크포인트까지 한눈에 보기 쉽게 정리했습니다.').replace(/\s+/g, ' ').trim();
+        if (subText.length > 56) {
+          const sents = subText.split(/(?<=[.!?])\s+/).filter(Boolean);
+          if (sents.length > 1 && sents[0].length >= 18 && sents[0].length <= 62) {
+            subText = sents[0];
+          }
+        }
         const subLines = wrapLines(c, subText, 595, 2);
         c.fillStyle = th.subInk;
         subLines.forEach((sl, i) => {
