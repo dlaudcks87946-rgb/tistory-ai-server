@@ -305,6 +305,25 @@ class DatabaseManager:
                         active BOOLEAN DEFAULT TRUE,
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                     );
+                    CREATE TABLE IF NOT EXISTS hourly_qa_research_logs (
+                        id SERIAL PRIMARY KEY,
+                        tested_at TEXT NOT NULL,
+                        keyword TEXT NOT NULL,
+                        category TEXT DEFAULT '',
+                        title TEXT DEFAULT '',
+                        gen_seconds REAL DEFAULT 0,
+                        plain_chars INTEGER DEFAULT 0,
+                        h2_count INTEGER DEFAULT 0,
+                        factcheck_score INTEGER DEFAULT 0,
+                        factcheck_verdict TEXT DEFAULT '',
+                        factcheck_errors INTEGER DEFAULT 0,
+                        image_match_score INTEGER DEFAULT 0,
+                        image_summary TEXT DEFAULT '',
+                        issues_json TEXT DEFAULT '[]',
+                        auto_learned_count INTEGER DEFAULT 0,
+                        status TEXT DEFAULT 'pass',
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
                 """)
             cls._seed_default_mistakes(conn, "postgresql")
         except Exception as e:
@@ -360,6 +379,25 @@ class DatabaseManager:
                     active INTEGER DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS hourly_qa_research_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    tested_at TEXT NOT NULL,
+                    keyword TEXT NOT NULL,
+                    category TEXT DEFAULT '',
+                    title TEXT DEFAULT '',
+                    gen_seconds REAL DEFAULT 0,
+                    plain_chars INTEGER DEFAULT 0,
+                    h2_count INTEGER DEFAULT 0,
+                    factcheck_score INTEGER DEFAULT 0,
+                    factcheck_verdict TEXT DEFAULT '',
+                    factcheck_errors INTEGER DEFAULT 0,
+                    image_match_score INTEGER DEFAULT 0,
+                    image_summary TEXT DEFAULT '',
+                    issues_json TEXT DEFAULT '[]',
+                    auto_learned_count INTEGER DEFAULT 0,
+                    status TEXT DEFAULT 'pass',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
             """)
             cls._seed_default_mistakes(conn, "sqlite")
         except Exception as e:
@@ -397,6 +435,14 @@ class DatabaseManager:
                     "날씨·정보·리뷰 글에는 체크리스트 대신 '핵심 요약 / 선택 기준' 카드와 주제에 맞는 아이콘을 사용",
                     "공적연금,금융소득,사업자등록증",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "보험 · 실손 · 정책 · 지원금",
+                    "보험·정책 글 대표 이미지에 주식 차트/신용카드가 나오거나 포스터 부제목·체크항목·해시태그가 글자 수 제한으로 중간에 뚝 잘림",
+                    "보험·정책·세금 글은 정책·서류·방패(policy) 도메인 일러스트를 사용하고, 포스터 부제목과 체크항목은 잘리지 않는 간결한 완결형 문구로 작성",
+                    "소멸시효 완성 불가",
+                    "policy"
                 )
             ]
             for cat, top, wrong, rule, avoid, dom in defaults:
@@ -620,6 +666,137 @@ class DatabaseManager:
                 cur.execute("UPDATE site_live_patches SET active = FALSE")
             else:
                 cur.execute("UPDATE site_live_patches SET active = 0")
+            return True
+        except Exception:
+            return False
+
+    @classmethod
+    def save_hourly_qa_log(cls, entry: Dict) -> int:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            issues_str = json.dumps(entry.get("issues") or [], ensure_ascii=False)
+            vals = (
+                entry.get("tested_at", ""),
+                entry.get("keyword", "")[:140],
+                entry.get("category", "")[:40],
+                entry.get("title", "")[:220],
+                float(entry.get("gen_seconds", 0.0)),
+                int(entry.get("plain_chars", 0)),
+                int(entry.get("h2_count", 0)),
+                int(entry.get("factcheck_score", 0)),
+                entry.get("factcheck_verdict", "")[:40],
+                int(entry.get("factcheck_errors", 0)),
+                int(entry.get("image_match_score", 0)),
+                entry.get("image_summary", "")[:240],
+                issues_str,
+                int(entry.get("auto_learned_count", 0)),
+                entry.get("status", "pass")[:20],
+            )
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO hourly_qa_research_logs
+                    (tested_at, keyword, category, title, gen_seconds, plain_chars, h2_count,
+                     factcheck_score, factcheck_verdict, factcheck_errors, image_match_score,
+                     image_summary, issues_json, auto_learned_count, status)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id
+                """, vals)
+                return int(cur.fetchone()[0])
+            else:
+                cur.execute("""
+                    INSERT INTO hourly_qa_research_logs
+                    (tested_at, keyword, category, title, gen_seconds, plain_chars, h2_count,
+                     factcheck_score, factcheck_verdict, factcheck_errors, image_match_score,
+                     image_summary, issues_json, auto_learned_count, status)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, vals)
+                return int(cur.lastrowid)
+        except Exception as e:
+            print(f"[DatabaseManager] save_hourly_qa_log warning: {e}")
+            return 0
+
+    @classmethod
+    def get_hourly_qa_logs(cls, limit: int = 30) -> List[Dict]:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            q = """
+                SELECT id, tested_at, keyword, category, title, gen_seconds, plain_chars, h2_count,
+                       factcheck_score, factcheck_verdict, factcheck_errors, image_match_score,
+                       image_summary, issues_json, auto_learned_count, status
+                FROM hourly_qa_research_logs ORDER BY id DESC LIMIT %s
+            """ if eng == "postgresql" else """
+                SELECT id, tested_at, keyword, category, title, gen_seconds, plain_chars, h2_count,
+                       factcheck_score, factcheck_verdict, factcheck_errors, image_match_score,
+                       image_summary, issues_json, auto_learned_count, status
+                FROM hourly_qa_research_logs ORDER BY id DESC LIMIT ?
+            """
+            cur.execute(q, (limit,))
+            out = []
+            for r in cur.fetchall():
+                try:
+                    iss = json.loads(r[13] or "[]")
+                except Exception:
+                    iss = []
+                out.append({
+                    "id": r[0],
+                    "tested_at": r[1] or "",
+                    "keyword": r[2] or "",
+                    "category": r[3] or "",
+                    "title": r[4] or "",
+                    "gen_seconds": round(float(r[5] or 0), 1),
+                    "plain_chars": int(r[6] or 0),
+                    "h2_count": int(r[7] or 0),
+                    "factcheck_score": int(r[8] or 0),
+                    "factcheck_verdict": r[9] or "",
+                    "factcheck_errors": int(r[10] or 0),
+                    "image_match_score": int(r[11] or 0),
+                    "image_summary": r[12] or "",
+                    "issues": iss if isinstance(iss, list) else [],
+                    "auto_learned_count": int(r[14] or 0),
+                    "status": r[15] or "pass",
+                })
+            return out
+        except Exception:
+            return []
+
+    @classmethod
+    def get_hourly_qa_tested_keywords(cls, limit: int = 25) -> List[str]:
+        logs = cls.get_hourly_qa_logs(limit)
+        return [x["keyword"] for x in logs if x.get("keyword")]
+
+    @classmethod
+    def get_hourly_research_enabled(cls) -> bool:
+        conn, eng = cls.get_connection()
+        try:
+            cur = conn.cursor()
+            q = "SELECT value FROM autopilot_config WHERE key = %s" if eng == "postgresql" else "SELECT value FROM autopilot_config WHERE key = ?"
+            cur.execute(q, ("hourly_self_research_enabled",))
+            row = cur.fetchone()
+            if row:
+                return str(row[0]).strip().lower() not in ("0", "false", "off")
+        except Exception:
+            pass
+        return True
+
+    @classmethod
+    def set_hourly_research_enabled(cls, enabled: bool) -> bool:
+        conn, eng = cls.get_connection()
+        val = "true" if enabled else "false"
+        try:
+            cur = conn.cursor()
+            if eng == "postgresql":
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES (%s, %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP
+                """, ("hourly_self_research_enabled", val))
+            else:
+                cur.execute("""
+                    INSERT INTO autopilot_config (key, value, updated_at)
+                    VALUES (?, ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
+                """, ("hourly_self_research_enabled", val))
             return True
         except Exception:
             return False
@@ -5264,18 +5441,18 @@ class InfographicPosterDataEngine:
     @staticmethod
     def _detect_scene(topic: str) -> tuple:
         low = (topic or "").lower()
-        if any(w in low for w in ["파킹통장", "예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
+        if any(w in low for w in ["파킹통장", "예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드", "청년도약"]):
             return ("parking_finance", "금융 · 재테크")
+        if any(w in low for w in ["건보료", "피부양자", "지원금", "연말정산", "세금", "환급", "청약", "월세", "보조금", "과태료", "정책", "보험", "실비", "견적"]):
+            return ("policy_benefit", "정책 · 보험금융")
         if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
             return ("health_wellness", "건강 · 생활습관")
         if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스"]):
             return ("travel_trip", "여행 · 나들이")
-        if any(w in low for w in ["날씨", "기온", "미세먼지", "비", "눈", "옷차림", "장마", "태풍", "일교차"]):
+        if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
             return ("weather_daily", "날씨 · 데일리")
-        if any(w in low for w in ["건보료", "피부양자", "지원금", "연말정산", "세금", "환급", "청약", "월세", "보조금", "과태료", "정책", "보험"]):
-            return ("policy_benefit", "정책 · 생활금융")
         return ("shopping_living", "생활 · 핵심정리")
 
     @classmethod
@@ -5302,17 +5479,17 @@ class InfographicPosterDataEngine:
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치**만 사용하세요. 없는 숫자를 지어내지 마세요!
-2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(단어·구절 위주)** 쓰세요. 길게 늘여 쓰지 마세요!
+2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 단어·구절 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!)과 `panel5.checks`(각 15자 이내 완결 구절, '~하기' 대신 명사형 권장 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
 3. 마크다운 기호(`**`, `##`) 절대 금지!
-4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`
+4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear` (금융·자동차 주제가 아니면 `car_coin` 대신 `book`, `calendar`, `shield`, `check`, `phone`, `heart` 등을 사용!)
 5. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
   "speech_bubble": "독자가 공감하는 짧은 질문 2줄 (각 10자 내외, \\n으로 줄바꿈)",
   "side_callout": "주제 핵심 한줄 강조 3줄 (각 9자 내외, \\n으로 줄바꿈)",
   "main_keyword": "가장 큰 포스터 메인 단어 (4~12자, 예: 파킹통장, 갤럭시 통화녹음)",
-  "sub_headline": "호기심을 끄는 부제목 (12~22자, 예: 그냥 입출금통장과 뭐가 다를까?)",
-  "subtitle": "부제목 아래 친근한 한 줄 설명 (22~38자)",
+  "sub_headline": "호기심을 끄는 짧은 부제목 (12~22자 완결 문장, 긴 원고 제목 복사 금지!)",
+  "subtitle": "부제목 아래 친근한 한 줄 설명 (22~36자)",
   "scene_type": "{scene_type}",
   "panel1": {{
     "title": "핵심 개념 한 줄 질문 (14자 이내)",
@@ -5396,7 +5573,8 @@ class InfographicPosterDataEngine:
                         if m_obj:
                             parsed = json.loads(m_obj.group(0))
                             if isinstance(parsed, dict) and parsed.get("panel1") and parsed.get("panel2") and parsed.get("panel5"):
-                                parsed["scene_type"] = parsed.get("scene_type") or scene_type
+                                parsed["scene_type"] = scene_type
+                                parsed["category_badge"] = cat_badge
                                 return {"success": True, "source": m, "poster": parsed}
                 except Exception:
                     continue
@@ -5411,7 +5589,7 @@ class InfographicPosterDataEngine:
                 "speech_bubble": f"{short_kw[:8]},\n어떻게 시작할까?",
                 "side_callout": f"한눈에 정리하는\n{short_kw[:8]}\n핵심 요약!",
                 "main_keyword": short_kw[:12],
-                "sub_headline": clean_title[:24],
+                "sub_headline": f"{short_kw[:10]} 핵심 포인트 한눈에 정리",
                 "subtitle": f"복잡한 {short_kw} 정보를 한 장으로 보기 쉽게 정리했습니다.",
                 "scene_type": scene_type,
                 "panel1": {
@@ -5477,6 +5655,315 @@ class InfographicPosterDataEngine:
                 "disclaimer": "※ 세부 조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
             }
         }
+
+
+class HourlySelfResearchEngine:
+    """PC가 꺼져 있어도 Railway 서버에서 24시간 1시간마다 추천 키워드를 테스트 작성 · 팩트체크 · 이미지(포스터) 일치도 검사 · AI 오답노트 자동 학습하는 자가 연구 엔진"""
+
+    _lock = threading.Lock()
+    _running = False
+    _started = False
+    _interval_sec = 3600
+    _last_run_ts = 0.0
+    _current_keyword = ""
+    _app_ref = None
+
+    @classmethod
+    def _kst_now_str(cls) -> str:
+        from datetime import datetime as _dt, timedelta as _td
+        return (_dt.utcnow() + _td(hours=9)).strftime("%Y-%m-%d %H:%M:%S")
+
+    @classmethod
+    def _pick_next_keyword(cls) -> tuple:
+        tested = set(DatabaseManager.get_hourly_qa_tested_keywords(25))
+        candidates = []
+        try:
+            golden = RealtimeTrendingCollector.collect_live_golden_keywords(force_refresh=False)
+            items = golden.get("keywords", []) if isinstance(golden, dict) else []
+            for it in items:
+                if isinstance(it, dict):
+                    kw = (it.get("keyword") or it.get("title") or "").strip()
+                    cat = it.get("category") or "실시간 추천"
+                    if kw and len(kw) >= 4 and re.search(r"[가-힣]", kw):
+                        candidates.append((kw, cat))
+        except Exception:
+            pass
+
+        curated_pool = [
+            ("금리 높은 파킹통장 추천 TOP 5, 2026 인기순위 총정리", "금융/재테크"),
+            ("갤럭시 통화녹음 텍스트 변환 요약 설정 및 음질 개선법", "IT/디지털"),
+            ("2026 건강보험 피부양자 탈락 기준 및 지역가입자 전환 대처법", "정책/금융"),
+            ("역류성 식도염 수면 자세와 위산 역류 줄이는 생활 습관", "건강/웰빙"),
+            ("아이폰 배터리 수명 오래 쓰는 충전 습관 및 최적화 설정", "IT/디지털"),
+            ("해외여행 기내 반입 금지 물품 및 보조배터리 규정 정리", "여행/생활"),
+            ("연말정산 월세 세액공제 조건과 집주인 동의 없이 신청하는 법", "정책/금융"),
+            ("서울 근교 당일치기 힐링 드라이브 코스 추천 BEST 5", "여행/생활"),
+            ("카카오톡 조용히 나가기 상대방 알림 확인 및 몰래 퇴장법", "IT/디지털"),
+            ("청년도약계좌 가입 조건 및 정부기여금 최대 수령 팁", "금융/재테크"),
+        ]
+        for kw, cat in curated_pool:
+            if not any(c[0] == kw for c in candidates):
+                candidates.append((kw, cat))
+
+        for kw, cat in candidates:
+            if kw not in tested:
+                return kw, cat
+        return candidates[0] if candidates else ("금리 높은 파킹통장 추천 TOP 5", "금융/재테크")
+
+    @classmethod
+    def _audit_poster_alignment(cls, topic: str, title: str, plain: str, poster: Dict) -> tuple:
+        """생성된 6패널 한 장 요약 포스터 JSON이 원고 내용·주제와 잘 맞는지 정밀 검사"""
+        if not isinstance(poster, dict):
+            return (40, "포스터 데이터 생성 실패", ["이미지(포스터) JSON 생성 실패"])
+
+        score = 100
+        issues = []
+        expected_scene, expected_cat = InfographicPosterDataEngine._detect_scene(topic + " " + title)
+        actual_scene = poster.get("scene_type") or ""
+        if actual_scene != expected_scene:
+            score -= 18
+            issues.append(f"이미지 일러스트 테마 불일치 (기대: {expected_scene}, 실제: {actual_scene})")
+
+        # 6패널 완결성 & 원고 내용 일치도 체크
+        poster_text_blob = json.dumps(poster, ensure_ascii=False)
+        if "**" in poster_text_blob:
+            score -= 12
+            issues.append("포스터 이미지 텍스트에 마크다운 별표(**) 누출")
+
+        bad_placeholders = [w for w in ["A저축은행", "B인터넷은행", "C증권사", "변동(특판 확인)", "상품별 상이"] if w in poster_text_blob]
+        if bad_placeholders:
+            score -= 15
+            issues.append(f"포스터 이미지에 가명/빈칸 표현 혼입: {', '.join(bad_placeholders)}")
+
+        # 비금융 주제에 금융/연금 문구가 새어 들어왔는지 검사
+        if expected_scene not in ("parking_finance", "policy_benefit"):
+            leaked_fin = [w for w in ["파킹통장", "공적연금", "금융소득", "예금자보호", "저축은행"] if w in poster_text_blob]
+            if leaked_fin:
+                score -= 25
+                issues.append(f"비금융 주제 포스터에 엉뚱한 금융 문구 혼입: {', '.join(leaked_fin)}")
+
+        if re.search(r"top\s*\d|best\s*\d|인기순위|추천", topic, flags=re.I) and "실천 가이드" in poster_text_blob:
+            score -= 15
+            issues.append("추천/순위형 포스터에 부적절한 '실천 가이드' 문구 혼입")
+
+        # 6개 패널 핵심 항목 누락 검사
+        missing_panels = []
+        for k in ["panel1", "panel2", "panel3", "panel4", "panel5", "panel6"]:
+            if not isinstance(poster.get(k), dict) or not poster[k].get("title"):
+                missing_panels.append(k)
+        if missing_panels:
+            score -= 15
+            issues.append(f"포스터 패널 누락: {', '.join(missing_panels)}")
+
+        # 키워드 핵심 어절이 포스터 안에 실제로 반영되었는지 확인
+        kw_tokens = [w for w in re.split(r"[\s,·/]+", topic) if len(w) >= 2 and not re.match(r"^(202\d|추천|총정리|비교|방법|TOP\d+)$", w, flags=re.I)]
+        hit_tokens = [w for w in kw_tokens if w in poster_text_blob]
+        if kw_tokens and len(hit_tokens) == 0:
+            score -= 20
+            issues.append(f"포스터 텍스트에 핵심 키워드({kw_tokens[0]})가 반영되지 않음")
+
+        score = max(0, min(100, score))
+        main_kw = poster.get("main_keyword") or topic[:12]
+        summary = f"[{actual_scene or expected_scene}] '{main_kw}' 6패널 포스터 · 일치도 {score}점"
+        if issues:
+            summary += f" (개선 {len(issues)}건)"
+        else:
+            summary += " (주제·내용 완벽 일치)"
+        return (score, summary, issues)
+
+    @classmethod
+    def run_once(cls, app_instance=None) -> Dict:
+        if not cls._lock.acquire(blocking=False):
+            return {"success": False, "busy": True, "message": "이미 자가 연구가 실행 중입니다."}
+
+        cls._running = True
+        t0 = time.time()
+        try:
+            app = app_instance or cls._app_ref or TistoryAICorporation()
+            topic, category = cls._pick_next_keyword()
+            cls._current_keyword = topic
+            print(f"\n[24시간 자가 연구소] 🤖 추천 키워드 실시간 테스트 시작: '{topic}' ({category})")
+
+            # 1. 실제 원고 생성 (사용자 보관함에는 저장하지 않아 보관함 오염 0%)
+            plan = app.planner.plan(topic)
+            raw_article = app.writer.write(plan)
+            seo_result = app.seo.optimize(raw_article, plan["keywords"])
+            title = plan.get("title", topic)
+            html = seo_result.get("optimized_content", "")
+            gen_sec = round(time.time() - t0, 1)
+
+            plain = re.sub(r"<style[^>]*>.*?</style>|<script[^>]*>.*?</script>", " ", html, flags=re.S | re.I)
+            plain = re.sub(r"<[^>]+>", "\n", plain)
+            plain = re.sub(r"[ \t]+", " ", plain)
+            plain = re.sub(r"\n{2,}", "\n", plain).strip()
+            h2s = [re.sub(r"<[^>]+>", "", m).strip() for m in re.findall(r"<h2[^>]*>(.*?)</h2>", html, flags=re.S | re.I)]
+
+            issues = []
+            auto_learned = 0
+
+            # 2. 본문 품질 자동 진단
+            if len(plain) < 1600:
+                issues.append(f"원고 분량 부족 ({len(plain)}자)")
+            if len(h2s) < 3:
+                issues.append(f"소제목(H2) 부족 ({len(h2s)}개)")
+
+            md_leaks = re.findall(r"\*\*[^*\n]{1,50}\*\*|^#{2,4}\s|```", plain, flags=re.M)
+            if md_leaks:
+                issues.append(f"본문 마크다운 기호 누출 ({len(md_leaks)}건)")
+                r = DatabaseManager.add_mistake_lesson(
+                    category="article_tone", topic=topic[:50],
+                    wrong_pattern="HTML 본문에 마크다운 별표(**)가 그대로 노출됨",
+                    correct_rule="강조 시 ** 대신 반드시 순수 HTML <strong> 태그만 사용",
+                    avoid_words="**", preferred_domain="", auto_detected=True
+                )
+                if r.get("success"):
+                    auto_learned += 1
+
+            placeholders = re.findall(r"A저축은행|B인터넷은행|C증권사|A은행|B은행|C은행|변동\(특판 확인\)|변동\(최신 확인\)|상품별 상이", plain)
+            if placeholders:
+                uniq_p = list(set(placeholders))
+                issues.append(f"가명/빈칸 표현 발견: {', '.join(uniq_p)}")
+                r = DatabaseManager.add_mistake_lesson(
+                    category="article_tone", topic=topic[:50],
+                    wrong_pattern=f"구체 상품명 대신 가명/빈칸({', '.join(uniq_p[:3])}) 사용",
+                    correct_rule="실제 한국 브랜드·상품명과 구체적 기준·수치로 작성",
+                    avoid_words=",".join(uniq_p[:4]), preferred_domain="", auto_detected=True
+                )
+                if r.get("success"):
+                    auto_learned += 1
+
+            risk_words = [w for w in ["무조건", "100% 보장", "충격", "경악", "확정 수익", "원금 보장", "초특급"] if w in (title + " " + plain)]
+            if risk_words:
+                issues.append(f"저품질 위험어 발견: {', '.join(risk_words)}")
+                r = DatabaseManager.add_mistake_lesson(
+                    category="article_tone", topic="공통",
+                    wrong_pattern=f"저품질 위험어({', '.join(risk_words)}) 본문 포함",
+                    correct_rule="과장/단정 위험어를 배제하고 담백한 정보형 표현 사용",
+                    avoid_words=",".join(risk_words), preferred_domain="", auto_detected=True
+                )
+                if r.get("success"):
+                    auto_learned += 1
+
+            # 3. 실제 자동 팩트체크 (error는 FactCheckEngine 내부에서 오답노트 자동 기록!)
+            fc = ArticleFactCheckEngine.factcheck_article(title=title, html=html, topic=topic)
+            fc_score = int(fc.get("overall_score", 85))
+            fc_verdict = fc.get("overall_verdict", "확인 완료")
+            fc_errors = int((fc.get("counts") or {}).get("error", 0))
+            auto_learned += int(fc.get("auto_logged_mistakes", 0))
+            if fc_errors > 0:
+                err_claims = [c.get("claim", "")[:35] for c in (fc.get("claims") or []) if c.get("status") == "error"]
+                issues.append(f"팩트체크 사실 오류 {fc_errors}건: {', '.join(err_claims)}")
+
+            # 4. 실제 6패널 한 장 요약 포스터 생성 + 이미지-내용 일치도 검사
+            poster_res = InfographicPosterDataEngine.extract_poster_data(topic=topic, title=title, html=html)
+            img_score, img_summary, img_issues = cls._audit_poster_alignment(
+                topic=topic, title=title, plain=plain, poster=poster_res.get("poster")
+            )
+            if img_issues:
+                issues.extend(img_issues)
+                for im_iss in img_issues[:2]:
+                    r = DatabaseManager.add_mistake_lesson(
+                        category="image_mismatch", topic=topic[:50],
+                        wrong_pattern=im_iss[:180],
+                        correct_rule=f"'{topic[:25]}' 주제의 포스터·이미지는 반드시 원고 본문의 실제 핵심어와 일치하는 전용 일러스트·데이터만 사용",
+                        avoid_words="", preferred_domain="", auto_detected=True
+                    )
+                    if r.get("success"):
+                        auto_learned += 1
+
+            status_lbl = "learned" if auto_learned > 0 else ("pass" if not issues else "caution")
+            entry = {
+                "tested_at": cls._kst_now_str(),
+                "keyword": topic,
+                "category": category,
+                "title": title,
+                "gen_seconds": gen_sec,
+                "plain_chars": len(plain),
+                "h2_count": len(h2s),
+                "factcheck_score": fc_score,
+                "factcheck_verdict": fc_verdict,
+                "factcheck_errors": fc_errors,
+                "image_match_score": img_score,
+                "image_summary": img_summary,
+                "issues": issues,
+                "auto_learned_count": auto_learned,
+                "status": status_lbl,
+            }
+            log_id = DatabaseManager.save_hourly_qa_log(entry)
+            entry["id"] = log_id
+            cls._last_run_ts = time.time()
+            print(f"[24시간 자가 연구소] ✅ 완료 (#{log_id}): '{topic}' | 팩트 {fc_score}점 | 이미지 일치도 {img_score}점 | 자동 오답학습 {auto_learned}건")
+            return {"success": True, "entry": entry}
+        except Exception as e:
+            print(f"[24시간 자가 연구소] ⚠️ 실행 예외: {e}")
+            return {"success": False, "error": str(e)}
+        finally:
+            cls._running = False
+            cls._current_keyword = ""
+            cls._lock.release()
+
+    @classmethod
+    def get_status(cls) -> Dict:
+        logs = DatabaseManager.get_hourly_qa_logs(25)
+        enabled = DatabaseManager.get_hourly_research_enabled()
+        total_runs = len(logs)
+        total_learned = sum(int(x.get("auto_learned_count", 0)) for x in logs)
+        avg_fc = round(sum(int(x.get("factcheck_score", 0)) for x in logs) / total_runs, 1) if total_runs else 0
+        avg_img = round(sum(int(x.get("image_match_score", 0)) for x in logs) / total_runs, 1) if total_runs else 0
+        next_in = 0
+        if enabled and cls._last_run_ts > 0:
+            next_in = max(0, int(cls._interval_sec - (time.time() - cls._last_run_ts)))
+        return {
+            "success": True,
+            "enabled": enabled,
+            "running": cls._running,
+            "current_keyword": cls._current_keyword,
+            "interval_minutes": max(1, int(cls._interval_sec // 60)),
+            "next_run_in_sec": next_in,
+            "total_runs": total_runs,
+            "total_learned": total_learned,
+            "avg_factcheck_score": avg_fc,
+            "avg_image_score": avg_img,
+            "database": DatabaseManager.get_status(),
+            "logs": logs,
+        }
+
+    @classmethod
+    def start_background_worker(cls, app_instance, interval_sec: int = 3600):
+        if cls._started or os.getenv("DISABLE_HOURLY_RESEARCH_DAEMON") == "1":
+            return
+        cls._started = True
+        cls._app_ref = app_instance
+        cls._interval_sec = max(300, int(interval_sec))
+
+        def _loop():
+            # 서버 부팅 직후 응답성을 위해 75초 대기 후 최근 실행 이력 확인
+            time.sleep(75)
+            try:
+                recent = DatabaseManager.get_hourly_qa_logs(1)
+                if recent and recent[0].get("tested_at"):
+                    from datetime import datetime as _dt, timedelta as _td
+                    last_dt = _dt.strptime(recent[0]["tested_at"], "%Y-%m-%d %H:%M:%S")
+                    now_kst = _dt.utcnow() + _td(hours=9)
+                    age_sec = (now_kst - last_dt).total_seconds()
+                    if 0 <= age_sec < (cls._interval_sec - 300):
+                        cls._last_run_ts = time.time() - age_sec
+            except Exception:
+                pass
+
+            while True:
+                try:
+                    if DatabaseManager.get_hourly_research_enabled():
+                        due = (cls._last_run_ts == 0.0) or ((time.time() - cls._last_run_ts) >= cls._interval_sec)
+                        if due and not cls._running:
+                            cls.run_once(app_instance)
+                except Exception as e:
+                    print(f"[24시간 자가 연구소] 루프 경고: {e}")
+                time.sleep(20)
+
+        t = threading.Thread(target=_loop, daemon=True, name="HourlySelfResearchDaemon")
+        t.start()
+        print(f"🤖 [24시간 자가 연구소] Railway 백그라운드 워커 가동 완료! (주기: {cls._interval_sec // 60}분 · PC 꺼도 자동 연구)")
 
 
 class CompetitorReverseAnalyzer:
@@ -5953,6 +6440,15 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             }, ensure_ascii=False).encode("utf-8"))
             return
 
+        elif self.path.startswith("/api/research/hourly/status"):
+            res = HourlySelfResearchEngine.get_status()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
         elif self.path.startswith("/api/customizer/list"):
             patches = DatabaseManager.get_live_patches(30)
             self.send_response(200)
@@ -6411,6 +6907,45 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             self._send_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps({"success": ok, "id": lid}, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/research/hourly/toggle":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            en = bool(payload.get("enabled", True))
+            DatabaseManager.set_hourly_research_enabled(en)
+            res = HourlySelfResearchEngine.get_status()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
+            return
+
+        if self.path == "/api/research/hourly/run_now":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length).decode("utf-8") if content_length > 0 else "{}"
+            try:
+                payload = json.loads(post_data)
+            except Exception:
+                payload = {}
+            if payload.get("sync"):
+                res = HourlySelfResearchEngine.run_once(self.app_instance)
+            else:
+                if HourlySelfResearchEngine._running:
+                    res = {"success": True, "already_running": True, "message": "이미 자가 연구가 진행 중입니다."}
+                else:
+                    threading.Thread(target=HourlySelfResearchEngine.run_once, args=(self.app_instance,), daemon=True).start()
+                    res = {"success": True, "started": True, "message": "🤖 추천 키워드 1회 실시간 연구·팩트체크·이미지 검사를 시작했습니다! (약 25~45초 소요)"}
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self._send_cors_headers()
+            self.end_headers()
+            self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
             return
 
         if self.path == "/api/article/poster_data":
@@ -6889,6 +7424,10 @@ def run_web_dashboard(port: int = 8080):
     crawl_interval = int(os.getenv("RND_CRAWL_INTERVAL", "600"))
 
     RealtimeRndEngine.start_background_worker(interval_sec=crawl_interval)
+
+    # 24시간 매시간 원고·팩트체크·이미지 일치도 자가 연구 & 오답노트 자동 학습 워커 시작 (PC 꺼도 Railway에서 24/7 가동!)
+    hourly_research_interval = int(os.getenv("HOURLY_RESEARCH_INTERVAL", "3600"))
+    HourlySelfResearchEngine.start_background_worker(app, interval_sec=hourly_research_interval)
 
 
 

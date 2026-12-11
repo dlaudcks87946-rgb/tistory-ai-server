@@ -4714,6 +4714,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span>🔬 블로그 R&amp;D 연구소</span>
               </button>
 
+              <!-- 🤖 24시간 Railway 자가 원고·이미지 연구 루프 바로가기 -->
+              <button id="btn-open-hourly-research" onclick="openRndProjectsModal('hourly')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="PC가 꺼져 있어도 Railway 서버가 매시간 추천 키워드 원고·팩트체크·이미지 일치도를 테스트하고 오답노트에 자동 학습합니다">
+                <span>🤖 24시간 자가연구</span>
+                <span id="hourly-research-pill-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-black">ON</span>
+              </button>
+
               <!-- 💰 실시간 애드센스 고단가 CPC 레이더 버튼 -->
               <button id="btn-open-cpc-radar" onclick="openCpcRadarModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer" title="클릭당 최대 1만원+ 애드센스 고단가 키워드 실시간 발굴">
                 <i class="fa-solid fa-coins text-amber-300 text-xs"></i>
@@ -30220,6 +30226,66 @@ async function triggerRealPublish(payloadData = null) {
         return lines;
       }
 
+      function fitTextLine(c, text, x, y, maxW, baseSize, minSize = 12, weight = '800', family = 'Pretendard, -apple-system, sans-serif') {
+        const clean = String(text || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+        if (!clean) return;
+        let sz = baseSize;
+        c.font = `${weight} ${sz}px ${family}`;
+        while (c.measureText(clean).width > maxW && sz > minSize) {
+          sz = Math.max(minSize, sz - 0.5);
+          c.font = `${weight} ${sz}px ${family}`;
+        }
+        let out = clean;
+        if (c.measureText(out).width > maxW) {
+          const words = out.split(' ').filter(Boolean);
+          if (words.length > 1) {
+            let built = '';
+            for (const w of words) {
+              const cand = built ? `${built} ${w}` : w;
+              if (c.measureText(cand + '…').width <= maxW) built = cand;
+              else break;
+            }
+            if (built) out = built + '…';
+          }
+          while (out.length > 2 && c.measureText(out).width > maxW) {
+            out = out.slice(0, -1).trim();
+            if (!out.endsWith('…')) out += '…';
+          }
+        }
+        c.fillText(out, x, y);
+      }
+
+      function trimKoreanPhrase(text, maxChars = 14) {
+        const cleaned = String(text || '')
+          .replace(/^[0-9]+[\.\)]\s*/, '')
+          .replace(/^\[[^\]]+\]\s*/, '')
+          .replace(/^(?:왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|보는|정리하는)|알아두면\s*좋은|실패\s*없는|놓치기\s*쉬운)\s+/g, '')
+          .replace(/[,!?:·.~()""'']+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned) return '';
+        const words = cleaned.split(' ').filter(Boolean);
+        let picked = [];
+        for (const w of words) {
+          const cand = picked.concat(w).join(' ');
+          if (cand.length <= maxChars || picked.length === 0) picked.push(w);
+          else break;
+        }
+        // Remove dangling Korean connectives/modifiers if truncated mid-sentence
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|주요|실제|모든|다양한|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|위한|대한|따른|관련|꼭|더|잘)$/;
+        while (picked.length > 1 && danglingSet.test(picked[picked.length - 1])) {
+          picked.pop();
+        }
+        if (picked.length > 1 && picked[picked.length - 1].length >= 3) {
+          picked[picked.length - 1] = picked[picked.length - 1].replace(/(과|와|의|에서|에게|으로|부터|까지|에는|에도)$/, '');
+        }
+        let out = picked.join(' ').trim();
+        if (out.length > maxChars + 2) {
+          out = out.slice(0, maxChars).trim();
+        }
+        return out;
+      }
+
       function detectVisualDomain(topic) {
         const t = (topic || '').toLowerCase();
         const DOMAIN_META = {
@@ -30227,7 +30293,8 @@ async function triggerRealPublish(payloadData = null) {
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
-          finance: { key: 'finance', kicker: 'FINANCE & POLICY', pill: '금융 · 혜택 핵심 정리' },
+          policy: { key: 'policy', kicker: 'POLICY & BENEFIT', pill: '정책 · 보험 핵심 정리' },
+          finance: { key: 'finance', kicker: 'FINANCE & ASSET', pill: '금융 · 재테크 핵심 정리' },
           living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
         };
         // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙을 최우선 적용!
@@ -30245,17 +30312,23 @@ async function triggerRealPublish(payloadData = null) {
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱/.test(t)) {
           return DOMAIN_META.phone;
         }
-        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|건강|관절|혈압/.test(t)) {
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압/.test(t)) {
           return DOMAIN_META.health;
         }
-        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|과태료|운전|면허/.test(t)) {
+        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|운전|면허/.test(t)) {
           return DOMAIN_META.travel;
         }
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
           return DOMAIN_META.ai_blog;
         }
-        if (/연말정산|세금|환급|대출|금리|보험|실손|청년|지원금|도약계좌|연금|피부양자|건강보험|청약|증여|irp|파킹통장|장려금|적금|예금|cma|은행|카드/.test(t)) {
+        if (/연말정산|세금|환급|실손|보험|청년|지원금|피부양자|건강보험|청약|장려금|보조금|과태료|월세|증여|복지|수당/.test(t)) {
+          return DOMAIN_META.policy;
+        }
+        if (/대출|금리|도약계좌|연금|irp|파킹통장|적금|예금|cma|은행|카드|투자|주식|etf/.test(t)) {
           return DOMAIN_META.finance;
+        }
+        if (/건강/.test(t)) {
+          return DOMAIN_META.health;
         }
         return DOMAIN_META.living;
       }
@@ -30488,6 +30561,62 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#FFFFFF'; c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('AI ✨', 100, -89);
 
+        } else if (domainKey === 'policy') {
+          // Crisp Official Document Card + Protective Shield Badge + Approved Check Pill
+          c.save();
+          c.shadowColor = 'rgba(37, 99, 235, 0.16)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
+          rrect(c, -144, -134, 240, 266, 22);
+          c.fillStyle = '#FFFFFF'; c.fill();
+          c.strokeStyle = '#DBEAFE'; c.lineWidth = 2; c.stroke();
+          c.restore();
+
+          // Document header bar & crisp checklist lines
+          rrect(c, -118, -104, 112, 22, 11); c.fillStyle = '#DBEAFE'; c.fill();
+          c.fillStyle = '#1D4ED8'; c.font = '800 11px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('핵심 기준 안내', -62, -89);
+          for (let r = 0; r < 3; r++) {
+            const ry = -46 + r * 52;
+            c.fillStyle = r === 0 ? '#2563EB' : (r === 1 ? '#10B981' : '#0EA5E9');
+            c.beginPath(); c.arc(-102, ry, 10, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 11px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('✓', -102, ry + 4);
+            rrect(c, -80, ry - 8, 134, 9, 4.5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -80, ry + 8, 94, 7, 3.5); c.fillStyle = '#E2E8F0'; c.fill();
+          }
+
+          // Floating Protective Shield bottom-right
+          c.save();
+          c.translate(82, 34);
+          c.shadowColor = 'rgba(37, 99, 235, 0.28)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
+          const sg = c.createLinearGradient(-56, -72, 56, 76);
+          sg.addColorStop(0, '#3B82F6'); sg.addColorStop(1, '#1D4ED8');
+          c.fillStyle = sg;
+          c.beginPath();
+          c.moveTo(0, -72); c.lineTo(62, -46); c.lineTo(54, 24);
+          c.quadraticCurveTo(32, 62, 0, 76);
+          c.quadraticCurveTo(-32, 62, -54, 24);
+          c.lineTo(-62, -46); c.closePath();
+          c.fill();
+          c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke();
+          c.restore();
+
+          // Checkmark inside shield
+          c.save();
+          c.translate(82, 34);
+          c.strokeStyle = '#FFFFFF'; c.lineWidth = 6.5; c.lineCap = 'round'; c.lineJoin = 'round';
+          c.beginPath(); c.moveTo(-22, 2); c.lineTo(-5, 19); c.lineTo(26, -16); c.stroke();
+          c.restore();
+
+          // Small soft status pill bottom-left
+          c.save();
+          c.shadowColor = 'rgba(16, 185, 129, 0.22)'; c.shadowBlur = 18; c.shadowOffsetY = 8;
+          rrect(c, -124, 96, 148, 44, 14);
+          c.fillStyle = '#ECFDF5'; c.fill();
+          c.strokeStyle = '#A7F3D0'; c.lineWidth = 1.5; c.stroke();
+          c.restore();
+          c.fillStyle = '#059669'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('✓ 핵심 조건 확인', -50, 123);
+
         } else {
           // Warm Editorial Notebook + Ceramic Coffee Cup
           c.save();
@@ -30583,20 +30712,14 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText(sl, 72, subY + i * 32);
         });
 
-        // Bottom Editorial Tags Strip (clean word-boundary trimming — no awkward mid-word cuts)
+        // Bottom Editorial Tags Strip (clean Korean phrase boundary trimming — no dangling particles or mid-word cuts)
         const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : ['핵심 요약', '단계별 가이드', '실전 체크']).slice(0, 3);
         let tx = 72;
         const ty = H - 88;
         c.font = '700 14.5px Pretendard, sans-serif';
         tagsToShow.forEach((tg) => {
-          const stripped = tg.replace(/^[0-9]+[\.\)]\s*/, '').replace(/^\[[^\]]+\]\s*/, '').replace(/[,!?:·]/g, ' ').trim();
-          const words = stripped.split(/\s+/).filter(Boolean);
-          let compact = '';
-          for (const w of words) {
-            if ((compact + ' ' + w).trim().length <= 13) compact = (compact + ' ' + w).trim();
-            else break;
-          }
-          const cleanT = '#' + (compact || stripped.slice(0, 10));
+          const compact = trimKoreanPhrase(tg, 14);
+          const cleanT = '#' + (compact || '핵심 요약');
           const tw = c.measureText(cleanT).width + 28;
           if (tx + tw < 690) {
             rrect(c, tx, ty, tw, 36, 18);
@@ -31255,8 +31378,14 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#EF4444'; rrect(c, 646, 184, 66, 28, 8); c.fill(); c.stroke();
         } else if (sceneType === 'weather_daily') {
           drawMiniIcon(c, 'sun', 474, 152, 92);
+          c.save();
           c.fillStyle = '#FFFFFF';
-          c.beginPath(); c.arc(546, 210, 44, 0, Math.PI * 2); c.arc(598, 196, 54, 0, Math.PI * 2); c.arc(654, 212, 40, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.strokeStyle = '#64748B'; c.lineWidth = 3;
+          [[546, 210, 44], [598, 196, 54], [654, 212, 40]].forEach(([cx, cy, cr]) => {
+            c.beginPath(); c.arc(cx, cy, cr, 0, Math.PI * 2); c.fill();
+          });
+          c.beginPath(); c.roundRect ? c.roundRect(504, 206, 190, 48, 24) : rrect(c, 504, 206, 190, 48, 24); c.fill();
+          c.restore();
         } else {
           // Policy / living smart desk scene
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();
@@ -31275,11 +31404,14 @@ async function triggerRealPublish(payloadData = null) {
         const c = cv.getContext('2d');
         const p = poster || {};
 
-        // Accent palette by selected theme (default: 사회한장 Crisp Sky-Blue!)
+        // Accent palette by selected theme (supports both THEMES keys and legacy aliases)
         const palMap = {
           editorial_white: { primary: '#1677E6', deep: '#0E3A7E', softBg: '#EBF4FF', tint: '#CFE6FF', footer: '#0E2F63' },
+          pastel_studio:   { primary: '#EA580C', deep: '#9A3412', softBg: '#FFF7ED', tint: '#FED7AA', footer: '#7C2D12' },
           warm_paper:      { primary: '#D97706', deep: '#78350F', softBg: '#FFF7ED', tint: '#FDE68A', footer: '#7C2D12' },
+          natural_sage:    { primary: '#059669', deep: '#065F46', softBg: '#ECFDF5', tint: '#A7F3D0', footer: '#064E3B' },
           mint_clean:      { primary: '#0D9488', deep: '#115E59', softBg: '#ECFDF5', tint: '#A7F3D0', footer: '#134E4A' },
+          modern_navy:     { primary: '#2563EB', deep: '#0F172A', softBg: '#EFF6FF', tint: '#BFDBFE', footer: '#0F172A' },
           modern_dark:     { primary: '#2563EB', deep: '#0F172A', softBg: '#EFF6FF', tint: '#BFDBFE', footer: '#0F172A' }
         };
         const pal = palMap[themeKey] || palMap.editorial_white;
@@ -31307,8 +31439,8 @@ async function triggerRealPublish(payloadData = null) {
         rrect(c, 212, 18, 250, 96, 36); c.fill(); c.stroke();
         // Bubble pointer tail
         c.beginPath(); c.moveTo(256, 113); c.lineTo(234, 134); c.lineTo(280, 113); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#1E293B'; c.font = '800 22px Pretendard, sans-serif'; c.textAlign = 'center';
-        sbLines.forEach((ln, i) => c.fillText(ln.slice(0, 13), 337, 57 + i * 30));
+        c.fillStyle = '#1E293B'; c.textAlign = 'center';
+        sbLines.forEach((ln, i) => fitTextLine(c, ln, 337, 57 + i * 30, 220, 22, 14, '800'));
         c.restore();
 
         // Top-right Callout Box
@@ -31321,8 +31453,7 @@ async function triggerRealPublish(payloadData = null) {
         coLines.forEach((ln, i) => {
           const isLast = i === coLines.length - 1;
           c.fillStyle = isLast ? pal.primary : '#1E293B';
-          c.font = `${isLast ? '900 25px' : '800 21px'} Pretendard, sans-serif`;
-          c.fillText(ln.slice(0, 11), 954, 92 + i * 36);
+          fitTextLine(c, ln, 954, 92 + i * 36, 178, isLast ? 25 : 21, 14, isLast ? '900' : '800');
         });
         c.restore();
 
@@ -31337,20 +31468,14 @@ async function triggerRealPublish(payloadData = null) {
         c.fillStyle = pal.deep; c.textAlign = 'center';
         c.fillText(mainKw, W / 2, 408);
 
-        const subHead = String(p.sub_headline || '핵심 포인트 한눈에 정리하기').trim();
-        c.fillStyle = '#0F172A';
-        c.font = `900 ${subHead.length > 22 ? 32 : 38}px Pretendard, -apple-system, sans-serif`;
-        c.fillText(subHead.slice(0, 28), W / 2, 460);
+        const rawSubHead = String(p.sub_headline || '핵심 포인트 한눈에 정리하기').replace(/\*\*/g, '').trim();
+        const subHead = rawSubHead.length > 38 ? (trimKoreanPhrase(rawSubHead, 36) || rawSubHead) : rawSubHead;
+        c.fillStyle = '#0F172A'; c.textAlign = 'center';
+        fitTextLine(c, subHead, W / 2, 460, 980, subHead.length > 22 ? 32 : 38, 20, '900');
 
-        const subLine = String(p.subtitle || '꼭 알아야 할 핵심 정보를 한 장으로 보기 쉽게 정리했습니다.').trim();
-        c.fillStyle = '#475569';
-        let subSz = 20;
-        c.font = `600 ${subSz}px Pretendard, sans-serif`;
-        while (c.measureText(subLine).width > 980 && subSz > 14.5) {
-          subSz -= 1;
-          c.font = `600 ${subSz}px Pretendard, sans-serif`;
-        }
-        c.fillText(subLine, W / 2, 498);
+        const subLine = String(p.subtitle || '꼭 알아야 할 핵심 정보를 한 장으로 보기 쉽게 정리했습니다.').replace(/\*\*/g, '').trim();
+        c.fillStyle = '#475569'; c.textAlign = 'center';
+        fitTextLine(c, subLine, W / 2, 498, 980, 20, 14, '600');
 
         // Helper: panel header (blue circle number + bold title)
         const drawPanelHeader = (num, title, x, y, maxW) => {
@@ -31358,9 +31483,8 @@ async function triggerRealPublish(payloadData = null) {
           c.beginPath(); c.arc(x + 24, y + 24, 24, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 26px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText(String(num), x + 24, y + 33);
-          c.fillStyle = '#0F172A'; c.font = '900 26px Pretendard, sans-serif'; c.textAlign = 'left';
-          const cleanT = String(title || '').replace(/\*\*/g, '').trim();
-          c.fillText(cleanT.length > 17 ? cleanT.slice(0, 17) + '…' : cleanT, x + 60, y + 33);
+          c.fillStyle = '#0F172A'; c.textAlign = 'left';
+          fitTextLine(c, String(title || '').trim(), x + 60, y + 33, maxW - 64, 26, 17, '900');
         };
 
         const LX = 34, RX = 554, PW = 492;
@@ -31376,12 +31500,12 @@ async function triggerRealPublish(payloadData = null) {
 
         const steps = (Array.isArray(p.panel1?.steps) && p.panel1.steps.length >= 3)
           ? p.panel1.steps.slice(0, 3)
-          : [{ icon: 'money', label: '준비' }, { icon: 'car_coin', label: '적용' }, { icon: 'check', label: '완료' }];
+          : [{ icon: 'book', label: '준비' }, { icon: 'gear', label: '적용' }, { icon: 'check', label: '완료' }];
         steps.forEach((st, idx) => {
           const sx = LX + 78 + idx * 168;
           const sy = P1Y + 178;
           drawMiniIcon(c, st.icon, sx, sy, 54);
-          const lbl = String(st.label || '').trim().slice(0, 11);
+          const lbl = String(st.label || '').replace(/\*\*/g, '').trim();
           const lblSz = lbl.length > 8 ? 14 : (lbl.length > 6 ? 15.5 : 17);
           c.font = `800 ${lblSz}px Pretendard, sans-serif`; c.textAlign = 'center';
           const pillW = Math.min(148, Math.max(114, c.measureText(lbl).width + 22));
@@ -31392,14 +31516,14 @@ async function triggerRealPublish(payloadData = null) {
           } else {
             c.fillStyle = '#1E293B';
           }
-          c.fillText(lbl, sx, sy + 57);
+          fitTextLine(c, lbl, sx, sy + 57, 138, lblSz, 12, '800');
           if (idx < 2) {
             c.fillStyle = pal.primary;
             c.beginPath(); c.moveTo(sx + 74, sy - 10); c.lineTo(sx + 92, sy); c.lineTo(sx + 74, sy + 10); c.closePath(); c.fill();
           }
         });
-        c.fillStyle = '#64748B'; c.font = '500 14px Pretendard, sans-serif'; c.textAlign = 'left';
-        c.fillText(String(p.panel1?.footnote || '').slice(0, 34), LX + 4, P1Y + 276);
+        c.fillStyle = '#64748B'; c.textAlign = 'left';
+        fitTextLine(c, p.panel1?.footnote || '', LX + 4, P1Y + 276, PW - 10, 14, 11, '500');
 
         // ============================================================
         // PANEL ② (Right Top): Crisp Shaded Mini Comparison Table
@@ -31418,10 +31542,10 @@ async function triggerRealPublish(payloadData = null) {
         // Header row
         rrect(c, colXs[0], tY, colWs[0] + colWs[1], 46, 12); c.fillStyle = '#F1F5F9'; c.fill();
         rrect(c, colXs[2], tY, colWs[2], 46, 12); c.fillStyle = pal.tint; c.fill();
-        c.font = '800 17px Pretendard, sans-serif'; c.textAlign = 'center';
-        c.fillStyle = '#334155'; c.fillText(String(hdrs[0]).slice(0, 6), colXs[0] + colWs[0] / 2, tY + 30);
-        c.fillStyle = '#1E293B'; c.fillText(String(hdrs[1]).slice(0, 10), colXs[1] + colWs[1] / 2, tY + 30);
-        c.fillStyle = pal.deep;  c.fillText(String(hdrs[2]).slice(0, 10), colXs[2] + colWs[2] / 2, tY + 30);
+        c.textAlign = 'center';
+        c.fillStyle = '#334155'; fitTextLine(c, hdrs[0], colXs[0] + colWs[0] / 2, tY + 30, colWs[0] - 10, 17, 12, '800');
+        c.fillStyle = '#1E293B'; fitTextLine(c, hdrs[1], colXs[1] + colWs[1] / 2, tY + 30, colWs[1] - 12, 17, 12, '800');
+        c.fillStyle = pal.deep;  fitTextLine(c, hdrs[2], colXs[2] + colWs[2] / 2, tY + 30, colWs[2] - 12, 17, 12, '800');
         // Body rows
         rows.forEach((row, rIdx) => {
           const ry = tY + 46 + rIdx * 55;
@@ -31432,12 +31556,9 @@ async function triggerRealPublish(payloadData = null) {
           c.strokeStyle = '#E2E8F0'; c.lineWidth = 1;
           c.beginPath(); c.moveTo(RX, ry); c.lineTo(RX + PW, ry); c.stroke();
           c.textAlign = 'center';
-          c.fillStyle = '#334155'; c.font = '800 16px Pretendard, sans-serif';
-          c.fillText(String(row[0] || '').slice(0, 6), colXs[0] + colWs[0] / 2, ry + 33);
-          c.fillStyle = '#475569'; c.font = '600 15.5px Pretendard, sans-serif';
-          c.fillText(String(row[1] || '').slice(0, 11), colXs[1] + colWs[1] / 2, ry + 33);
-          c.fillStyle = '#0F172A'; c.font = '800 15.5px Pretendard, sans-serif';
-          c.fillText(String(row[2] || '').slice(0, 11), colXs[2] + colWs[2] / 2, ry + 33);
+          c.fillStyle = '#334155'; fitTextLine(c, row[0] || '', colXs[0] + colWs[0] / 2, ry + 33, colWs[0] - 10, 16, 11.5, '800');
+          c.fillStyle = '#475569'; fitTextLine(c, row[1] || '', colXs[1] + colWs[1] / 2, ry + 33, colWs[1] - 12, 15.5, 11.5, '600');
+          c.fillStyle = '#0F172A'; fitTextLine(c, row[2] || '', colXs[2] + colWs[2] / 2, ry + 33, colWs[2] - 12, 15.5, 11.5, '800');
         });
 
         // Subtle horizontal divider between Row 1 and Row 2
@@ -31464,19 +31585,19 @@ async function triggerRealPublish(payloadData = null) {
           // Header strip
           rrect(c, mx, mY, mW, 40, 14);
           c.fillStyle = st.hdr; c.fill();
-          c.fillStyle = st.hdrTxt; c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(String(col.header || '').slice(0, 8), mx + mW / 2, mY + 27);
+          c.fillStyle = st.hdrTxt; c.textAlign = 'center';
+          fitTextLine(c, col.header || '', mx + mW / 2, mY + 27, mW - 14, 18, 12, '900');
           // Flat vector icon
           drawMiniIcon(c, col.icon || 'star', mx + mW / 2, mY + 86, 48);
           // 2-line concise description
-          c.fillStyle = '#1E293B'; c.font = '700 16px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillStyle = '#1E293B'; c.textAlign = 'center';
           const dls = String(col.desc || '').split('\n').slice(0, 2);
-          dls.forEach((dl, di) => c.fillText(dl.slice(0, 9), mx + mW / 2, mY + 146 + di * 24));
+          dls.forEach((dl, di) => fitTextLine(c, dl, mx + mW / 2, mY + 146 + di * 24, mW - 14, 16, 11.5, '700'));
           // Bottom pastel highlight pill
           rrect(c, mx + 10, mY + mH - 44, mW - 20, 32, 10);
           c.fillStyle = st.tagBg; c.fill();
-          c.fillStyle = st.tagTxt; c.font = '800 14.5px Pretendard, sans-serif';
-          c.fillText(String(col.tag || '').slice(0, 10), mx + mW / 2, mY + mH - 22);
+          c.fillStyle = st.tagTxt;
+          fitTextLine(c, col.tag || '', mx + mW / 2, mY + mH - 22, mW - 26, 14.5, 11, '800');
         });
 
         // ============================================================
@@ -31493,8 +31614,8 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#F8FAFC'; c.fill();
           c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.2; c.stroke();
           drawMiniIcon(c, it.icon || 'star', gx + 36, gy + 46, 42);
-          c.fillStyle = pal.deep; c.font = '900 17.5px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText(String(it.title || '').slice(0, 9), gx + 68, gy + 36);
+          c.fillStyle = pal.deep; c.textAlign = 'left';
+          fitTextLine(c, it.title || '', gx + 68, gy + 36, gW - 78, 17.5, 13, '900');
           c.fillStyle = '#475569'; c.font = '600 14px Pretendard, sans-serif';
           const glines = wrapLines(c, it.desc || '', gW - 78, 2);
           glines.forEach((gl, gi) => c.fillText(gl, gx + 68, gy + 58 + gi * 20));
@@ -31503,14 +31624,7 @@ async function triggerRealPublish(payloadData = null) {
         rrect(c, RX, gStartY + 206, PW, 40, 12);
         c.fillStyle = '#F1F5F9'; c.fill();
         c.fillStyle = '#334155'; c.textAlign = 'center';
-        const tipTxt = String(p.panel4?.tip || '').trim();
-        let tipSz = 14.5;
-        c.font = `700 ${tipSz}px Pretendard, sans-serif`;
-        while (c.measureText(tipTxt).width > PW - 24 && tipSz > 11.5) {
-          tipSz -= 0.5;
-          c.font = `700 ${tipSz}px Pretendard, sans-serif`;
-        }
-        c.fillText(tipTxt, RX + PW / 2, gStartY + 231);
+        fitTextLine(c, p.panel4?.tip || '', RX + PW / 2, gStartY + 231, PW - 24, 14.5, 11.5, '700');
 
         // Subtle horizontal divider between Row 2 and Row 3
         c.fillStyle = '#E2E8F0'; c.fillRect(34, 1170, W - 68, 1.5);
@@ -31520,8 +31634,8 @@ async function triggerRealPublish(payloadData = null) {
         // ============================================================
         const P5Y = 1190;
         drawPanelHeader(5, p.panel5?.title || '꼭 확인할 체크포인트!', LX, P5Y, PW);
-        c.fillStyle = '#334155'; c.font = '600 17px Pretendard, sans-serif'; c.textAlign = 'left';
-        c.fillText(String(p.panel5?.lead || '').slice(0, 30), LX + 4, P5Y + 76);
+        c.fillStyle = '#334155'; c.textAlign = 'left';
+        fitTextLine(c, p.panel5?.lead || '', LX + 4, P5Y + 76, PW - 10, 17, 12.5, '600');
 
         // Left document + magnifier illustration
         c.save();
@@ -31536,7 +31650,7 @@ async function triggerRealPublish(payloadData = null) {
         c.beginPath(); c.moveTo(LX + 134, P5Y + 214); c.lineTo(LX + 154, P5Y + 234); c.stroke();
         c.restore();
 
-        // Right 4 blue checkmark rows
+        // Right 4 blue checkmark rows (auto-fit width so full Korean phrase never cuts off mid-word!)
         const chks = (Array.isArray(p.panel5?.checks) ? p.panel5.checks : []).slice(0, 4);
         chks.forEach((ck, ci) => {
           const cy = P5Y + 112 + ci * 34;
@@ -31544,8 +31658,8 @@ async function triggerRealPublish(payloadData = null) {
           c.beginPath(); c.arc(LX + 178, cy - 5, 11, 0, Math.PI * 2); c.fill();
           c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.4;
           c.beginPath(); c.moveTo(LX + 173, cy - 5); c.lineTo(LX + 177, cy - 1); c.lineTo(LX + 184, cy - 9); c.stroke();
-          c.fillStyle = '#1E293B'; c.font = '800 17.5px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText(String(ck || '').replace(/\*\*/g, '').slice(0, 18), LX + 198, cy + 1);
+          c.fillStyle = '#1E293B'; c.textAlign = 'left';
+          fitTextLine(c, ck || '', LX + 198, cy + 1, PW - 204, 17.5, 12.5, '800');
         });
 
         // Bottom Red/Coral Warning Callout Box
@@ -31557,10 +31671,10 @@ async function triggerRealPublish(payloadData = null) {
         c.beginPath(); c.arc(LX + 34, wy + 42, 18, 0, Math.PI * 2); c.fill();
         c.fillStyle = '#FFFFFF'; c.font = '900 22px Pretendard, sans-serif'; c.textAlign = 'center';
         c.fillText('!', LX + 34, wy + 50);
-        c.fillStyle = '#B91C1C'; c.font = '900 18px Pretendard, sans-serif'; c.textAlign = 'left';
-        c.fillText(String(p.panel5?.warning_title || '세부 조건을 꼭 확인하세요').slice(0, 25), LX + 66, wy + 34);
-        c.fillStyle = '#7F1D1D'; c.font = '600 14.5px Pretendard, sans-serif';
-        c.fillText(String(p.panel5?.warning_desc || '').slice(0, 32), LX + 66, wy + 60);
+        c.fillStyle = '#B91C1C'; c.textAlign = 'left';
+        fitTextLine(c, p.panel5?.warning_title || '세부 조건을 꼭 확인하세요', LX + 66, wy + 34, PW - 80, 18, 12.5, '900');
+        c.fillStyle = '#7F1D1D';
+        fitTextLine(c, p.panel5?.warning_desc || '', LX + 66, wy + 60, PW - 80, 14.5, 11.5, '600');
 
         // ============================================================
         // PANEL ⑥ (Right Bottom): Big Glossy Shield Badge + Bullet Box
@@ -31599,18 +31713,11 @@ async function triggerRealPublish(payloadData = null) {
         c.closePath();
         c.fill();
         c.fillStyle = pal.deep; c.textAlign = 'center';
-        c.font = '800 16px Pretendard, sans-serif';
-        c.fillText(String(p.panel6?.badge_top || '핵심 기준').slice(0, 7), shX, shY - 22);
-        const bigB = String(p.panel6?.badge_big || '필수 확인').trim().slice(0, 7);
-        let bigSz = bigB.length >= 4 ? 25 : 30;
-        c.font = `900 ${bigSz}px Pretendard, sans-serif`;
-        while (c.measureText(bigB).width > 98 && bigSz > 17) {
-          bigSz -= 1;
-          c.font = `900 ${bigSz}px Pretendard, sans-serif`;
-        }
-        c.fillText(bigB, shX, shY + 16);
-        c.fillStyle = '#475569'; c.font = '700 14px Pretendard, sans-serif';
-        c.fillText(String(p.panel6?.badge_sub || '').slice(0, 8), shX, shY + 44);
+        fitTextLine(c, p.panel6?.badge_top || '핵심 기준', shX, shY - 22, 92, 16, 11.5, '800');
+        const bigB = String(p.panel6?.badge_big || '필수 확인').trim();
+        fitTextLine(c, bigB, shX, shY + 16, 98, bigB.length >= 4 ? 25 : 30, 15, '900');
+        c.fillStyle = '#475569';
+        fitTextLine(c, p.panel6?.badge_sub || '', shX, shY + 44, 92, 14, 10.5, '700');
         // Cute stacked gold coins flanking bottom of shield
         [shX - 78, shX + 78].forEach(cx => {
           for (let ci = 0; ci < 3; ci++) {
@@ -31626,15 +31733,15 @@ async function triggerRealPublish(payloadData = null) {
         c.fillStyle = pal.softBg; c.fill();
         rrect(c, bX, bY, bW, 38, 14);
         c.fillStyle = pal.tint; c.fill();
-        c.fillStyle = pal.deep; c.font = '900 17px Pretendard, sans-serif'; c.textAlign = 'center';
-        c.fillText(String(p.panel6?.list_title || '핵심 확인 대상').slice(0, 12), bX + bW / 2, bY + 25);
+        c.fillStyle = pal.deep; c.textAlign = 'center';
+        fitTextLine(c, p.panel6?.list_title || '핵심 확인 대상', bX + bW / 2, bY + 25, bW - 24, 17, 12.5, '900');
         const buls = (Array.isArray(p.panel6?.bullets) ? p.panel6.bullets : []).slice(0, 4);
         buls.forEach((bt, bi) => {
           const by = bY + 66 + bi * 28;
           c.fillStyle = pal.deep;
           c.beginPath(); c.arc(bX + 20, by - 5, 5, 0, Math.PI * 2); c.fill();
-          c.fillStyle = '#1E293B'; c.font = '800 16px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText(String(bt || '').replace(/\*\*/g, '').slice(0, 14), bX + 34, by);
+          c.fillStyle = '#1E293B'; c.textAlign = 'left';
+          fitTextLine(c, bt || '', bX + 34, by, bW - 44, 16, 11.5, '800');
         });
         c.fillStyle = '#475569'; c.font = '500 12.5px Pretendard, sans-serif'; c.textAlign = 'left';
         const nLines = wrapLines(c, p.panel6?.note || '', bW - 28, 2);
@@ -31740,7 +31847,7 @@ async function triggerRealPublish(payloadData = null) {
       let checkpointH2Title = '';
       const extractedChecklist = [];
 
-      const isTechOrHealth = /날씨|기온|비|눈|미세먼지|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
+      const isTechOrHealth = /날씨|기온|미세먼지|강수|폭우|폭설|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
       const hasBadFinanceLeak = (str) => /공적연금|금융소득|사업자등록증|피부양자|임의계속가입|내 돈 지키는/i.test(str || '');
 
       const cleanCardStr = (s) => (s || '')
@@ -31938,21 +32045,38 @@ async function triggerRealPublish(payloadData = null) {
 
       if (activeMode === 'onepage' && typeof BlogEditorialImageStudio.renderOnePageInfographicPng === 'function') {
         // 1) 로컬 본문에서 즉시 1차 한 장 요약 포스터 생성 (깜빡임 제로!)
-        const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 10);
+        const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
+        const instantScene = /파킹|금리|통장|적금|예금|대출|연금/.test(safeTopic)
+          ? 'parking_finance'
+          : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
+            ? 'smartphone_ai'
+            : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
+              ? 'health_wellness'
+              : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'policy_benefit')));
+        const instantCatBadge = instantScene === 'parking_finance'
+          ? '금융 · 재테크'
+          : (instantScene === 'smartphone_ai'
+            ? 'IT · 디지털 꿀팁'
+            : (instantScene === 'health_wellness'
+              ? '건강 · 생활습관'
+              : (instantScene === 'travel_trip' ? '여행 · 나들이' : '정책 · 생활금융')));
+        const instantSteps = instantScene === 'parking_finance'
+          ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
+          : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }];
         const instantPoster = {
-          category_badge: /파킹|금리|통장|금융|세금|건보|대출/.test(safeTopic) ? '금융 · 재테크' : (/갤럭시|아이폰|통화|배터리|앱|설정|ai/.test(safeTopic.toLowerCase()) ? 'IT · 디지털 꿀팁' : '핵심 정리'),
-          speech_bubble: `${shortKw.slice(0, 9)},\n어떻게 고를까?`,
+          category_badge: instantCatBadge,
+          speech_bubble: `${shortKw.slice(0, 9)},\n어떻게 활용할까?`,
           side_callout: `한눈에 정리하는\n${shortKw.slice(0, 8)}\n핵심 요약!`,
           main_keyword: shortKw.slice(0, 12),
-          sub_headline: (elements.previewTitle?.textContent || safeTopic).slice(0, 24),
+          sub_headline: (rawH2Texts[0] || safeTopic).slice(0, 26),
           subtitle: (firstP || `${safeTopic} 핵심 정보를 한 장으로 정리했습니다.`).slice(0, 42),
-          scene_type: /파킹|금리|통장|금융|적금|예금/.test(safeTopic) ? 'parking_finance' : (/갤럭시|아이폰|통화|스마트폰|배터리|ai/.test(safeTopic.toLowerCase()) ? 'smartphone_ai' : (/건강|식도염|수면|영양제/.test(safeTopic) ? 'health_wellness' : (/여행|비행기|기내|드라이브/.test(safeTopic) ? 'travel_trip' : 'policy_benefit'))),
-          panel1: { title: `${shortKw.slice(0, 8)} 핵심 요약`, desc: (firstP || `${shortKw}의 핵심 포인트와 활용법을 정리했습니다.`).slice(0, 56), steps: [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }], footnote: '※ 본문 핵심 내용을 기반으로 자동 요약 중입니다...' },
-          panel2: { title: '한눈에 보는 핵심 비교', headers: ['구분', '기본 선택', '추천 선택'], rows: top3Cols.length >= 3 ? top3Cols.map(x => [x.title.slice(0, 6), x.badge.slice(0, 10), x.desc.slice(0, 10)]) : [['핵심 기준', '기본 조건', '최적 조건'], ['활용도', '일반 수준', '맞춤 효율'], ['만족도', '보통', '높음']] },
-          panel3: { title: '핵심 TOP 3 비교', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: x.title.slice(0, 8), icon: ['bank', 'star', 'wallet'][i], desc: x.desc.slice(0, 16), tag: x.badge.slice(0, 9), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '가성비', tone: 'pink' }, { header: '포인트 3', icon: 'sparkle', desc: '내 상황 맞춤\n최적 선택', tag: '가장 추천', tone: 'blue' }] },
-          panel4: { title: '이런 분들께 추천해요', grid: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map((x, i) => ({ icon: ['alarm', 'home', 'chart', 'plane'][i], title: x.title.slice(0, 8), desc: x.desc.slice(0, 14) })), tip: '내 상황과 조건에 맞는 항목부터 우선순위를 정해 비교해 보세요.' },
-          panel5: { title: '꼭 확인할 주의사항!', lead: '선택 전에 아래 4가지를 꼭 점검해 보세요.', checks: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map(x => x.title.slice(0, 16)), warning_title: '세부 조건·최신 기준 확인은 필수!', warning_desc: '시점에 따라 조건이나 혜택이 변동될 수 있습니다.' },
+          scene_type: instantScene,
+          panel1: { title: `${shortKw.slice(0, 8)} 핵심 요약`, desc: (firstP || `${shortKw}의 핵심 포인트와 활용법을 정리했습니다.`).slice(0, 56), steps: instantSteps, footnote: '※ 본문 핵심 내용을 기반으로 자동 요약 중입니다...' },
+          panel2: { title: '한눈에 보는 핵심 비교', headers: ['구분', '기본 선택', '추천 선택'], rows: top3Cols.length >= 3 ? top3Cols.map(x => [x.title, x.badge, x.desc]) : [['핵심 기준', '기본 조건', '최적 조건'], ['활용도', '일반 수준', '맞춤 효율'], ['만족도', '보통', '높음']] },
+          panel3: { title: '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: x.title, icon: ['bank', 'star', 'wallet'][i], desc: x.desc.slice(0, 18), tag: x.badge, tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '핵심 기준', tone: 'pink' }, { header: '포인트 3', icon: 'sparkle', desc: '내 상황 맞춤\n최적 선택', tag: '가장 추천', tone: 'blue' }] },
+          panel4: { title: '핵심 활용 상황', grid: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map((x, i) => ({ icon: ['alarm', 'home', 'chart', 'check'][i], title: x.title, desc: x.desc.slice(0, 16) })), tip: '내 상황과 조건에 맞는 항목부터 우선순위를 정해 비교해 보세요.' },
+          panel5: { title: '꼭 확인할 주의사항!', lead: '선택 전에 아래 4가지를 꼭 점검해 보세요.', checks: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map(x => x.title), warning_title: '세부 조건·최신 기준 확인은 필수!', warning_desc: '시점에 따라 조건이나 혜택이 변동될 수 있습니다.' },
           panel6: { title: '안전·핵심 기준 체크', lead: '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: '핵심 점검', badge_big: '필수 확인', badge_sub: '(최신 기준)', list_title: '확인할 포인트', bullets: ['공식 앱·홈페이지', '적용 한도·조건', '유의사항 점검', '최신 공지 확인'], note: '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
           takeaway: `${shortKw}는 겉으로 보이는 조건뿐 아니라 세부 기준과 내 생활 패턴에 맞는 옵션을 꼼꼼히 비교해 선택하는 것이 핵심입니다.`,
           disclaimer: '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
@@ -40206,6 +40330,7 @@ function closeAllModals() {
         <button type="button" data-rnd-tab="lsi" onclick="BlogRndLabHub.switchTab('lsi')" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-extrabold cursor-pointer transition shadow-2xs">🔎 롱테일 키워드 발굴</button>
         <button type="button" data-rnd-tab="season" onclick="BlogRndLabHub.switchTab('season')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🗓️ 시즌 선점 레이더</button>
         <button type="button" data-rnd-tab="notebook" onclick="BlogRndLabHub.switchTab('notebook')" class="px-3 py-1.5 rounded-xl bg-white text-rose-700 hover:bg-rose-50 border border-rose-200 font-extrabold cursor-pointer transition">📓 AI 오답노트 <span id="rnd-tab-nb-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[10px]">0</span></button>
+        <button type="button" data-rnd-tab="hourly" onclick="BlogRndLabHub.switchTab('hourly')" class="px-3 py-1.5 rounded-xl bg-white text-sky-700 hover:bg-sky-50 border border-sky-200 font-extrabold cursor-pointer transition">🤖 24시간 자가연구 <span id="rnd-tab-hourly-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="competitor" onclick="BlogRndLabHub.switchTab('competitor')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">🕵️‍♂️ 경쟁자 역분석 보관함 <span id="rnd-tab-comp-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="cpc" onclick="BlogRndLabHub.switchTab('cpc')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">💰 CPC 평가 보관함 <span id="rnd-tab-cpc-cnt" class="ml-1 px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">0</span></button>
         <button type="button" data-rnd-tab="status" onclick="BlogRndLabHub.switchTab('status')" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 hover:bg-purple-100 border border-purple-200 font-bold cursor-pointer transition">📊 DB · 연동 현황</button>
@@ -40296,6 +40421,38 @@ function closeAllModals() {
 
           <!-- 저장된 오답노트 목록 -->
           <div id="nb-lessons-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 1.9: 🤖 Railway 24시간 매시간 자가 원고·이미지 연구 루프 -->
+        <div id="rnd-panel-hourly" class="hidden space-y-4">
+          <div class="bg-gradient-to-r from-sky-50 via-indigo-50 to-violet-50 p-4 rounded-2xl border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-extrabold text-sky-950 text-sm flex items-center gap-1.5">
+                <span>🤖 Railway 24시간 매시간 자가 원고 · 이미지 연구 루프</span>
+                <span id="hr-live-status-chip" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">24시간 가동중</span>
+              </div>
+              <p class="text-[11px] text-sky-800 mt-0.5"><b>PC를 꺼놓아도</b> Railway 서버가 매 1시간마다 추천 키워드를 테스트 작성 → 팩트체크 → 한 장 요약 포스터 이미지 일치도 검사 후 이상을 <b>PostgreSQL 오답노트에 자동 학습</b>합니다!</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="hr-btn-toggle" onclick="HourlySelfResearchUI.toggleEnabled()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] cursor-pointer transition">🟢 자동 연구 ON</button>
+              <button type="button" id="hr-btn-run-now" onclick="HourlySelfResearchUI.runNow()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] cursor-pointer transition shadow-2xs">▶ 지금 1회 즉시 연구</button>
+              <button type="button" onclick="HourlySelfResearchUI.loadStatus(true)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] cursor-pointer">🔄</button>
+            </div>
+          </div>
+
+          <div id="hr-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-white rounded-xl p-3 border border-slate-200"><div class="text-[10px] font-bold text-slate-400">누적 자가 연구</div><div id="hr-kpi-runs" class="text-lg font-black text-slate-900 mt-0.5">0회</div></div>
+            <div class="bg-white rounded-xl p-3 border border-emerald-200"><div class="text-[10px] font-bold text-emerald-600">평균 팩트체크</div><div id="hr-kpi-fc" class="text-lg font-black text-emerald-700 mt-0.5">-</div></div>
+            <div class="bg-white rounded-xl p-3 border border-sky-200"><div class="text-[10px] font-bold text-sky-600">평균 이미지 일치도</div><div id="hr-kpi-img" class="text-lg font-black text-sky-700 mt-0.5">-</div></div>
+            <div class="bg-white rounded-xl p-3 border border-rose-200"><div class="text-[10px] font-bold text-rose-600">자동 오답 학습</div><div id="hr-kpi-learned" class="text-lg font-black text-rose-700 mt-0.5">0건</div></div>
+          </div>
+
+          <div id="hr-running-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs flex items-center gap-2">
+            <i class="fa-solid fa-spinner fa-spin text-amber-600"></i>
+            <span id="hr-running-text">추천 키워드 원고·팩트체크·이미지 일치도 연구 실행 중...</span>
+          </div>
+
+          <div id="hr-logs-list" class="space-y-2.5"></div>
         </div>
 
         <!-- TAB 2: 🕵️‍♂️ 1위 경쟁자 역분석 보관함 (DB 영구 저장) -->
@@ -45000,7 +45157,7 @@ function closeAllModals() {
 
         switchTab(tab) {
           this.activeTab = tab;
-          ['lsi', 'season', 'notebook', 'competitor', 'cpc', 'status'].forEach(t => {
+          ['lsi', 'season', 'notebook', 'hourly', 'competitor', 'cpc', 'status'].forEach(t => {
             const p = document.getElementById(`rnd-panel-${t}`);
             if (p) p.classList.toggle('hidden', t !== tab);
             const btn = document.querySelector(`[data-rnd-tab="${t}"]`);
@@ -45014,6 +45171,7 @@ function closeAllModals() {
           });
           if (tab === 'season') this.loadSeasonRadar();
           if (tab === 'notebook' && window.MistakeNotebookStudio) window.MistakeNotebookStudio.loadList(false);
+          if (tab === 'hourly' && window.HourlySelfResearchUI) window.HourlySelfResearchUI.loadStatus(false);
         },
 
         async loadSeasonRadar() {
@@ -46233,6 +46391,132 @@ function closeAllModals() {
 
       // 페이지 로드 시 Railway DB에 저장된 실시간 커스텀 패치 자동 적용!
       setTimeout(() => { if (window.LiveSiteCustomizer) window.LiveSiteCustomizer.loadPatches(false); }, 350);
+
+      // 8. 🤖 Railway 24시간 매시간 자가 원고·이미지 연구 UI 컨트롤러
+      window.HourlySelfResearchUI = {
+        state: { enabled: true, running: false, logs: [] },
+        _pollTimer: null,
+
+        async loadStatus(showNotice = false) {
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/research/hourly/status`, { cache: 'no-cache' });
+            if (!res.ok) return;
+            const d = await res.json();
+            if (!d || !d.success) return;
+            this.state = d;
+            this.render(d);
+            if (showNotice && typeof showToast === 'function') showToast('🤖 24시간 자가 연구 현황을 최신화했습니다!', 'info');
+            if (d.running) {
+              clearTimeout(this._pollTimer);
+              this._pollTimer = setTimeout(() => this.loadStatus(false), 4500);
+            }
+          } catch (e) {}
+        },
+
+        render(d) {
+          const topBadge = document.getElementById('hourly-research-pill-badge');
+          const tabCnt = document.getElementById('rnd-tab-hourly-cnt');
+          const chip = document.getElementById('hr-live-status-chip');
+          const btnT = document.getElementById('hr-btn-toggle');
+          const runBan = document.getElementById('hr-running-banner');
+          const runTxt = document.getElementById('hr-running-text');
+          const kRuns = document.getElementById('hr-kpi-runs');
+          const kFc = document.getElementById('hr-kpi-fc');
+          const kImg = document.getElementById('hr-kpi-img');
+          const kLearn = document.getElementById('hr-kpi-learned');
+          const listEl = document.getElementById('hr-logs-list');
+
+          if (topBadge) topBadge.textContent = d.running ? '연구중...' : (d.enabled ? `ON · ${d.total_runs}회` : 'OFF');
+          if (tabCnt) tabCnt.textContent = String(d.total_runs || 0);
+          if (chip) {
+            chip.className = d.enabled
+              ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black'
+              : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black';
+            chip.textContent = d.running ? '🔄 지금 연구 중' : (d.enabled ? `24시간 가동중 (${d.interval_minutes || 60}분 주기)` : '일시정지됨');
+          }
+          if (btnT) {
+            btnT.className = d.enabled
+              ? 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] cursor-pointer transition'
+              : 'px-3 py-1.5 rounded-xl bg-slate-400 hover:bg-slate-500 text-white font-extrabold text-[11px] cursor-pointer transition';
+            btnT.textContent = d.enabled ? '🟢 자동 연구 ON' : '⚪ 자동 연구 OFF';
+          }
+          if (runBan) {
+            runBan.classList.toggle('hidden', !d.running);
+            if (runTxt && d.running) runTxt.textContent = `현재 테스트 연구 중: '${d.current_keyword || '추천 키워드 선정 중'}' (원고 작성 → 팩트체크 → 이미지 일치도 검사)`;
+          }
+          if (kRuns) kRuns.textContent = `${d.total_runs || 0}회`;
+          if (kFc) kFc.textContent = d.total_runs ? `${d.avg_factcheck_score}점` : '-';
+          if (kImg) kImg.textContent = d.total_runs ? `${d.avg_image_score}점` : '-';
+          if (kLearn) kLearn.textContent = `${d.total_learned || 0}건`;
+
+          if (!listEl) return;
+          const logs = Array.isArray(d.logs) ? d.logs : [];
+          if (!logs.length) {
+            listEl.innerHTML = '<div class="p-6 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-slate-400 text-xs">아직 누적된 24시간 자가 연구 기록이 없습니다. 우측 상단 <b>▶ 지금 1회 즉시 연구</b>를 눌러 첫 연구를 시작하거나 매시 자동 실행을 기다려 주세요!</div>';
+            return;
+          }
+          listEl.innerHTML = '';
+          logs.forEach(item => {
+            const stColor = item.status === 'pass'
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : (item.status === 'learned' ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-amber-100 text-amber-800 border-amber-200');
+            const stTxt = item.status === 'pass' ? '✅ 원고·이미지 통과' : (item.status === 'learned' ? `📓 이상 감지 → 오답 ${item.auto_learned_count}건 자동학습` : '⚠️ 주의 점검');
+            const issHtml = (item.issues && item.issues.length)
+              ? `<div class="mt-2 p-2.5 rounded-xl bg-rose-50/80 border border-rose-200/70 text-[11px] text-rose-800 space-y-0.5">${item.issues.map(x => `<div>• ${x}</div>`).join('')}</div>`
+              : '';
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs space-y-1.5';
+            card.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${stColor}">${stTxt}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">${item.category || '추천'}</span>
+                  <span class="text-[10.5px] text-slate-400 font-mono">${item.tested_at || ''}</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-[10.5px] font-extrabold">
+                  <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">🔎 팩트 ${item.factcheck_score}점</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">🖼️ 이미지 ${item.image_match_score}점</span>
+                </div>
+              </div>
+              <div class="font-extrabold text-slate-900 text-xs sm:text-[13px]">🔑 ${item.keyword}</div>
+              <div class="text-[11px] text-slate-600">제목: <b>${item.title}</b> (${item.plain_chars}자 · H2 ${item.h2_count}개 · ${item.gen_seconds}초)</div>
+              <div class="text-[11px] text-sky-700 font-semibold">🖼️ ${item.image_summary || ''}</div>
+              ${issHtml}
+            `;
+            listEl.appendChild(card);
+          });
+        },
+
+        async toggleEnabled() {
+          const nextEn = !this.state.enabled;
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/research/hourly/toggle`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: nextEn })
+            });
+            const d = await res.json();
+            if (d && d.success) {
+              this.state = d;
+              this.render(d);
+              if (typeof showToast === 'function') showToast(nextEn ? '🤖 24시간 자가 연구 루프를 켰습니다!' : '⏸️ 24시간 자가 연구 루프를 일시정지했습니다.', 'info');
+            }
+          } catch (e) {}
+        },
+
+        async runNow() {
+          try {
+            const res = await fetch(`${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/research/hourly/run_now`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sync: false })
+            });
+            const d = await res.json();
+            if (d && d.message && typeof showToast === 'function') showToast(d.message, 'success');
+            this.loadStatus(false);
+          } catch (e) {
+            if (typeof showToast === 'function') showToast('연구 시작 요청 중 오류가 발생했습니다.', 'error');
+          }
+        }
+      };
+
+      setTimeout(() => { if (window.HourlySelfResearchUI) window.HourlySelfResearchUI.loadStatus(false); }, 900);
 
       window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
       window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
