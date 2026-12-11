@@ -465,6 +465,14 @@ class DatabaseManager:
                     "썸네일 해시태그는 긴 수식절 앞부분을 자르지 말고 관형절('~되는/~하는/~위한') 뒤의 핵심 명사구('치명적 실수 3가지' 등)를 우선 추출하며, 끝말의 조사(을/를)·연결어미를 제거",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 비교표 · 플레이스홀더 · 해시태그",
+                    "포스터 표에 실제 원고 열 제목 대신 '기본 선택/추천 선택', 말줄임표(...), '자동 요약 중입니다...' 문구가 나오거나 썸네일 해시태그가 '기한과 똑'/'받았다가'처럼 중간에서 잘림",
+                    "포스터 비교표는 원고의 실제 열 제목과 완결된 셀 문구를 그대로 반영해 '기본 선택/추천 선택'·'자동 요약 중입니다...'·말줄임표(...)를 금지하고, 썸네일 해시태그는 쉼표·관형절 경계 기준 완결 명사구로만 추출",
+                    "기본 선택,추천 선택,자동 요약 중입니다",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -5589,10 +5597,10 @@ class InfographicPosterDataEngine:
             return ("finance_asset", "청년금융 · 정책")
         if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
             return ("finance_asset", "금융 · 재테크")
-        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "환급"]):
-            return ("policy_benefit", "정책 · 세무금융")
         if any(w in low for w in ["건보료", "피부양자", "보험", "실비", "실손", "견적"]):
             return ("policy_benefit", "정책 · 보험금융")
+        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "환급"]):
+            return ("policy_benefit", "정책 · 세무금융")
         if any(w in low for w in ["지원금", "청약", "월세", "보조금", "과태료", "정책", "복지", "수당"]):
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
@@ -5609,13 +5617,15 @@ class InfographicPosterDataEngine:
     def _clean_short_phrase(text: str) -> str:
         """포스터 표·체크리스트 문구에서 마크다운 잔여물과 문장 중간 끊김(미리/함께/꼭/~할 등)을 정리"""
         s = re.sub(r"\*\*|##+", "", str(text or "")).strip()
+        s = re.sub(r"[,\s]+$", "", s)
         s = re.sub(r"\s+", " ", s)
         # 2어절 이상에서 끝이 미완결 부사/관형형('미리', '함께', '꼭', '더', '갱신할' 등)으로 잘렸으면 제거
         parts = s.split(" ")
-        dangling_tails = {"미리", "함께", "꼭", "더", "바로", "먼저", "직접", "따로", "다시", "항상", "자주", "매우", "가장", "주요", "각종"}
+        dangling_tails = {"미리", "함께", "꼭", "더", "바로", "먼저", "직접", "따로", "다시", "항상", "자주", "매우", "가장", "주요", "각종", "똑", "꽉", "확", "쏙", "덜컥"}
         while len(parts) > 1 and (
             parts[-1] in dangling_tails
-            or (re.match(r"^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$", parts[-1]))
+            or re.match(r"^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$", parts[-1])
+            or re.match(r"^[가-힣]+(?:았|었|였)?다가$", parts[-1])
         ):
             parts.pop()
         return " ".join(parts).strip()
@@ -5634,7 +5644,7 @@ class InfographicPosterDataEngine:
             (["주택", "집", "월세", "전세", "주거", "아파트", "청약", "임대", "이사"], "home", {"home", "shield", "money"}),
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰"], "phone", {"phone", "check", "mic"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
-            (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일"], "calendar", {"calendar", "clock"}),
+            (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone"}),
             (["비용", "보험료", "수수료", "할인", "환급", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
             (["금리", "이자", "통장", "계좌", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "wallet", "chart"}),
@@ -5751,7 +5761,7 @@ class InfographicPosterDataEngine:
   }},
   "panel2": {{
     "title": "핵심 비교표 제목 (14자 이내)",
-    "headers": ["구분", "비교A(6자)", "핵심B(6자)"],
+    "headers": ["구분", "원고표열2(8자이내)", "원고표열3(8자이내)"],
     "rows": [
       ["항목1", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
       ["항목2", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
@@ -5802,7 +5812,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]:
+            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
