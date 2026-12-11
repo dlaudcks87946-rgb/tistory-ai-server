@@ -30291,12 +30291,22 @@ async function triggerRealPublish(payloadData = null) {
           else break;
         }
         // Remove dangling Korean connectives/modifiers if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|주요|실제|모든|다양한|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|할|될|된|있는|없는|좋은|쉬운)$/;
-        while (picked.length > 1 && danglingSet.test(picked[picked.length - 1])) {
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히)$/;
+        const isDanglingTail = (w) => {
+          if (!w) return false;
+          if (danglingSet.test(w)) return true;
+          if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w)) return true;
+          if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼)$/.test(w)) return true;
+          if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
+          return false;
+        };
+        while (picked.length > 1 && isDanglingTail(picked[picked.length - 1])) {
           picked.pop();
         }
         if (picked.length > 1 && picked[picked.length - 1].length >= 3) {
-          picked[picked.length - 1] = picked[picked.length - 1].replace(/(과|와|의|에서|에게|으로|부터|까지|에는|에도)$/, '');
+          picked[picked.length - 1] = picked[picked.length - 1]
+            .replace(/(과|와|의|에서|에게|으로|부터|까지|에는|에도|를)$/, '')
+            .replace(/^(?!마을$|가을$|고을$|노을$)(.+)을$/, '$1');
         }
         let out = picked.join(' ').trim();
         if (out.length > maxChars + 2) {
@@ -30305,7 +30315,7 @@ async function triggerRealPublish(payloadData = null) {
         return out;
       }
 
-      function formatCoverHashtag(text, maxChars = 14) {
+      function formatCoverHashtag(text, maxChars = 14, topicHint = '') {
         let s = String(text || '')
           .replace(/^[0-9]+[\.\)]\s*/, '')
           .replace(/^\[[^\]]+\]\s*/, '')
@@ -30315,11 +30325,30 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구)\s*전\s*(?:꼭\s*)?(?:챙길|확인할|체크할|알아야\s*할|살펴볼)|꼭\s*(?:챙길|알아야\s*할|확인할|체크할)|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
           s = next;
+        }
+        // Strip redundant topic keyword + immediately attached Korean particle when meaningful sub-phrase remains
+        const topicClean = String(topicHint || '').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (topicClean.length >= 4 && s.includes(topicClean)) {
+          const escTopic = topicClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const topicWithParticleRe = new RegExp(escTopic + '(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란)?(?=\\s|$)');
+          const withoutTopic = (topicWithParticleRe.test(s) ? s.replace(topicWithParticleRe, ' ') : s.replace(topicClean, ' '))
+            .replace(/\s+/g, ' ')
+            .trim()
+            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란)\s+/, '')
+            .trim();
+          if (withoutTopic.replace(/\s+/g, '').length >= 4) {
+            s = withoutTopic;
+            for (let i = 0; i < 3; i++) {
+              const next = s.replace(leadingHookRe, '').trim();
+              if (next === s || next.length < 2) break;
+              s = next;
+            }
+          }
         }
         s = s
           .replace(/\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
@@ -30764,7 +30793,7 @@ async function triggerRealPublish(payloadData = null) {
         const seenTags = new Set();
         c.font = '700 14.5px Pretendard, sans-serif';
         tagsToShow.forEach((tg) => {
-          const compact = formatCoverHashtag(tg, 14);
+          const compact = formatCoverHashtag(tg, 14, cleanTitle);
           const cleanT = '#' + (compact || '핵심 요약');
           if (seenTags.has(cleanT)) return;
           seenTags.add(cleanT);
@@ -31829,9 +31858,24 @@ async function triggerRealPublish(payloadData = null) {
         c.fillText('이것만 기억하세요!', 130, TY + 56);
         // Vertical separator
         c.fillStyle = pal.tint; c.fillRect(398, TY + 18, 2, 56);
-        c.fillStyle = '#1E293B'; c.font = '700 17.5px Pretendard, sans-serif';
-        const tkLines = wrapLines(c, p.takeaway || '', W - 462, 2);
-        tkLines.forEach((tl, ti) => c.fillText(tl, 418, TY + 38 + ti * 26));
+        const tkText = String(p.takeaway || '').trim();
+        c.fillStyle = '#1E293B';
+        let tkSz = 17.5;
+        let tkLines = [];
+        for (const sz of [17.5, 16, 14.5]) {
+          tkSz = sz;
+          c.font = `700 ${tkSz}px Pretendard, sans-serif`;
+          tkLines = wrapLines(c, tkText, W - 462, 2);
+          if (!tkLines.length || !tkLines[tkLines.length - 1].endsWith('…')) break;
+        }
+        if (tkLines.length && tkLines[tkLines.length - 1].endsWith('…')) {
+          tkSz = 14;
+          c.font = `700 ${tkSz}px Pretendard, sans-serif`;
+          tkLines = wrapLines(c, tkText, W - 462, 3);
+        }
+        const tkLineH = tkLines.length >= 3 ? 21 : 26;
+        const tkTopY = tkLines.length >= 3 ? TY + 28 : TY + 38;
+        tkLines.forEach((tl, ti) => c.fillText(tl, 418, tkTopY + ti * tkLineH));
 
         // ============================================================
         // 5. Deep Navy Editorial Footer Bar
@@ -31873,6 +31917,7 @@ async function triggerRealPublish(payloadData = null) {
         getLayoutMode: () => currentLayoutMode,
         setLayoutMode,
         setLastTopic: (t) => { lastRenderedTopic = t; },
+        trimKoreanPhrase,
         getAdaptiveCardMeta,
         renderCoverPng,
         renderSummaryBentoPng,
@@ -32132,7 +32177,14 @@ async function triggerRealPublish(payloadData = null) {
             ? 'IT · 디지털 꿀팁'
             : (instantScene === 'health_wellness'
               ? '건강 · 생활습관'
-              : (instantScene === 'travel_trip' ? '여행 · 나들이' : '정책 · 생활금융')));
+              : (instantScene === 'travel_trip'
+                ? '여행 · 나들이'
+                : (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)
+                  ? '정책 · 세무금융'
+                  : (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic) ? '정책 · 보험금융' : '정책 · 생활금융')))));
+        const instantShortKw = BlogEditorialImageStudio.trimKoreanPhrase
+          ? BlogEditorialImageStudio.trimKoreanPhrase(shortKw, 12)
+          : shortKw.slice(0, 12);
         const instantSteps = instantScene === 'parking_finance'
           ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
           : (instantScene === 'finance_asset'
@@ -32140,13 +32192,13 @@ async function triggerRealPublish(payloadData = null) {
             : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }]);
         const instantPoster = {
           category_badge: instantCatBadge,
-          speech_bubble: `${shortKw.slice(0, 9)},\n어떻게 활용할까?`,
-          side_callout: `한눈에 정리하는\n${shortKw.slice(0, 8)}\n핵심 요약!`,
-          main_keyword: shortKw.slice(0, 12),
+          speech_bubble: `${instantShortKw},\n어떻게 활용할까?`,
+          side_callout: `한눈에 정리하는\n${instantShortKw}\n핵심 요약!`,
+          main_keyword: instantShortKw,
           sub_headline: (rawH2Texts[0] || safeTopic).slice(0, 26),
           subtitle: (firstP || `${safeTopic} 핵심 정보를 한 장으로 정리했습니다.`).slice(0, 42),
           scene_type: instantScene,
-          panel1: { title: `${shortKw.slice(0, 8)} 핵심 요약`, desc: (firstP || `${shortKw}의 핵심 포인트와 활용법을 정리했습니다.`).slice(0, 56), steps: instantSteps, footnote: '※ 본문 핵심 내용을 기반으로 자동 요약 중입니다...' },
+          panel1: { title: `${instantShortKw} 핵심 요약`, desc: (firstP || `${instantShortKw}의 핵심 포인트와 활용법을 정리했습니다.`).slice(0, 56), steps: instantSteps, footnote: '※ 본문 핵심 내용을 기반으로 자동 요약 중입니다...' },
           panel2: { title: '한눈에 보는 핵심 비교', headers: ['구분', '기본 선택', '추천 선택'], rows: top3Cols.length >= 3 ? top3Cols.map(x => [x.title, x.badge, x.desc]) : [['핵심 기준', '기본 조건', '최적 조건'], ['활용도', '일반 수준', '맞춤 효율'], ['만족도', '보통', '높음']] },
           panel3: { title: '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: x.title, icon: ['bank', 'star', 'wallet'][i], desc: x.desc.slice(0, 18), tag: x.badge, tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '핵심 기준', tone: 'pink' }, { header: '포인트 3', icon: 'sparkle', desc: '내 상황 맞춤\n최적 선택', tag: '가장 추천', tone: 'blue' }] },
           panel4: { title: '핵심 활용 상황', grid: (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4).map((x, i) => ({ icon: ['alarm', 'home', 'chart', 'check'][i], title: x.title, desc: x.desc.slice(0, 16) })), tip: '내 상황과 조건에 맞는 항목부터 우선순위를 정해 비교해 보세요.' },

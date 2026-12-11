@@ -409,8 +409,6 @@ class DatabaseManager:
             cur = conn.cursor()
             cur.execute("SELECT COUNT(*) FROM ai_mistake_notebook")
             cnt = cur.fetchone()[0]
-            if cnt and int(cnt) > 0:
-                return
             defaults = [
                 (
                     "structure_mismatch",
@@ -451,8 +449,34 @@ class DatabaseManager:
                     "PARKING 표지판·자동차(parking_finance) 일러스트는 파킹통장 키워드 전용으로만 사용하고, 일반 적금·예금·청년도약계좌·대출 글은 통장·저축·차트(finance_asset) 일러스트를 사용",
                     "PARKING,car_coin",
                     "finance"
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 · 썸네일 · 비교표 · 아이콘",
+                    "썸네일 해시태그나 포스터 표·체크 항목이 글자 수 제한으로 '미리'/'갱신할'/'주요'처럼 문장 중간에서 잘리거나, 패널 아이콘이 내용과 무관한 기본값(집/비행기 등)으로 출력됨",
+                    "썸네일 해시태그는 주제 중복을 빼고 완결 명사구로 추출하며, 포스터 표·체크 문구는 '미리/꼭/더' 등 미완결 부사로 끝나지 않는 완결 명사구로 작성하고 각 항목 아이콘은 내용 의미(자동차/방패/스마트폰/시계 등)에 맞게 매칭",
+                    "",
+                    ""
                 )
             ]
+            if cnt and int(cnt) > 0:
+                # 기존 DB에도 신규 핵심 규칙(6번째 등)은 중복 없이 보강
+                for cat, top, wrong, rule, avoid, dom in defaults[5:]:
+                    if eng == "postgresql":
+                        cur.execute("SELECT 1 FROM ai_mistake_notebook WHERE wrong_pattern = %s LIMIT 1", (wrong,))
+                        if not cur.fetchone():
+                            cur.execute(
+                                "INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected) VALUES (%s,%s,%s,%s,%s,%s,1,TRUE)",
+                                (cat, top, wrong, rule, avoid, dom)
+                            )
+                    else:
+                        cur.execute("SELECT 1 FROM ai_mistake_notebook WHERE wrong_pattern = ? LIMIT 1", (wrong,))
+                        if not cur.fetchone():
+                            cur.execute(
+                                "INSERT INTO ai_mistake_notebook (category, topic, wrong_pattern, correct_rule, avoid_words, preferred_domain, hit_count, auto_detected) VALUES (?,?,?,?,?,?,1,1)",
+                                (cat, top, wrong, rule, avoid, dom)
+                            )
+                return
             for cat, top, wrong, rule, avoid, dom in defaults:
                 if eng == "postgresql":
                     cur.execute(
@@ -5557,8 +5581,12 @@ class InfographicPosterDataEngine:
             return ("finance_asset", "청년금융 · 정책")
         if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
             return ("finance_asset", "금융 · 재테크")
-        if any(w in low for w in ["건보료", "피부양자", "지원금", "연말정산", "세금", "환급", "청약", "월세", "보조금", "과태료", "정책", "보험", "실비", "견적"]):
+        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "환급"]):
+            return ("policy_benefit", "정책 · 세무금융")
+        if any(w in low for w in ["건보료", "피부양자", "보험", "실비", "실손", "견적"]):
             return ("policy_benefit", "정책 · 보험금융")
+        if any(w in low for w in ["지원금", "청약", "월세", "보조금", "과태료", "정책", "복지", "수당"]):
+            return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
@@ -5568,6 +5596,101 @@ class InfographicPosterDataEngine:
         if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
             return ("weather_daily", "날씨 · 데일리")
         return ("shopping_living", "생활 · 핵심정리")
+
+    @staticmethod
+    def _clean_short_phrase(text: str) -> str:
+        """포스터 표·체크리스트 문구에서 마크다운 잔여물과 문장 중간 끊김(미리/함께/꼭/~할 등)을 정리"""
+        s = re.sub(r"\*\*|##+", "", str(text or "")).strip()
+        s = re.sub(r"\s+", " ", s)
+        # 2어절 이상에서 끝이 미완결 부사/관형형('미리', '함께', '꼭', '더', '갱신할' 등)으로 잘렸으면 제거
+        parts = s.split(" ")
+        dangling_tails = {"미리", "함께", "꼭", "더", "바로", "먼저", "직접", "따로", "다시", "항상", "자주", "매우", "가장", "주요", "각종"}
+        while len(parts) > 1 and (
+            parts[-1] in dangling_tails
+            or (re.match(r"^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$", parts[-1]))
+        ):
+            parts.pop()
+        return " ".join(parts).strip()
+
+    @staticmethod
+    def _pick_semantic_icon(text: str, current_icon: str, scene_type: str = "") -> str:
+        """항목 텍스트의 실제 의미에 맞춰 오매칭된 아이콘(예: 자동차상해→home, 사진→plane)을 자동 교정"""
+        cur = (current_icon or "").strip().lower()
+        t = (text or "").lower()
+        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star"}
+
+        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선)
+        semantic_rules = [
+            (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브"], "car_coin", {"car_coin", "shield", "clock"}),
+            (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
+            (["주택", "집", "월세", "전세", "주거", "아파트", "청약", "임대", "이사"], "home", {"home", "shield", "money"}),
+            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰"], "phone", {"phone", "check", "mic"}),
+            (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
+            (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일"], "calendar", {"calendar", "clock"}),
+            (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone"}),
+            (["비용", "보험료", "수수료", "할인", "환급", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
+            (["금리", "이자", "통장", "계좌", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "wallet", "chart"}),
+            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보"], "shield", {"shield", "car_coin", "heart", "check", "phone"}),
+            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이"], "heart", {"heart", "shield", "home"}),
+            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증"], "check", {"check", "book", "phone", "shield"}),
+        ]
+        for kws, preferred, ok_set in semantic_rules:
+            if any(k in t for k in kws):
+                if cur not in ok_set or cur not in valid:
+                    return preferred
+                return cur
+        return cur if cur in valid else ("shield" if scene_type == "policy_benefit" else "check")
+
+    @classmethod
+    def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str) -> Dict:
+        if not isinstance(poster, dict):
+            return poster
+        # 모든 문자열에서 마크다운 제거
+        def _strip_md(obj):
+            if isinstance(obj, str):
+                return re.sub(r"\*\*|##+", "", obj).strip()
+            if isinstance(obj, list):
+                return [_strip_md(x) for x in obj]
+            if isinstance(obj, dict):
+                return {k: _strip_md(v) for k, v in obj.items()}
+            return obj
+
+        poster = _strip_md(poster)
+
+        # panel2 rows 정리
+        p2 = poster.get("panel2")
+        if isinstance(p2, dict) and isinstance(p2.get("rows"), list):
+            cleaned_rows = []
+            for row in p2["rows"]:
+                if isinstance(row, list):
+                    cleaned_rows.append([cls._clean_short_phrase(c) for c in row])
+            p2["rows"] = cleaned_rows
+
+        # panel3 cols 아이콘 의미 교정
+        p3 = poster.get("panel3")
+        if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
+            for col in p3["cols"]:
+                if isinstance(col, dict):
+                    blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
+                    col["icon"] = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
+
+        # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지)
+        p4 = poster.get("panel4")
+        if isinstance(p4, dict) and isinstance(p4.get("grid"), list):
+            for it in p4["grid"]:
+                if isinstance(it, dict):
+                    blob = f"{it.get('title', '')} {it.get('desc', '')}"
+                    it["icon"] = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+
+        # panel5 checks, panel6 bullets 정리
+        p5 = poster.get("panel5")
+        if isinstance(p5, dict) and isinstance(p5.get("checks"), list):
+            p5["checks"] = [cls._clean_short_phrase(x) for x in p5["checks"]]
+        p6 = poster.get("panel6")
+        if isinstance(p6, dict) and isinstance(p6.get("bullets"), list):
+            p6["bullets"] = [cls._clean_short_phrase(x) for x in p6["bullets"]]
+
+        return poster
 
     @classmethod
     def extract_poster_data(cls, topic: str, title: str, html: str) -> Dict:
@@ -5596,9 +5719,9 @@ class InfographicPosterDataEngine:
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치**만 사용하세요. 없는 숫자를 지어내지 마세요!
-2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 단어·구절 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!)과 `panel5.checks`(각 15자 이내 완결 구절, '~하기' 대신 명사형 권장 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
+2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
 3. 마크다운 기호(`**`, `##`) 절대 금지!
-4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear` (`car_coin`은 파킹통장·자동차 주제에서만 사용하고, 일반 적금·금융·정책·IT·건강 주제에서는 `chart`, `bank`, `wallet`, `book`, `calendar`, `shield`, `check`, `phone`, `heart` 등을 사용!)
+4. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`. 예: 자동차·운전·주행거리는 `car_coin`/`clock`, 상해·보장·보험·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 5. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
@@ -5622,9 +5745,9 @@ class InfographicPosterDataEngine:
     "title": "핵심 비교표 제목 (14자 이내)",
     "headers": ["구분", "비교A(6자)", "핵심B(6자)"],
     "rows": [
-      ["항목1", "짧은값(9자)", "짧은값(9자)"],
-      ["항목2", "짧은값(9자)", "짧은값(9자)"],
-      ["항목3", "짧은값(9자)", "짧은값(9자)"]
+      ["항목1", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
+      ["항목2", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
+      ["항목3", "짧은완결구(12자이내)", "짧은완결구(12자이내)"]
     ]
   }},
   "panel3": {{
@@ -5638,10 +5761,10 @@ class InfographicPosterDataEngine:
   "panel4": {{
     "title": "추천 대상·활용 상황 (14자 이내)",
     "grid": [
-      {{"icon": "alarm", "title": "상황1(7자)", "desc": "설명 14자 이내"}},
-      {{"icon": "home", "title": "상황2(7자)", "desc": "설명 14자 이내"}},
-      {{"icon": "chart", "title": "상황3(7자)", "desc": "설명 14자 이내"}},
-      {{"icon": "plane", "title": "상황4(7자)", "desc": "설명 14자 이내"}}
+      {{"icon": "항목1 내용에 맞는 아이콘", "title": "상황1(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "항목2 내용에 맞는 아이콘", "title": "상황2(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "항목3 내용에 맞는 아이콘", "title": "상황3(7자)", "desc": "설명 14자 이내"}},
+      {{"icon": "항목4 내용에 맞는 아이콘", "title": "상황4(7자)", "desc": "설명 14자 이내"}}
     ],
     "tip": "하단 1줄 꿀팁 (32자 이내)"
   }},
@@ -5667,11 +5790,11 @@ class InfographicPosterDataEngine:
     "bullets": ["핵심1(11자)", "핵심2(11자)", "핵심3(11자)", "핵심4(11자)"],
     "note": "※ 참고 한 줄 (26자 이내)"
   }},
-  "takeaway": "이것만 기억하세요! 뒤에 붙을 최종 핵심 요약 2줄 (55~85자)",
+  "takeaway": "이것만 기억하세요! 뒤에 붙을 최종 핵심 요약 2줄 (48~68자 이내 완결 문장)",
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5681,7 +5804,7 @@ class InfographicPosterDataEngine:
                             "maxOutputTokens": 2048,
                             "responseMimeType": "application/json"
                         }
-                    }, timeout=16)
+                    }, timeout=10)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -5692,25 +5815,35 @@ class InfographicPosterDataEngine:
                             if isinstance(parsed, dict) and parsed.get("panel1") and parsed.get("panel2") and parsed.get("panel5"):
                                 parsed["scene_type"] = scene_type
                                 parsed["category_badge"] = cat_badge
+                                parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type)
                                 return {"success": True, "source": m, "poster": parsed}
                 except Exception:
                     continue
 
-        # 안전 폴백 (원고 키워드 기반 기본 6패널 구조)
-        short_kw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic[:10]
+        # 안전 폴백 (원고 키워드 기반 기본 6패널 구조 — 어절 경계 보존해 글자 잘림 방지)
+        short_kw_raw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic
+        kw_words = [w for w in short_kw_raw.split() if w]
+        short_kw_parts = []
+        for w in kw_words:
+            cand = " ".join(short_kw_parts + [w])
+            if len(cand) <= 12 or not short_kw_parts:
+                short_kw_parts.append(w)
+            else:
+                break
+        short_kw = " ".join(short_kw_parts)[:14].strip() or clean_topic[:10]
         return {
             "success": True,
             "source": "fallback",
             "poster": {
                 "category_badge": cat_badge,
-                "speech_bubble": f"{short_kw[:8]},\n어떻게 시작할까?",
-                "side_callout": f"한눈에 정리하는\n{short_kw[:8]}\n핵심 요약!",
-                "main_keyword": short_kw[:12],
-                "sub_headline": f"{short_kw[:10]} 핵심 포인트 한눈에 정리",
+                "speech_bubble": f"{short_kw},\n어떻게 시작할까?",
+                "side_callout": f"한눈에 정리하는\n{short_kw}\n핵심 요약!",
+                "main_keyword": short_kw,
+                "sub_headline": f"{short_kw} 핵심 포인트 한눈에 정리",
                 "subtitle": f"복잡한 {short_kw} 정보를 한 장으로 보기 쉽게 정리했습니다.",
                 "scene_type": scene_type,
                 "panel1": {
-                    "title": f"{short_kw[:8]}, 핵심 개념은?",
+                    "title": f"{short_kw}, 핵심 개념은?",
                     "desc": f"{short_kw}의 핵심 원리와 꼭 알아야 할 기본 구조를 먼저 이해해 보세요.",
                     "steps": [
                         {"icon": "book", "label": "개념 확인"},
@@ -5878,6 +6011,24 @@ class HourlySelfResearchEngine:
         if kw_tokens and len(hit_tokens) == 0:
             score -= 20
             issues.append(f"포스터 텍스트에 핵심 키워드({kw_tokens[0]})가 반영되지 않음")
+
+        # 포스터 표/체크리스트 문구 중간 잘림(미완결 부사/관형형) 검사
+        short_cells = []
+        for r in (poster.get("panel2") or {}).get("rows") or []:
+            if isinstance(r, list):
+                short_cells.extend([str(c) for c in r])
+        short_cells.extend([str(c) for c in ((poster.get("panel5") or {}).get("checks") or [])])
+        short_cells.extend([str(c) for c in ((poster.get("panel6") or {}).get("bullets") or [])])
+        dangling_hits = [
+            c for c in short_cells
+            if len(c.split()) > 1 and (
+                c.split()[-1] in {"미리", "함께", "꼭", "더", "바로", "먼저", "직접", "주요"}
+                or re.match(r"^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$", c.split()[-1])
+            )
+        ]
+        if dangling_hits:
+            score -= 10
+            issues.append(f"포스터 문구 중간 잘림 의심: {', '.join(dangling_hits[:3])}")
 
         score = max(0, min(100, score))
         main_kw = poster.get("main_keyword") or topic[:12]
