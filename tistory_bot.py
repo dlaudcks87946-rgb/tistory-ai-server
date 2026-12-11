@@ -443,6 +443,14 @@ class DatabaseManager:
                     "보험·정책·세금 글은 정책·서류·방패(policy) 도메인 일러스트를 사용하고, 포스터 부제목과 체크항목은 잘리지 않는 간결한 완결형 문구로 작성",
                     "소멸시효 완성 불가",
                     "policy"
+                ),
+                (
+                    "image_mismatch",
+                    "적금 · 예금 · 청년도약계좌 · 금융",
+                    "파킹통장이 아닌 일반 적금·예금·청년도약계좌 글에 PARKING 표지판과 자동차(parking_finance) 일러스트가 출력됨",
+                    "PARKING 표지판·자동차(parking_finance) 일러스트는 파킹통장 키워드 전용으로만 사용하고, 일반 적금·예금·청년도약계좌·대출 글은 통장·저축·차트(finance_asset) 일러스트를 사용",
+                    "PARKING,car_coin",
+                    "finance"
                 )
             ]
             for cat, top, wrong, rule, avoid, dom in defaults:
@@ -5441,8 +5449,12 @@ class InfographicPosterDataEngine:
     @staticmethod
     def _detect_scene(topic: str) -> tuple:
         low = (topic or "").lower()
-        if any(w in low for w in ["파킹통장", "예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드", "청년도약"]):
+        if any(w in low for w in ["파킹통장", "파킹"]):
             return ("parking_finance", "금융 · 재테크")
+        if any(w in low for w in ["청년도약", "청년미래"]):
+            return ("finance_asset", "청년금융 · 정책")
+        if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
+            return ("finance_asset", "금융 · 재테크")
         if any(w in low for w in ["건보료", "피부양자", "지원금", "연말정산", "세금", "환급", "청약", "월세", "보조금", "과태료", "정책", "보험", "실비", "견적"]):
             return ("policy_benefit", "정책 · 보험금융")
         if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
@@ -5467,6 +5479,9 @@ class InfographicPosterDataEngine:
         scene_type, cat_badge = cls._detect_scene(clean_topic + " " + clean_title)
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
+        step1_icon = "money" if scene_type in ("parking_finance", "finance_asset") else "book"
+        step2_icon = "car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else "calendar")
+        step3_icon = "hand_money" if scene_type in ("parking_finance", "finance_asset") else "check"
         if api_key and len(plain) >= 120:
             prompt = f"""당신은 한국의 인기 지식 인포그래픽('사회한장' 스타일) 전문 편집 디자이너입니다.
 아래 블로그 원고를 PPT 슬라이드가 아닌, 독자가 스마트폰에 저장해 두고 싶을 만큼 알차고 깔끔한 **'한 장 요약 인포그래픽 포스터(①~⑥ 6패널)'**용 JSON 데이터로 압축하세요.
@@ -5481,7 +5496,7 @@ class InfographicPosterDataEngine:
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치**만 사용하세요. 없는 숫자를 지어내지 마세요!
 2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 단어·구절 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!)과 `panel5.checks`(각 15자 이내 완결 구절, '~하기' 대신 명사형 권장 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
 3. 마크다운 기호(`**`, `##`) 절대 금지!
-4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear` (금융·자동차 주제가 아니면 `car_coin` 대신 `book`, `calendar`, `shield`, `check`, `phone`, `heart` 등을 사용!)
+4. `icon` 값은 반드시 다음 중 어울리는 것만 선택: `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear` (`car_coin`은 파킹통장·자동차 주제에서만 사용하고, 일반 적금·금융·정책·IT·건강 주제에서는 `chart`, `bank`, `wallet`, `book`, `calendar`, `shield`, `check`, `phone`, `heart` 등을 사용!)
 5. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
@@ -5495,9 +5510,9 @@ class InfographicPosterDataEngine:
     "title": "핵심 개념 한 줄 질문 (14자 이내)",
     "desc": "개념을 2줄로 쉽게 설명 (38~56자)",
     "steps": [
-      {{"icon": "money", "label": "1단계(6자)"}},
-      {{"icon": "car_coin", "label": "2단계(6자)"}},
-      {{"icon": "hand_money", "label": "3단계(6자)"}}
+      {{"icon": "{step1_icon}", "label": "1단계(6자)"}},
+      {{"icon": "{step2_icon}", "label": "2단계(6자)"}},
+      {{"icon": "{step3_icon}", "label": "3단계(6자)"}}
     ],
     "footnote": "※ 간단한 보충 한 줄 (28자 이내)"
   }},
@@ -5736,7 +5751,7 @@ class HourlySelfResearchEngine:
             issues.append(f"포스터 이미지에 가명/빈칸 표현 혼입: {', '.join(bad_placeholders)}")
 
         # 비금융 주제에 금융/연금 문구가 새어 들어왔는지 검사
-        if expected_scene not in ("parking_finance", "policy_benefit"):
+        if expected_scene not in ("parking_finance", "finance_asset", "policy_benefit"):
             leaked_fin = [w for w in ["파킹통장", "공적연금", "금융소득", "예금자보호", "저축은행"] if w in poster_text_blob]
             if leaked_fin:
                 score -= 25

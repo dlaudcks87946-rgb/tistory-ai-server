@@ -30259,7 +30259,7 @@ async function triggerRealPublish(payloadData = null) {
         const cleaned = String(text || '')
           .replace(/^[0-9]+[\.\)]\s*/, '')
           .replace(/^\[[^\]]+\]\s*/, '')
-          .replace(/^(?:왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|보는|정리하는)|알아두면\s*좋은|실패\s*없는|놓치기\s*쉬운)\s+/g, '')
+          .replace(/^(?:왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한)|실패\s*없는|놓치기\s*쉬운)\s+/g, '')
           .replace(/[,!?:·.~()""'']+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
@@ -30272,7 +30272,7 @@ async function triggerRealPublish(payloadData = null) {
           else break;
         }
         // Remove dangling Korean connectives/modifiers if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|주요|실제|모든|다양한|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|위한|대한|따른|관련|꼭|더|잘)$/;
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|주요|실제|모든|다양한|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|할|될|된|있는|없는|좋은|쉬운)$/;
         while (picked.length > 1 && danglingSet.test(picked[picked.length - 1])) {
           picked.pop();
         }
@@ -30286,15 +30286,41 @@ async function triggerRealPublish(payloadData = null) {
         return out;
       }
 
+      function formatCoverHashtag(text, maxChars = 14) {
+        let s = String(text || '')
+          .replace(/^[0-9]+[\.\)]\s*/, '')
+          .replace(/^\[[^\]]+\]\s*/, '')
+          .replace(/[,!?:·.~()""'']+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
+          return '핵심 차이 비교';
+        }
+        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구)\s*전\s*(?:꼭\s*)?(?:챙길|확인할|체크할|알아야\s*할|살펴볼)|꼭\s*(?:챙길|알아야\s*할|확인할|체크할)|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        for (let i = 0; i < 4; i++) {
+          const next = s.replace(leadingHookRe, '').trim();
+          if (next === s || next.length < 2) break;
+          s = next;
+        }
+        s = s
+          .replace(/\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
+          .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
+          .trim();
+        const out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars);
+        return out || trimKoreanPhrase(text, maxChars);
+      }
+
       function detectVisualDomain(topic) {
         const t = (topic || '').toLowerCase();
+        const isInsuranceTopic = /보험|실손|실비|건보|건강보험|피부양자/.test(t);
+        const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const DOMAIN_META = {
           phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: '스마트폰 실전 가이드' },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
-          policy: { key: 'policy', kicker: 'POLICY & BENEFIT', pill: '정책 · 보험 핵심 정리' },
-          finance: { key: 'finance', kicker: 'FINANCE & ASSET', pill: '금융 · 재테크 핵심 정리' },
+          policy: { key: 'policy', kicker: 'POLICY & BENEFIT', pill: isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리' },
+          finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
           living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
         };
         // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙을 최우선 적용!
@@ -30321,11 +30347,11 @@ async function triggerRealPublish(payloadData = null) {
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
           return DOMAIN_META.ai_blog;
         }
+        if (/대출|금리|도약계좌|청년미래|연금|irp|파킹통장|적금|예금|cma|은행|카드|투자|주식|etf/.test(t)) {
+          return DOMAIN_META.finance;
+        }
         if (/연말정산|세금|환급|실손|보험|청년|지원금|피부양자|건강보험|청약|장려금|보조금|과태료|월세|증여|복지|수당/.test(t)) {
           return DOMAIN_META.policy;
-        }
-        if (/대출|금리|도약계좌|연금|irp|파킹통장|적금|예금|cma|은행|카드|투자|주식|etf/.test(t)) {
-          return DOMAIN_META.finance;
         }
         if (/건강/.test(t)) {
           return DOMAIN_META.health;
@@ -30716,10 +30742,13 @@ async function triggerRealPublish(payloadData = null) {
         const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : ['핵심 요약', '단계별 가이드', '실전 체크']).slice(0, 3);
         let tx = 72;
         const ty = H - 88;
+        const seenTags = new Set();
         c.font = '700 14.5px Pretendard, sans-serif';
         tagsToShow.forEach((tg) => {
-          const compact = trimKoreanPhrase(tg, 14);
+          const compact = formatCoverHashtag(tg, 14);
           const cleanT = '#' + (compact || '핵심 요약');
+          if (seenTags.has(cleanT)) return;
+          seenTags.add(cleanT);
           const tw = c.measureText(cleanT).width + 28;
           if (tx + tw < 690) {
             rrect(c, tx, ty, tw, 36, 18);
@@ -31339,6 +31368,25 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#E2E8F0';
           c.beginPath(); c.arc(378, 276, 10, 0, Math.PI * 2); c.fill();
           c.beginPath(); c.arc(496, 276, 10, 0, Math.PI * 2); c.fill();
+        } else if (sceneType === 'finance_asset') {
+          // Bankbook + Growth Chart + Gold Coin Stack (for savings/youth-finance/investment — NO parking car!)
+          c.fillStyle = '#FFFFFF'; rrect(c, 356, 94, 240, 186, 22); c.fill(); c.stroke();
+          c.fillStyle = '#1D4ED8'; rrect(c, 356, 94, 240, 48, 22); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.font = '800 17px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText((mainKeyword || '청년금융').trim().slice(0, 8), 476, 125);
+          // Rising chart bars inside card
+          const barH = [36, 56, 78, 100];
+          barH.forEach((bh, idx) => {
+            c.fillStyle = idx === 3 ? '#16A34A' : (idx === 2 ? '#2563EB' : '#93C5FD');
+            rrect(c, 392 + idx * 42, 254 - bh, 26, bh, 6); c.fill();
+          });
+          // Floating savings passbook + coin stack on right
+          c.fillStyle = '#EFF6FF'; rrect(c, 624, 134, 198, 146, 20); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE'; rrect(c, 646, 156, 96, 24, 12); c.fill();
+          c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('금리 · 혜택 비교', 694, 173);
+          c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
+          drawMiniIcon(c, 'money', 760, 232, 66);
         } else if (sceneType === 'smartphone_ai') {
           // Cute big smartphone with AI waveform & floating speech summary card
           c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
@@ -31987,7 +32035,8 @@ async function triggerRealPublish(payloadData = null) {
       // 3. 매거진급 고화질 PNG 3종 렌더링 (1200x675 실제 PNG — DB 오답노트 규칙 자동 반영!)
       const card3Meta = BlogEditorialImageStudio.getAdaptiveCardMeta(safeTopic);
       const isRankTopic = /top\s*\d|best\s*\d|인기순위|순위|추천|비교|파킹통장/i.test(safeTopic);
-      const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
+      const coverH2Tags = rawH2Texts.filter(h => !hasDbAvoidWord(h) && !/faq|자주 묻는 질문|질의응답|궁금하셨나요|마치며/i.test(h));
+      const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, coverH2Tags.length >= 2 ? coverH2Tags : rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
       const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, filteredSections.length >= 2 ? filteredSections : sections, activeTheme, filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems);
       const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, filteredChecklist.length >= 2 ? filteredChecklist : extractedChecklist, activeTheme, hasDbAvoidWord(checkpointH2Title) ? '' : checkpointH2Title);
 
@@ -32047,15 +32096,19 @@ async function triggerRealPublish(payloadData = null) {
         // 1) 로컬 본문에서 즉시 1차 한 장 요약 포스터 생성 (깜빡임 제로!)
         const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
-        const instantScene = /파킹|금리|통장|적금|예금|대출|연금/.test(safeTopic)
+        const instantScene = /파킹/.test(safeTopic)
           ? 'parking_finance'
-          : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
-            ? 'smartphone_ai'
-            : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
-              ? 'health_wellness'
-              : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'policy_benefit')));
-        const instantCatBadge = instantScene === 'parking_finance'
-          ? '금융 · 재테크'
+          : (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)
+            ? 'finance_asset'
+            : (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)
+              ? 'policy_benefit'
+              : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
+                ? 'smartphone_ai'
+                : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
+                  ? 'health_wellness'
+                  : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'policy_benefit')))));
+        const instantCatBadge = (instantScene === 'parking_finance' || instantScene === 'finance_asset')
+          ? (/청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크')
           : (instantScene === 'smartphone_ai'
             ? 'IT · 디지털 꿀팁'
             : (instantScene === 'health_wellness'
@@ -32063,7 +32116,9 @@ async function triggerRealPublish(payloadData = null) {
               : (instantScene === 'travel_trip' ? '여행 · 나들이' : '정책 · 생활금융')));
         const instantSteps = instantScene === 'parking_finance'
           ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
-          : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }];
+          : (instantScene === 'finance_asset'
+            ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'chart', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
+            : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }]);
         const instantPoster = {
           category_badge: instantCatBadge,
           speech_bubble: `${shortKw.slice(0, 9)},\n어떻게 활용할까?`,
@@ -37840,7 +37895,7 @@ function closeAllModals() {
 
     try { setSimulationSpeed(0.5); } catch (e) {}
 
-    try { generateFinalReport(state.topic); } catch (e) {}
+    try { if (typeof injectMediaVisualBlocks === 'function') injectMediaVisualBlocks(state.topic); } catch (e) {}
 
     try { setStageSize('default', true); } catch (e) {}
 
