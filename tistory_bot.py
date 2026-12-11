@@ -5694,13 +5694,16 @@ class InfographicPosterDataEngine:
                     blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
                     col["icon"] = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
 
-        # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지)
+        # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지) 및 tip 잔여물 정리
         p4 = poster.get("panel4")
-        if isinstance(p4, dict) and isinstance(p4.get("grid"), list):
-            for it in p4["grid"]:
-                if isinstance(it, dict):
-                    blob = f"{it.get('title', '')} {it.get('desc', '')}"
-                    it["icon"] = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+        if isinstance(p4, dict):
+            if isinstance(p4.get("grid"), list):
+                for it in p4["grid"]:
+                    if isinstance(it, dict):
+                        blob = f"{it.get('title', '')} {it.get('desc', '')}"
+                        it["icon"] = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+            if isinstance(p4.get("tip"), str):
+                p4["tip"] = re.sub(r"^하단\s*(?:\d+\s*[줄월]?\s*)?(?:꿀팁\s*[:\-]?\s*)?", "", p4["tip"]).strip()
 
         # panel5 checks, panel6 bullets 정리
         p5 = poster.get("panel5")
@@ -6079,7 +6082,7 @@ class InfographicPosterDataEngine:
       {{"icon": "항목3 내용에 맞는 아이콘", "title": "상황3(7자)", "desc": "설명 14자 이내"}},
       {{"icon": "항목4 내용에 맞는 아이콘", "title": "상황4(7자)", "desc": "설명 14자 이내"}}
     ],
-    "tip": "하단 1줄 꿀팁 (32자 이내)"
+    "tip": "독자를 위한 실전 한 줄 조언 (32자 이내)"
   }},
   "panel5": {{
     "title": "꼭 확인할 주의사항 (14자 이내)",
@@ -6098,7 +6101,7 @@ class InfographicPosterDataEngine:
     "lead": "기준 설명 1~2줄 (38자 이내)",
     "badge_top": "상단라벨(6자)",
     "badge_big": "핵심수치(6자)",
-    "badge_sub": "(보조표기)",
+    "badge_sub": "보조표기(7자이내)",
     "list_title": "핵심 대상·기준 (10자)",
     "bullets": ["핵심1(11자)", "핵심2(11자)", "핵심3(11자)", "핵심4(11자)"],
     "note": "※ 참고 한 줄 (26자 이내)"

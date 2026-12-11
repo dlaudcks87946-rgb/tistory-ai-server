@@ -30301,6 +30301,7 @@ async function triggerRealPublish(payloadData = null) {
           if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|고르는|찾는|맞는|부르는|부러지는)$/.test(w)) return true;
           if (/[가-힣]+(?:았|었|였)?다가$/.test(w)) return true;
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
+          if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
@@ -31873,30 +31874,30 @@ async function triggerRealPublish(payloadData = null) {
         c.fillStyle = shGrad;
         c.beginPath();
         c.moveTo(shX, shY - 86);
-        c.lineTo(shX + 78, shY - 56);
-        c.lineTo(shX + 68, shY + 30);
-        c.quadraticCurveTo(shX + 40, shY + 78, shX, shY + 94);
-        c.quadraticCurveTo(shX - 40, shY + 78, shX - 68, shY + 30);
-        c.lineTo(shX - 78, shY - 56);
+        c.lineTo(shX + 82, shY - 56);
+        c.lineTo(shX + 74, shY + 26);
+        c.quadraticCurveTo(shX + 52, shY + 76, shX, shY + 94);
+        c.quadraticCurveTo(shX - 52, shY + 76, shX - 74, shY + 26);
+        c.lineTo(shX - 82, shY - 56);
         c.closePath();
         c.fill(); c.stroke();
         // Inner white shield face
         c.fillStyle = '#EFF6FF';
         c.beginPath();
         c.moveTo(shX, shY - 68);
-        c.lineTo(shX + 60, shY - 44);
-        c.lineTo(shX + 52, shY + 22);
-        c.quadraticCurveTo(shX + 30, shY + 60, shX, shY + 74);
-        c.quadraticCurveTo(shX - 30, shY + 60, shX - 52, shY + 22);
-        c.lineTo(shX - 60, shY - 44);
+        c.lineTo(shX + 64, shY - 44);
+        c.lineTo(shX + 58, shY + 22);
+        c.quadraticCurveTo(shX + 42, shY + 60, shX, shY + 74);
+        c.quadraticCurveTo(shX - 42, shY + 60, shX - 58, shY + 22);
+        c.lineTo(shX - 64, shY - 44);
         c.closePath();
         c.fill();
         c.fillStyle = pal.deep; c.textAlign = 'center';
-        fitTextLine(c, p.panel6?.badge_top || '핵심 기준', shX, shY - 22, 92, 16, 11.5, '800');
+        fitTextLine(c, p.panel6?.badge_top || '핵심 기준', shX, shY - 26, 96, 15, 11, '800');
         const bigB = String(p.panel6?.badge_big || '필수 확인').trim();
-        fitTextLine(c, bigB, shX, shY + 16, 98, bigB.length >= 4 ? 25 : 30, 15, '900');
+        fitTextLine(c, bigB, shX, shY + 8, 102, bigB.length >= 4 ? 24 : 28, 14, '900');
         c.fillStyle = '#475569';
-        fitTextLine(c, p.panel6?.badge_sub || '', shX, shY + 44, 92, 14, 10.5, '700');
+        fitTextLine(c, p.panel6?.badge_sub || '', shX, shY + 34, 82, 12.5, 9.5, '700');
         // Cute stacked gold coins flanking bottom of shield ONLY for finance scenes
         if (p.scene_type === 'parking_finance' || p.scene_type === 'finance_asset') {
           [shX - 78, shX + 78].forEach(cx => {
