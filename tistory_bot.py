@@ -416,7 +416,7 @@ class DatabaseManager:
                     "TOP 5 추천/순위 글에 '단계별 실천 가이드' 본문과 화살표 단계 이미지가 나옴",
                     "TOP N·인기순위·추천 글은 반드시 실제 상품 1~5위 비교표와 개별 추천 리뷰로 작성하고, 2번 이미지는 실제 상품 1~3위 비교 카드로 생성",
                     "실천 가이드,단계별 절차,화면 보고 따라하기",
-                    "finance"
+                    ""
                 ),
                 (
                     "article_tone",
@@ -481,10 +481,25 @@ class DatabaseManager:
                     "한 장 요약 포스터는 반드시 원고 실제 본문의 소제목·비교표·체크 항목만 추출하며, 상품 비교가 아닌 글에 기본형·실속형·맞춤형·가성비 우수·가장 추천·수수료 문구를 절대 넣지 않음",
                     "기본형,실속형,맞춤형,기본 방식,추천 방식,가성비 우수",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "사회 이슈 · 사건 · 판결 · 범죄 · 뉴스",
+                    "사건·범죄·판결·사회 이슈 원고에 '보험금' 등 단어가 포함되었다고 정책·보험금융(policy_benefit) 도메인이나 '자격 확인·온라인 신청·어떻게 준비할까' 문구가 이미지에 출력됨",
+                    "사건·범죄·판결·사회 이슈 원고는 최우선으로 social_issue 도메인(사회·이슈 브리핑 일러스트·법원/뉴스 아이콘·사건 타임라인)을 적용하고, 신청·금융·상품 문구를 절대 혼입하지 않음",
+                    "자격 확인,온라인 신청,결과 조회,어떻게 준비할까,소득·재산 기준,공공데이터 동의",
+                    "social_issue"
                 )
             ]
             if cnt and int(cnt) > 0:
-                # 기존 DB에도 신규 핵심 규칙(6번째 등)은 중복 없이 보강
+                # 기존 DB에도 1번 규칙의 과도한 finance 고정 해제 및 신규 핵심 규칙 중복 없이 보강
+                try:
+                    if eng == "postgresql":
+                        cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
+                    else:
+                        cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
+                except Exception:
+                    pass
                 for cat, top, wrong, rule, avoid, dom in defaults[5:]:
                     if eng == "postgresql":
                         cur.execute("SELECT 1 FROM ai_mistake_notebook WHERE wrong_pattern = %s LIMIT 1", (wrong,))
@@ -1278,6 +1293,8 @@ class AgentKimPlanner:
 
     CATEGORY_TAG_MAP = {
 
+        "social_issue": ["사회이슈", "사건브리핑", "판결요약", "뉴스정리", "시사상식"],
+
         "policy_youth": ["청년지원금", "정부지원금", "청년도약계좌", "청년월세지원", "2026복지혜택"],
 
         "tech_ai": ["AI에이전트", "업무생산성", "인공지능도구", "ChatGPT", "2026트렌드"],
@@ -1292,10 +1309,25 @@ class AgentKimPlanner:
 
     }
 
+    SOCIAL_ISSUE_KEYWORDS = (
+        "살인", "사망", "징역", "선고", "판결", "재판", "구속", "체포", "기소",
+        "혐의", "피고인", "피해자", "가해자", "범행", "사건", "수사", "경찰",
+        "검찰", "법원", "탈북민", "폭행", "횡령", "배임", "마약", "음주운전",
+        "논란", "속보", "특검", "탄핵", "참사", "실종", "유죄", "무죄",
+        "집행유예", "실형", "항소", "상고", "벌금형", "누명", "범죄",
+        "전세사기", "보이스피싱", "성범죄", "불구속", "송치"
+    )
 
+    @classmethod
+    def is_social_issue_topic(cls, topic: str) -> bool:
+        t = (topic or "").lower()
+        return any(w in t for w in cls.SOCIAL_ISSUE_KEYWORDS)
 
     def detect_category(self, topic: str) -> str:
         t = topic.lower()
+        # 0. 사회 이슈 / 사건 / 재판 / 판결 (보험금 살인, 전세사기 등 금융·정책 오분류 최우선 차단)
+        if self.is_social_issue_topic(t):
+            return "social_issue"
         # 1. 건강 / 웰빙 / 의학 / 식습관 (역류성 식도염, 영양제 등)
         if any(w in t for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "건강", "탈모", "두통", "통증", "소화", "마그네슘"]):
             return "health_wellness"
@@ -1357,6 +1389,8 @@ class AgentKimPlanner:
 
 [절대 금지 규칙]:
 - '완벽 가이드', '누구나 쉽게 따라하는 3단계 실천법', '총정리: 필수 지침서' 같은 지루하고 뻔한 교과서식 기계어 절대 금지!
+- '충격', '경악', '대박', '무조건', '100% 보장' 등 검색엔진 저품질 위험 단어 절대 금지!
+- 사회 이슈·사건·판결 주제는 자극적인 낚시어나 '꿀팁·후기·신청·손해' 표현 없이 사실 중심의 담백하고 궁금증을 끄는 헤드라인으로 작성하세요.
 - 오직 순수 JSON 형식만 출력:
 {{"title": "독자의 호기심을 폭발시키는 매력적인 후킹 제목", "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]}}"""
 
@@ -1414,7 +1448,7 @@ class AgentKimPlanner:
 
         if ai_meta:
 
-            formatted_title = ai_meta["title"]
+            formatted_title = AgentLeeWriter.soften_risk_words(ai_meta["title"])
 
             tags = ai_meta["tags"]
 
@@ -1604,7 +1638,18 @@ class AgentLeeWriter:
         top_n_count = max(3, min(7, top_n_count))
 
         # 키워드 성격(의도)별 맞춤 글 구조 및 마무리 섹션 스타일 자동 판별 (기계적 체크리스트·실천가이드 끼워넣기 완전 제거!)
-        if is_ranking_topic:
+        if category == "social_issue" or AgentKimPlanner.is_social_issue_topic(low):
+            section_style_guide = """- [🚨 최우선 키워드 맞춤 구성 — 사회 이슈·사건·판결 브리핑형]:
+  * 이 글은 상품 추천이나 정부지원금 신청 안내가 아니라 **실제 뉴스·사건·판결을 알기 쉽게 정리하는 브리핑 글**입니다!
+  * ❌ **절대 금지**: '신청 방법', '자격 조건', '체크리스트', '실천 가이드', '추천 TOP', '공식 포털 신청' 같은 행정/상품 문구를 절대 넣지 마세요!
+  * ✅ **자연스러운 소제목 흐름**: ① 사건 발단과 핵심 경위 정리 → ② 주요 쟁점과 수사·피해 전개 → ③ 재판부 판단 및 선고 결과 요약 표(`<table>`) → ④ 제도적 시사점 및 궁금한 점 Q&A"""
+            category_specific_guide = """- [사회 이슈/사건/판결 브리핑 전문 지침]:
+  1) 반드시 위 `[실시간 최신 한국 뉴스·시장 동향 참고]`에 실제로 보도된 사실·금액·지역·형량만 정확히 인용하세요.
+  2) **보도에 없는 방송 프로그램명('그것이 알고 싶다' 등), 확인되지 않은 인물명·연도·세부 숫자를 절대 추측해서 지어내지 마세요!**
+  3) 표(`<table>`)나 본문 안에 `탈북민살인, 보험금사기`처럼 띄어쓰기를 없앤 태그형 단어를 넣지 말고 자연스러운 한국어 띄어쓰기로 작성하세요.
+  4) '충격', '경악', '대박' 등 자극적 저품질 위험어를 절대 쓰지 말고 차분하고 공감 가는 어조로 전달하세요."""
+
+        elif is_ranking_topic:
             section_style_guide = f"""- [🚨 최우선 키워드 맞춤 구성 — 추천 순위 · TOP {top_n_count} 리스트형]:
   * 제목이 'TOP {top_n_count} / 인기순위 / 추천'이므로 독자는 **실제 추천 상품 {top_n_count}가지가 각각 무엇이고 왜 좋은지**를 보러 들어왔습니다!
   * ❌ **절대 금지**: '단계별 실천 가이드', '화면 보고 따라하기', '신청 4단계 절차', '체크리스트' 같은 엉뚱한 가이드 소제목을 절대 만들지 마세요!
@@ -1721,7 +1766,8 @@ class AgentLeeWriter:
 1. 딱딱한 문어체 · AI 보고서 말투 · 가명 절대 금지:
    - ❌ 금지 어미/표현: `~합니다`, `~할 수 있습니다`, `~하는 것이 중요합니다`, `~제공합니다`, `~확인하시기 바랍니다`, `안녕하세요! 오늘은 ~ 총정리해 드립니다`, `실무자의 마지막 당부`, `초보자도 바로 적용할 수 있나요?` 같은 딱딱한 보고서/고객센터 말투 절대 금지!
    - ❌ 금지 소제목 형식: `1. ~`, `2. ~`, `3. ~` 같은 딱딱한 교과서 번호 매기기나 기계적인 `자주 묻는 질문(FAQ)` 대신, **실제 블로거가 쓰는 친근하고 궁금증을 끄는 소제목**을 쓰세요! (예: `막상 찾아보면 제일 헷갈리는 핵심부터 볼까요?`, `한눈에 비교해 보는 주요 상품과 조건`, `직접 챙겨보면서 알아둔 소소한 팁`, `혹시 이런 점도 궁금하셨나요?`)
-   - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 표 바로 아래에 한 줄로만 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 부드럽게 안내하세요.
+   - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 금융·상품 비교 글일 때는 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 표 바로 아래에 한 줄로만 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 부드럽게 안내하세요. (뉴스·이슈·일반 글이면 표 안에 실제 보도 사실과 구체적 항목을 자연스러운 띄어쓰기로 정리하세요!)
+   - ❌ **저품질 위험어·단어붙임·추측 인용 금지**: `충격`, `경악`, `대박`, `무조건`, `100% 보장`, `확정 수익`, `원금 보장`, `초특급` 단어 사용 절대 금지! 표와 본문에서 띄어쓰기를 없앤 해시태그 나열(예: `탈북민살인, 보험금사기`) 금지! 뉴스·사건 글에 보도에 없는 방송 프로그램명(`그것이 알고 싶다` 등)을 추측해 넣지 마세요.
    - ❌ **주제와 안 어울리는 '체크리스트' 강제 금지**: 날씨·정보·리뷰·생활 글에 억지로 체크리스트를 넣지 말고 키워드에 자연스럽게 어울리는 소제목으로 구성하세요.
    - ❌ 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지.
 
@@ -1741,7 +1787,7 @@ class AgentLeeWriter:
    - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
-   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,600자~3,800자 수준으로 충실하면서도 가볍게 읽히게 작성하세요."""
+   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 2,100자~3,000자 이상 되도록 각 소제목 아래 2~3개 문단으로 충실하게 작성하세요."""
 
         # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
         if engine == "claude" and ClaudeApiBridge.is_configured():
@@ -1786,6 +1832,39 @@ class AgentLeeWriter:
 
 
 
+    RISK_SOFTEN_MAP = (
+        ("무조건", "꼭"),
+        ("100% 보장", "안정적으로 기대"),
+        ("확정 수익", "기대 수익"),
+        ("원금 보장", "원금 보호"),
+        ("초특급", "특별한"),
+        ("경악", "놀라운"),
+        ("대박", "화제의"),
+        ("충격적인", "안타까운"),
+        ("충격적이고", "놀랍고"),
+        ("충격적이라", "놀라워"),
+        ("충격적이었", "놀라웠"),
+        ("충격적이다", "놀랍다"),
+        ("충격적임", "놀라움"),
+        ("충격적이", "놀랍"),
+        ("충격적", "놀라운"),
+        ("충격을 주", "안타까움을 주"),
+        ("충격을", "안타까움을"),
+        ("충격이", "파장이"),
+        ("충격은", "파장은"),
+        ("충격과", "안타까움과"),
+        ("충격", "파장"),
+    )
+
+    @classmethod
+    def soften_risk_words(cls, text: str) -> str:
+        if not text:
+            return text
+        out = text
+        for bad_w, good_w in cls.RISK_SOFTEN_MAP:
+            out = out.replace(bad_w, good_w)
+        return out
+
     @staticmethod
     def _ensure_html_complete(html: str, clean_topic: str) -> str:
         if not html:
@@ -1800,15 +1879,7 @@ class AgentLeeWriter:
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
 
         # 저품질 위험어 자동 순화 (발행 안전 0건 유지)
-        risk_soften_map = [
-            ("무조건", "꼭"),
-            ("100% 보장", "안정적으로 기대"),
-            ("확정 수익", "기대 수익"),
-            ("초특급", "특별한"),
-            ("경악", "놀라운"),
-        ]
-        for bad_w, good_w in risk_soften_map:
-            html = html.replace(bad_w, good_w)
+        html = AgentLeeWriter.soften_risk_words(html)
         
         # 최상위 wrapper div 점검
         if not html.startswith('<div class="tistory-content-wrapper"'):
@@ -5586,6 +5657,8 @@ class InfographicPosterDataEngine:
     @staticmethod
     def _detect_scene(topic: str) -> tuple:
         low = (topic or "").lower()
+        if AgentKimPlanner.is_social_issue_topic(low):
+            return ("social_issue", "사회 · 이슈 브리핑")
         if any(w in low for w in ["파킹통장", "파킹"]):
             return ("parking_finance", "금융 · 재테크")
         if any(w in low for w in ["청년도약", "청년미래"]):
@@ -5630,11 +5703,14 @@ class InfographicPosterDataEngine:
         """항목 텍스트의 실제 의미에 맞춰 오매칭된 아이콘(예: 자동차상해→home, 사진→plane)을 자동 교정"""
         cur = (current_icon or "").strip().lower()
         t = (text or "").lower()
-        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star"}
+        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star", "gavel", "news"}
 
         # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집' 오매칭 방지)
         t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집)", " ", t)
         semantic_rules = [
+            (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
+            (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
+            (["누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
@@ -5656,7 +5732,11 @@ class InfographicPosterDataEngine:
                 return cur
         if re.search(r"(?:^|\s)집(?:$|\s|을|에|에서)", t_clean):
             return cur if cur in {"home", "shield", "money"} else "home"
-        return cur if cur in valid else ("shield" if scene_type == "policy_benefit" else "check")
+        if cur in valid:
+            return cur
+        if scene_type == "social_issue":
+            return "news"
+        return "shield" if scene_type == "policy_benefit" else "check"
 
     @classmethod
     def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str) -> Dict:
@@ -5735,8 +5815,11 @@ class InfographicPosterDataEngine:
             t = _html_lib.unescape(t)
             return re.sub(r"\s+", " ", t).strip()
 
+        def _clean_short_phrase_local(text: str) -> str:
+            return re.sub(r'["\'“”‘’]+', '', cls._clean_short_phrase(text)).strip()
+
         def _fit_words(text: str, max_len: int) -> str:
-            s = cls._clean_short_phrase(text)
+            s = _clean_short_phrase_local(text)
             if not s:
                 return ""
             if len(s) <= max_len:
@@ -5749,14 +5832,23 @@ class InfographicPosterDataEngine:
                     picked.append(w)
                 else:
                     break
+            was_cut = len(picked) < len(words)
             out = " ".join(picked)
             if len(out) > max_len:
                 out = out[:max_len].strip()
-            # 끝이 조사(을/를/이/가/은/는/에/의)나 미완결 어절로 끊겼으면 정리
+                was_cut = True
+            # 끝이 조사(을/를/이/가/은/는/의/에/에게/로/와/과)나 미완결 어절·연결어미(-고/-워/-며/-서)로 끊겼으면 정리
             parts = out.split(" ")
-            while len(parts) > 1 and re.match(r"^[가-힣]+(?:을|를|이|가|은|는|에서|으로|라면|이면|하는|되는|인지|되는지)$", parts[-1]):
+            dangling_mods = {"거액", "무려", "애꿎은", "결국", "매우", "정말", "큰", "주요", "각종", "치밀한", "억울한", "주범"}
+            keep_go_words = {"선고", "해고", "사고", "재고", "참고", "보고", "경고", "원고", "피고", "광고", "공고"}
+            while len(parts) > 1 and (
+                parts[-1] in dangling_mods
+                or (was_cut and parts[-1] not in keep_go_words and re.match(r"^(?!.*(?:율|률|술|물|마을|가을|거울|겨울|하늘|마늘)$)[가-힣0-9]+(?:을|를|이|가|은|는|의|에|에게|께|와|과|로|도|만|에서|으로|부터|까지|라면|이면|하는|되는|인지|되는지|하고|이고|노리고|살해하고|씌워|되며|되어)$", parts[-1]))
+            ):
                 parts.pop()
-            return cls._clean_short_phrase(" ".join(parts)) or out
+            if len(parts) == 1 and parts[0] in dangling_mods:
+                return ""
+            return _clean_short_phrase_local(" ".join(parts)) or out
 
         short_kw_raw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic
         short_kw_parts = []
@@ -5794,12 +5886,12 @@ class InfographicPosterDataEngine:
                     tbl_rows.append([_fit_words(tds[0], 12), _fit_words(tds[1], 14), _fit_words(tds[2], 14)])
                 elif len(tds) == 2:
                     c0 = _fit_words(tds[0], 12)
-                    c1 = _fit_words(tds[1], 16)
-                    tbl_rows.append([c0, c1, "기준 확인"])
+                    c1 = _fit_words(tds[1], 22)
+                    tbl_rows.append([c0, c1, "사실 확인" if scene_type == "social_issue" else "기준 확인"])
             if len(ths) >= 3:
                 tbl_headers = [_fit_words(h, 9) for h in ths[:3]]
             elif len(ths) == 2:
-                tbl_headers = [_fit_words(ths[0], 9), _fit_words(ths[1], 11), "체크포인트"]
+                tbl_headers = [_fit_words(ths[0], 9), _fit_words(ths[1], 11), "핵심 확인" if scene_type == "social_issue" else "체크포인트"]
 
         if not tbl_headers:
             tbl_headers = ["핵심 항목", "기준 내용", "확인 사항"]
@@ -5814,6 +5906,30 @@ class InfographicPosterDataEngine:
             tbl_rows.append([_fit_words(head_part, 10), _fit_words(body_part, 14), "필수 확인"])
 
         scene_defaults = {
+            "social_issue": {
+                "steps": [{"icon": "news", "label": "사건 발단"}, {"icon": "alarm", "label": "수사·쟁점"}, {"icon": "gavel", "label": "판결 결과"}],
+                "p1_title": f"{short_kw}, 사건 개요",
+                "p2_title": "사건 핵심 한눈에 정리",
+                "p3_title": "핵심 쟁점 포인트 3가지",
+                "p4_title": "사건 전개 핵심 4가지",
+                "p4_tip": f"{short_kw} 사건의 주요 경위와 법원 판단 핵심을 정리했습니다.",
+                "p5_title": "꼭 짚어볼 핵심 쟁점!",
+                "p5_lead": "이번 사건에서 주목해야 할 4가지 핵심 사실입니다.",
+                "p5_warn_title": "판결 및 후속 경과 확인",
+                "p5_warn_desc": "공식 보도 및 재판부 선고 요지를 바탕으로 정리했습니다.",
+                "p6_title": "사건 시사점 및 확인 사항",
+                "p6_lead": "유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.",
+                "p6_badge_top": "핵심 브리핑",
+                "p6_badge_big": "사건 요약",
+                "p6_badge_sub": "(보도 기준)",
+                "p6_list_title": "주요 확인 포인트",
+                "p6_bullets": ["사건 발생 경위", "수사·진실 규명", "법원 선고 형량", "제도적 개선 과제"],
+                "p6_note": "※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.",
+                "bubble": f"{short_kw},\n무슨 사건일까?",
+                "callout": f"한눈에 정리하는\n{short_kw}\n핵심 브리핑!",
+                "takeaway": f"{short_kw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.",
+                "disclaimer": "※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다."
+            },
             "policy_benefit": {
                 "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
                 "p3_title": "핵심 점검 포인트 3가지",
@@ -5913,17 +6029,25 @@ class InfographicPosterDataEngine:
                 "tone": tones[i]
             })
 
-        # panel4 & panel5를 실제 <li> / <h2>에서 추출
+        # panel4 & panel5를 실제 <table> / <h2> / <li>에서 추출 (긴 문장 앞부분 잘림 방지)
+        def _extract_concise_pair(raw_item: str, idx: int) -> tuple:
+            if ":" in raw_item:
+                t_part, d_part = raw_item.split(":", 1)
+                return (_fit_words(t_part, 9) or f"포인트 {idx+1}", _fit_words(d_part, 16) or "본문 핵심 요약")
+            # 콜론이 없는 긴 문장은 표 행이나 H2 소제목이 있으면 우선 활용, 없으면 문장 끝 핵심 명사구/어절 추출
+            if idx < len(tbl_rows) and len(tbl_rows[idx]) >= 2:
+                return (_fit_words(tbl_rows[idx][0], 9) or f"핵심 {idx+1}", _fit_words(tbl_rows[idx][1], 16) or "본문 내용 참고")
+            if idx < len(h2s):
+                return (_fit_words(h2s[idx], 9) or f"핵심 {idx+1}", _fit_words(raw_item, 16) or "본문 핵심 요약")
+            return (f"핵심 포인트 {idx+1}", _fit_words(raw_item, 16) or f"{short_kw} 주요 내용")
+
         grid_items = []
         for i in range(4):
-            if i < len(lis):
-                raw_li = lis[i]
-                if ":" in raw_li:
-                    t_part, d_part = raw_li.split(":", 1)
-                else:
-                    t_part, d_part = _fit_words(raw_li, 8), raw_li
-                t_clean = _fit_words(t_part, 9) or f"포인트 {i+1}"
-                d_clean = _fit_words(d_part, 16) or "본문 내용 참고"
+            if i < len(tbl_rows) and len(tbl_rows[i]) >= 2 and (scene_type == "social_issue" or not any(":" in x for x in lis[:4])):
+                t_clean = _fit_words(tbl_rows[i][0], 9) or f"핵심 {i+1}"
+                d_clean = _fit_words(tbl_rows[i][1], 16) or "본문 핵심 정리"
+            elif i < len(lis):
+                t_clean, d_clean = _extract_concise_pair(lis[i], i)
             elif i < len(h2s):
                 t_clean = _fit_words(h2s[i], 9) or f"핵심 {i+1}"
                 d_clean = "본문 핵심 내용 요약"
@@ -5937,19 +6061,29 @@ class InfographicPosterDataEngine:
             })
 
         checks = []
-        for x in lis[:4]:
-            head = x.split(":", 1)[0].strip() if ":" in x else x
-            c_txt = _fit_words(head, 16)
-            if c_txt and c_txt not in checks:
-                checks.append(c_txt)
         for r in tbl_rows:
             if len(checks) >= 4:
                 break
-            c_txt = _fit_words(f"{r[0]} 기준 확인", 16)
-            if c_txt not in checks:
+            c_txt = _fit_words(r[1] if len(r) > 1 and len(r[1]) >= 4 else r[0], 16)
+            if c_txt and c_txt not in checks:
+                checks.append(c_txt)
+        for x in lis[:4]:
+            if len(checks) >= 4:
+                break
+            if ":" in x:
+                c_txt = _fit_words(x.split(":", 1)[0].strip(), 16)
+            else:
+                c_txt = _fit_words(x, 16)
+            if c_txt and c_txt not in checks:
+                checks.append(c_txt)
+        for h in h2s:
+            if len(checks) >= 4:
+                break
+            c_txt = _fit_words(h, 16)
+            if c_txt and c_txt not in checks:
                 checks.append(c_txt)
         while len(checks) < 4:
-            checks.append(f"{short_kw} 기준 확인 {len(checks)+1}")
+            checks.append(f"{short_kw} 핵심 요약 {len(checks)+1}")
 
         sub_head = _fit_words(h2s[0] if h2s else f"{short_kw} 핵심 정리", 24) or f"{short_kw} 핵심 정리"
         first_sent = re.split(r"(?<=[.!?])\s+", first_p)[0] if first_p else ""
@@ -5958,20 +6092,20 @@ class InfographicPosterDataEngine:
 
         return {
             "category_badge": cat_badge,
-            "speech_bubble": f"{short_kw},\n어떻게 준비할까?",
-            "side_callout": f"한눈에 정리하는\n{short_kw}\n핵심 요약!",
+            "speech_bubble": sd.get("bubble") or f"{short_kw},\n핵심이 뭘까?",
+            "side_callout": sd.get("callout") or f"한눈에 정리하는\n{short_kw}\n핵심 요약!",
             "main_keyword": short_kw,
             "sub_headline": sub_head,
             "subtitle": subtitle_txt,
             "scene_type": scene_type,
             "panel1": {
-                "title": f"{short_kw}, 핵심 정리",
+                "title": sd.get("p1_title") or f"{short_kw}, 핵심 정리",
                 "desc": p1_desc,
                 "steps": sd["steps"],
                 "footnote": "※ 본문 핵심 내용을 바탕으로 요약했습니다."
             },
             "panel2": {
-                "title": "핵심 기준 한눈에 비교",
+                "title": sd.get("p2_title") or "핵심 기준 한눈에 비교",
                 "headers": tbl_headers[:3],
                 "rows": tbl_rows[:3]
             },
@@ -5980,29 +6114,29 @@ class InfographicPosterDataEngine:
                 "cols": p3_cols
             },
             "panel4": {
-                "title": "핵심 적용 포인트 4가지",
+                "title": sd.get("p4_title") or "핵심 적용 포인트 4가지",
                 "grid": grid_items,
-                "tip": f"{short_kw}는 핵심 조건부터 순서대로 확인하면 실수를 줄일 수 있습니다."
+                "tip": sd.get("p4_tip") or f"{short_kw} 핵심 포인트를 순서대로 정리했습니다."
             },
             "panel5": {
-                "title": "꼭 확인할 주의사항!",
-                "lead": f"{short_kw} 진행 전 아래 4가지를 먼저 점검하세요.",
+                "title": sd.get("p5_title") or "꼭 확인할 주의사항!",
+                "lead": sd.get("p5_lead") or f"{short_kw} 관련 아래 4가지를 먼저 확인하세요.",
                 "checks": checks[:4],
-                "warning_title": "최신 공식 기준 확인은 필수!",
-                "warning_desc": "세부 조건은 시점에 따라 달라질 수 있습니다."
+                "warning_title": sd.get("p5_warn_title") or "최신 공식 기준 확인은 필수!",
+                "warning_desc": sd.get("p5_warn_desc") or "세부 조건은 시점에 따라 달라질 수 있습니다."
             },
             "panel6": {
                 "title": sd["p6_title"],
                 "lead": sd["p6_lead"],
-                "badge_top": "핵심 점검",
-                "badge_big": "필수 확인",
-                "badge_sub": "(최신 기준)",
+                "badge_top": sd.get("p6_badge_top") or "핵심 점검",
+                "badge_big": sd.get("p6_badge_big") or "필수 확인",
+                "badge_sub": sd.get("p6_badge_sub") or "(최신 기준)",
                 "list_title": sd["p6_list_title"],
                 "bullets": sd["p6_bullets"],
                 "note": sd["p6_note"]
             },
-            "takeaway": f"{short_kw}는 핵심 기준과 주의사항을 미리 확인하고 공식 안내에 맞춰 차근차근 진행하는 것이 가장 안전합니다.",
-            "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+            "takeaway": sd.get("takeaway") or f"{short_kw} 핵심 기준과 주요 내용을 미리 확인해 두면 실수를 줄일 수 있습니다.",
+            "disclaimer": sd.get("disclaimer") or "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
         }
 
     @classmethod
@@ -6017,9 +6151,21 @@ class InfographicPosterDataEngine:
         scene_type, cat_badge = cls._detect_scene(clean_topic + " " + clean_title)
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
-        step1_icon = "money" if scene_type in ("parking_finance", "finance_asset") else "book"
-        step2_icon = "car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else "calendar")
-        step3_icon = "hand_money" if scene_type in ("parking_finance", "finance_asset") else "check"
+        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else "book")
+        step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else "calendar"))
+        step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else "check")
+        scene_extra_guide = ""
+        if scene_type == "social_issue":
+            scene_extra_guide = """
+- **[🚨 최우선: 사회 이슈·사건·판결 브리핑 전용 지침]**:
+  * 이 주제는 사건·범죄·재판 브리핑입니다! **절대로** '자격 확인', '온라인 신청', '결과 조회', '어떻게 준비할까', '가입 전 확인', '공식 포털 신청', '소득·재산 기준', '상품 추천' 같은 행정/금융 문구를 넣지 마세요!
+  * `speech_bubble`: 사건 궁금증 질문(예: "무슨 사건일까?")
+  * `panel1.steps`: 반드시 사건 흐름 3단계(예: `사건 발단` -> `수사·쟁점` -> `판결 결과`)로 작성!
+  * `panel3`: 사건의 핵심 쟁점 3가지 (아이콘은 `news`, `alarm`, `gavel`, `shield` 등 사건 맥락에 맞게 선택)
+  * `panel4`: 사건 전개 또는 주요 팩트 4가지 (단, 본문 문장을 중간에서 자르지 말고 완결 명사구로!)
+  * `panel5`: 꼭 짚어볼 핵심 쟁점 4가지 + 판결/경과 요약
+  * `panel6`: 제도적 시사점·피해 예방 또는 사건 핵심 요약 (예: badge_top="핵심 브리핑", badge_big="사건 요약", badge_sub="(보도 기준)")"""
+
         if api_key and len(plain) >= 120:
             prompt = f"""당신은 한국의 인기 지식 인포그래픽('사회한장' 스타일) 전문 편집 디자이너입니다.
 아래 블로그 원고를 PPT 슬라이드가 아닌, 독자가 스마트폰에 저장해 두고 싶을 만큼 알차고 깔끔한 **'한 장 요약 인포그래픽 포스터(①~⑥ 6패널)'**용 JSON 데이터로 압축하세요.
@@ -6032,12 +6178,12 @@ class InfographicPosterDataEngine:
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
-2. **상품 비교 글이 아닌 경우(건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
-   - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 신청·자격·방법·건강·IT 글은 원고에 나온 핵심 3가지(예: 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
-   - `panel6`의 `bullets`도 건강/IT/정책 글에 엉뚱한 `수수료·유의사항`, `약관 및 세부 한도`를 쓰지 말고 원고 주제에 맞는 실제 확인 항목(예: 공단 홈페이지, 소득·재산 기준, 공공데이터 동의, 결과 알림 확인)을 쓰세요!
+2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
+   - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
+   - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
 3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
 4. 마크다운 기호(`**`, `##`) 절대 금지!
-5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`. 예: 자동차·운전·주행거리는 `car_coin`/`clock`, 상해·보장·보험·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
+5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
@@ -6110,7 +6256,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -6120,7 +6266,7 @@ class InfographicPosterDataEngine:
                             "maxOutputTokens": 4096,
                             "responseMimeType": "application/json"
                         }
-                    }, timeout=18)
+                    }, timeout=12)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -6233,6 +6379,11 @@ class HourlySelfResearchEngine:
             if leaked_fin:
                 score -= 25
                 issues.append(f"비금융 주제 포스터에 엉뚱한 금융 문구 혼입: {', '.join(leaked_fin)}")
+        if expected_scene == "social_issue":
+            leaked_admin = [w for w in ["자격 확인", "온라인 신청", "결과 조회", "소득·재산 기준", "공공데이터 동의", "어떻게 준비할까"] if w in poster_text_blob]
+            if leaked_admin:
+                score -= 35
+                issues.append(f"사회 이슈/사건 포스터에 엉뚱한 행정·신청 문구 혼입: {', '.join(leaked_admin)}")
 
         if re.search(r"top\s*\d|best\s*\d|인기순위|추천", topic, flags=re.I) and "실천 가이드" in poster_text_blob:
             score -= 15

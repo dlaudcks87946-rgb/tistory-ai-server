@@ -30294,6 +30294,8 @@ async function triggerRealPublish(payloadData = null) {
         // Remove dangling Korean connectives/modifiers/particles if truncated mid-sentence
         const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|매번|똑같이|덜컥)$/;
         const genuineEulNouns = /^(?:마을|가을|고을|노을|거울|겨울|바늘|하늘|마늘|그늘|비늘|이슬|구슬|과일|.*(?:율|률|술|물))$/;
+        const genuineHanNouns = /^(?:제한|기한|시한|권한|대한|북한|전환|반환|교환|소환|.*(?:한도|한국))$/;
+        const genuineGoNouns = /^(?:선고|해고|사고|재고|참고|보고|경고|원고|피고|광고|공고|창고|고고)$/;
         const isDanglingTail = (w, truncated = false) => {
           if (!w) return false;
           if (danglingSet.test(w)) return true;
@@ -30303,7 +30305,9 @@ async function triggerRealPublish(payloadData = null) {
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
           if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
-          if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서)$/.test(w)) return true;
+          if (truncated && !genuineHanNouns.test(w) && /[가-힣]{2,}(?:한|된|진|운)$/.test(w) && /(?:억울한|치밀한|계획한|엄중한|심각한|씌워진|가혹한|무거운|안타까운|끔찍한)$/.test(w)) return true;
+          if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
+          if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           return false;
         };
@@ -30407,12 +30411,18 @@ async function triggerRealPublish(payloadData = null) {
         return out || trimKoreanPhrase(text, maxChars);
       }
 
+      function isSocialIssueTopic(topic) {
+        const t = (topic || '').toLowerCase();
+        return /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|피해자|가해자|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱|성범죄|불구속|송치/.test(t);
+      }
+
       function detectVisualDomain(topic) {
         const t = (topic || '').toLowerCase();
         const isInsuranceTopic = /보험|실손|실비|건보|건강보험|피부양자/.test(t);
         const isTaxTopic = /증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급|절세|비과세/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const DOMAIN_META = {
+          social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
           phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: '스마트폰 실전 가이드' },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
@@ -30421,12 +30431,17 @@ async function triggerRealPublish(payloadData = null) {
           finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
           living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
         };
-        // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙을 최우선 적용!
+        // 0. 사회 이슈·사건·판결 주제는 '보험금' 등의 단어가 섞여 있어도 정책/금융으로 오분류하지 않고 최우선 브리핑 도메인 적용!
+        if (isSocialIssueTopic(t)) {
+          return DOMAIN_META.social_issue;
+        }
+        // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙 적용 (과도하게 포괄적인 단어 제외)
+        const genericStopToks = new Set(['추천', '비교', '순위', '인기', '인기순위', '최신', '포스터', '썸네일', '리뷰', '정리', '요약', '방법', '가이드']);
         try {
           const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
           for (const r of rules) {
-            if (r && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
-              const toks = r.topic.toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2);
+            if (r && r.category === 'image_mismatch' && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
+              const toks = r.topic.toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2 && !genericStopToks.has(w));
               if (toks.some(tok => t.includes(tok))) {
                 return DOMAIN_META[r.preferred_domain];
               }
@@ -30741,6 +30756,59 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#059669'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('✓ 핵심 조건 확인', -50, 123);
 
+        } else if (domainKey === 'social_issue') {
+          // Editorial News Briefing Card + Timeline + Magnifying Glass Badge
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
+          rrect(c, -148, -134, 248, 266, 22);
+          c.fillStyle = '#FFFFFF'; c.fill();
+          c.strokeStyle = '#E2E8F0'; c.lineWidth = 2; c.stroke();
+          c.restore();
+
+          // Header badge
+          rrect(c, -122, -104, 122, 24, 12); c.fillStyle = '#DBEAFE'; c.fill();
+          c.fillStyle = '#1E40AF'; c.font = '800 11px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('핵심 경위 브리핑', -61, -88);
+
+          // Timeline nodes
+          const tlColors = ['#3B82F6', '#F59E0B', '#DC2626'];
+          c.strokeStyle = '#E2E8F0'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(-104, -46); c.lineTo(-104, 58); c.stroke();
+          for (let r = 0; r < 3; r++) {
+            const ry = -46 + r * 52;
+            c.fillStyle = tlColors[r];
+            c.beginPath(); c.arc(-104, ry, 9, 0, Math.PI * 2); c.fill();
+            rrect(c, -80, ry - 8, 146, 9, 4.5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -80, ry + 8, 102, 7, 3.5); c.fillStyle = '#E2E8F0'; c.fill();
+          }
+
+          // Floating Magnifying Glass Lens right-bottom
+          c.save();
+          c.translate(82, 28);
+          c.shadowColor = 'rgba(30, 64, 175, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+          c.fillStyle = '#EFF6FF'; c.beginPath(); c.arc(0, 0, 56, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#1E40AF'; c.lineWidth = 7; c.stroke();
+          c.restore();
+          c.save();
+          c.translate(82, 28);
+          c.strokeStyle = '#1E293B'; c.lineWidth = 10; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(40, 40); c.lineTo(74, 74); c.stroke();
+          // Document lines inside lens
+          rrect(c, -26, -20, 52, 8, 4); c.fillStyle = '#3B82F6'; c.fill();
+          rrect(c, -26, -2, 42, 7, 3.5); c.fillStyle = '#94A3B8'; c.fill();
+          rrect(c, -26, 14, 34, 7, 3.5); c.fillStyle = '#CBD5E1'; c.fill();
+          c.restore();
+
+          // Soft briefing pill bottom-left
+          c.save();
+          c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 18; c.shadowOffsetY = 8;
+          rrect(c, -124, 96, 148, 44, 14);
+          c.fillStyle = '#F8FAFC'; c.fill();
+          c.strokeStyle = '#CBD5E1'; c.lineWidth = 1.5; c.stroke();
+          c.restore();
+          c.fillStyle = '#1E293B'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('사실 관계 요약', -50, 123);
+
         } else {
           // Warm Editorial Notebook + Ceramic Coffee Cup
           c.save();
@@ -30981,6 +31049,25 @@ async function triggerRealPublish(payloadData = null) {
       // 키워드 성격별 3번째 에디토리얼 카드 & 숏폼 4컷 자동 매핑 (기계적 체크리스트 끼워넣기 제거!)
       function getAdaptiveCardMeta(topic) {
         const low = (topic || '').toLowerCase();
+        if (isSocialIssueTopic(low)) {
+          return {
+            eyebrow: 'ISSUE BRIEFING · 사건·쟁점 핵심 요약',
+            titleSuffix: '핵심 브리핑',
+            caption: `▲ 한눈에 정리하는 ${topic} 핵심 브리핑`,
+            footerLabel: '사건 경위 및 핵심 쟁점 요약',
+            badgeChar: '!',
+            fileTag: '03_이슈핵심브리핑',
+            shortsHeading: '📌 사건 핵심 쟁점 3가지',
+            shortsLabel: '📌 4컷 — 핵심 쟁점 3선 순차 팝업 (13.6~18.6초)',
+            shortsIcon: '📌',
+            fallbackItems: [
+              { title: '사건 발단과 핵심 경위', desc: '이번 사건이 어떻게 시작되었는지 주요 경과를 먼저 짚어보세요.' },
+              { title: '수사 과정과 핵심 쟁점', desc: '사실 관계가 밝혀진 결정적 단서와 핵심 쟁점을 정리했습니다.' },
+              { title: '재판부 판단 및 선고 결과', desc: '법원이 판결에서 강조한 양형 이유와 최종 선고 형량입니다.' },
+              { title: '제도적 시사점과 예방', desc: '유사 피해나 악용을 막기 위해 보완된 제도 기준을 확인하세요.' }
+            ]
+          };
+        }
         if (/날씨|기온|비 예보|눈 예보|장마|태풍|미세먼지|초미세먼지|황사|자외선|일교차|폭염|한파|옷차림|기상|예보/.test(low)) {
           return {
             eyebrow: 'DAILY WEATHER BRIEF · 오늘의 핵심 요약',
@@ -31355,6 +31442,26 @@ async function triggerRealPublish(payloadData = null) {
             c.fillStyle = '#FFFFFF';
             rrect(c, -r * 0.46, -r * 0.42, sz * 0.46, sz * 0.16, 2); c.fill();
             break;
+          case 'news':
+            c.fillStyle = '#FFFFFF';
+            rrect(c, -r * 0.78, -r * 0.78, sz * 0.78, sz * 0.82, 6); c.fill(); c.stroke();
+            c.fillStyle = '#3B82F6';
+            rrect(c, -r * 0.54, -r * 0.54, sz * 0.54, r * 0.34, 3); c.fill();
+            c.fillStyle = '#94A3B8';
+            rrect(c, -r * 0.54, 0, sz * 0.54, r * 0.14, 2); c.fill();
+            rrect(c, -r * 0.54, r * 0.32, sz * 0.38, r * 0.14, 2); c.fill();
+            break;
+          case 'gavel':
+            c.save();
+            c.rotate(-0.45);
+            c.fillStyle = '#B45309';
+            rrect(c, -r * 0.58, -r * 0.52, sz * 0.58, r * 0.46, 5); c.fill(); c.stroke();
+            c.fillStyle = '#D97706';
+            rrect(c, -r * 0.12, -r * 0.06, r * 0.24, r * 0.86, 4); c.fill(); c.stroke();
+            c.restore();
+            c.fillStyle = '#475569';
+            rrect(c, -r * 0.72, r * 0.58, sz * 0.72, r * 0.24, 4); c.fill(); c.stroke();
+            break;
           case 'check':
             c.fillStyle = '#22C55E';
             c.beginPath(); c.arc(0, 0, r * 0.78, 0, Math.PI * 2); c.fill(); c.stroke();
@@ -31544,6 +31651,23 @@ async function triggerRealPublish(payloadData = null) {
           });
           c.beginPath(); c.roundRect ? c.roundRect(504, 206, 190, 48, 24) : rrect(c, 504, 206, 190, 48, 24); c.fill();
           c.restore();
+        } else if (sceneType === 'social_issue') {
+          // News briefing board + magnifying glass + gavel
+          c.fillStyle = '#FFFFFF'; rrect(c, 378, 88, 224, 198, 20); c.fill(); c.stroke();
+          c.fillStyle = '#1E40AF'; rrect(c, 378, 88, 224, 44, 20); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.font = '800 16px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('핵심 브리핑', 490, 117);
+          c.fillStyle = '#CBD5E1';
+          rrect(c, 404, 154, 172, 12, 6); c.fill();
+          rrect(c, 404, 180, 146, 12, 6); c.fill();
+          rrect(c, 404, 206, 158, 12, 6); c.fill();
+          rrect(c, 404, 232, 116, 12, 6); c.fill();
+          // Gavel card on right
+          c.fillStyle = '#EFF6FF'; rrect(c, 632, 134, 182, 146, 20); c.fill(); c.stroke();
+          drawMiniIcon(c, 'gavel', 723, 194, 72);
+          c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('사건 · 판결 요약', 723, 256);
+          drawMiniIcon(c, 'news', 356, 224, 58);
         } else {
           // Policy / living smart desk scene
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();
@@ -31579,26 +31703,26 @@ async function triggerRealPublish(payloadData = null) {
         c.fillRect(0, 0, W, H);
 
         // 1. Top Cute Illustrated Webtoon Banner
-        drawPosterHeaderScene(c, p.scene_type || 'parking_finance', W, p.main_keyword || '');
+        drawPosterHeaderScene(c, p.scene_type || 'shopping_living', W, p.main_keyword || '');
 
         // Category Pill top-left
         const catTxt = p.category_badge || '핵심 요약';
-        c.font = '800 22px Pretendard, sans-serif';
-        const catW = c.measureText(catTxt).width + 38;
-        rrect(c, 22, 18, catW, 44, 14);
+        c.font = '800 19.5px Pretendard, sans-serif';
+        const catW = Math.min(208, c.measureText(catTxt).width + 30);
+        rrect(c, 20, 18, catW, 42, 13);
         c.fillStyle = pal.deep; c.fill();
         c.fillStyle = '#FFFFFF'; c.textAlign = 'center';
-        c.fillText(catTxt, 22 + catW / 2, 47);
+        fitTextLine(c, catTxt, 20 + catW / 2, 45, catW - 16, 19.5, 13, '800');
 
-        // Comic Speech Bubble above character
+        // Comic Speech Bubble above character (placed cleanly right of Category Pill so they never overlap!)
         const sbLines = String(p.speech_bubble || '어떻게 시작하면\n좋을까?').split('\n').slice(0, 2);
         c.save();
         c.fillStyle = '#FFFFFF'; c.strokeStyle = '#1E293B'; c.lineWidth = 3;
-        rrect(c, 212, 18, 250, 96, 36); c.fill(); c.stroke();
+        rrect(c, 242, 18, 242, 94, 34); c.fill(); c.stroke();
         // Bubble pointer tail
-        c.beginPath(); c.moveTo(256, 113); c.lineTo(234, 134); c.lineTo(280, 113); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(276, 111); c.lineTo(246, 135); c.lineTo(300, 111); c.closePath(); c.fill(); c.stroke();
         c.fillStyle = '#1E293B'; c.textAlign = 'center';
-        sbLines.forEach((ln, i) => fitTextLine(c, ln, 337, 57 + i * 30, 220, 22, 14, '800'));
+        sbLines.forEach((ln, i) => fitTextLine(c, ln, 363, 56 + i * 30, 212, 21, 13.5, '800'));
         c.restore();
 
         // Top-right Callout Box
@@ -32045,7 +32169,7 @@ async function triggerRealPublish(payloadData = null) {
       let checkpointH2Title = '';
       const extractedChecklist = [];
 
-      const isTechOrHealth = /날씨|기온|미세먼지|강수|폭우|폭설|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
+      const isTechOrHealth = /살인|사망|징역|선고|판결|재판|사건|수사|탈북민|범죄|날씨|기온|미세먼지|강수|폭우|폭설|옷차림|갤럭시|아이폰|통화|녹음|음질|배터리|카톡|스마트폰|식도염|역류|베개|영양제|수면|건강|ai|gpt|파이썬|코딩|맛집|카페|추천|비교/i.test(safeTopic);
       const hasBadFinanceLeak = (str) => /공적연금|금융소득|사업자등록증|피부양자|임의계속가입|내 돈 지키는/i.test(str || '');
 
       const cleanCardStr = (s) => (s || '')
@@ -32258,28 +32382,35 @@ async function triggerRealPublish(payloadData = null) {
         // 1) 로컬 본문에서 즉시 1차 한 장 요약 포스터 생성 (깜빡임 제로!)
         const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
-        const instantScene = /파킹/.test(safeTopic)
-          ? 'parking_finance'
-          : (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)
-            ? 'finance_asset'
-            : (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)
-              ? 'policy_benefit'
-              : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
-                ? 'smartphone_ai'
-                : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
-                  ? 'health_wellness'
-                  : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'policy_benefit')))));
-        const instantCatBadge = (instantScene === 'parking_finance' || instantScene === 'finance_asset')
-          ? (/청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크')
-          : (instantScene === 'smartphone_ai'
-            ? 'IT · 디지털 꿀팁'
-            : (instantScene === 'health_wellness'
-              ? '건강 · 생활습관'
-              : (instantScene === 'travel_trip'
-                ? '여행 · 나들이'
-                : (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)
-                  ? '정책 · 세무금융'
-                  : (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic) ? '정책 · 보험금융' : '정책 · 생활금융')))));
+        const isIssueTopic = /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
+        const instantScene = isIssueTopic
+          ? 'social_issue'
+          : (/파킹/.test(safeTopic)
+            ? 'parking_finance'
+            : (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)
+              ? 'finance_asset'
+              : (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)
+                ? 'policy_benefit'
+                : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
+                  ? 'smartphone_ai'
+                  : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
+                    ? 'health_wellness'
+                    : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'shopping_living'))))));
+        const instantCatBadge = instantScene === 'social_issue'
+          ? '사회 · 이슈 브리핑'
+          : ((instantScene === 'parking_finance' || instantScene === 'finance_asset')
+            ? (/청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크')
+            : (instantScene === 'smartphone_ai'
+              ? 'IT · 디지털 꿀팁'
+              : (instantScene === 'health_wellness'
+                ? '건강 · 생활습관'
+                : (instantScene === 'travel_trip'
+                  ? '여행 · 나들이'
+                  : (instantScene === 'shopping_living'
+                    ? '생활 · 핵심정리'
+                    : (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)
+                      ? '정책 · 세무금융'
+                      : (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic) ? '정책 · 보험금융' : '정책 · 생활금융')))))));
         const instantShortKw = BlogEditorialImageStudio.trimKoreanPhrase
           ? BlogEditorialImageStudio.trimKoreanPhrase(shortKw, 12)
           : shortKw.slice(0, 12);
@@ -32292,11 +32423,13 @@ async function triggerRealPublish(payloadData = null) {
           if (sents[0] && sents[0].length <= maxLen + 8) return sents[0];
           return trimSafe(clean, maxLen);
         };
-        const instantSteps = instantScene === 'parking_finance'
-          ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
-          : (instantScene === 'finance_asset'
-            ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'chart', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
-            : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }]);
+        const instantSteps = instantScene === 'social_issue'
+          ? [{ icon: 'news', label: '사건 발단' }, { icon: 'alarm', label: '수사·쟁점' }, { icon: 'gavel', label: '판결 결과' }]
+          : (instantScene === 'parking_finance'
+            ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
+            : (instantScene === 'finance_asset'
+              ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'chart', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
+              : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }]));
         const instantP2Headers = (tableHeaders && tableHeaders.length >= 3) ? tableHeaders : ['구분', '핵심 기준', '세부 조건'];
         const instantP2Rows = top3Cols.length >= 3
           ? top3Cols.map(x => {
@@ -32306,37 +32439,41 @@ async function triggerRealPublish(payloadData = null) {
               return [trimSafe(c0, 12), trimSafe(c1, 14), trimSafe(c2, 16)];
             })
           : [['핵심 기준', '기본 조건', '세부 확인'], ['활용도', '일반 수준', '맞춤 적용'], ['유의점', '사전 점검', '공식 확인']];
-        const instantP3Icons = (instantScene === 'health_wellness')
-          ? ['heart', 'shield', 'check']
-          : (instantScene === 'smartphone_ai'
-            ? ['phone', 'gear', 'sparkle']
-            : (instantScene === 'travel_trip'
-              ? ['plane', 'calendar', 'check']
-              : ['bank', 'star', 'shield']));
-        const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
-        const instantP6Bullets = (instantScene === 'parking_finance' || instantScene === 'finance_asset')
-          ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
-          : (instantScene === 'health_wellness'
-            ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
+        const instantP3Icons = instantScene === 'social_issue'
+          ? ['news', 'alarm', 'gavel']
+          : ((instantScene === 'health_wellness')
+            ? ['heart', 'shield', 'check']
             : (instantScene === 'smartphone_ai'
-              ? ['OS 최신 업데이트', '앱 권한 설정 확인', '데이터 백업 점검', '기기별 메뉴 확인']
-              : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인']));
+              ? ['phone', 'gear', 'sparkle']
+              : (instantScene === 'travel_trip'
+                ? ['plane', 'calendar', 'check']
+                : ['bank', 'star', 'shield'])));
+        const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
+        const instantP6Bullets = instantScene === 'social_issue'
+          ? ['사건 발생 경위', '수사·진실 규명', '법원 선고 형량', '제도적 보완점']
+          : ((instantScene === 'parking_finance' || instantScene === 'finance_asset')
+            ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
+            : (instantScene === 'health_wellness'
+              ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
+              : (instantScene === 'smartphone_ai'
+                ? ['OS 최신 업데이트', '앱 권한 설정 확인', '데이터 백업 점검', '기기별 메뉴 확인']
+                : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])));
         const instantPoster = {
           category_badge: instantCatBadge,
-          speech_bubble: `${instantShortKw},\n어떻게 활용할까?`,
+          speech_bubble: instantScene === 'social_issue' ? `${instantShortKw},\n무슨 사건일까?` : `${instantShortKw},\n어떻게 활용할까?`,
           side_callout: `한눈에 정리하는\n${instantShortKw}\n핵심 요약!`,
           main_keyword: instantShortKw,
           sub_headline: trimSafe(rawH2Texts[0] || safeTopic, 26),
           subtitle: firstCompleteSent(firstP || `${safeTopic} 핵심 정보를 한 장으로 정리했습니다.`, 38),
           scene_type: instantScene,
-          panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP || `${instantShortKw}의 핵심 포인트와 활용법을 정리했습니다.`, 52), steps: instantSteps, footnote: '※ 본문 핵심 기준을 바탕으로 한눈에 정리했습니다.' },
-          panel2: { title: '한눈에 보는 핵심 비교', headers: instantP2Headers, rows: instantP2Rows },
-          panel3: { title: '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '핵심 기준', tone: 'pink' }, { header: '포인트 3', icon: 'check', desc: '내 상황 맞춤\n실전 적용', tag: isRankTopic ? '가장 추천' : '핵심 적용', tone: 'blue' }] },
-          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : '실전 체크포인트', grid: instantChecklistSrc.map((x, i) => ({ icon: ['calendar', 'check', 'shield', 'book'][i], title: trimSafe(x.title, 12), desc: trimSafe(x.desc, 22) })), tip: '위 기준을 순서대로 확인하면 실수 없이 준비할 수 있습니다.' },
-          panel5: { title: '꼭 확인할 주의사항!', lead: '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantChecklistSrc.map(x => trimSafe(x.title, 16)), warning_title: '세부 조건·최신 기준 확인은 필수!', warning_desc: '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
-          panel6: { title: '안전·핵심 기준 체크', lead: '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: '핵심 점검', badge_big: '필수 확인', badge_sub: '(최신 기준)', list_title: '확인할 포인트', bullets: instantP6Bullets, note: '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
-          takeaway: `${shortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`,
-          disclaimer: '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
+          panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP || `${instantShortKw}의 핵심 포인트를 정리했습니다.`, 52), steps: instantSteps, footnote: '※ 본문 핵심 내용을 바탕으로 한눈에 정리했습니다.' },
+          panel2: { title: instantScene === 'social_issue' ? '사건 핵심 한눈에 정리' : '한눈에 보는 핵심 비교', headers: instantP2Headers, rows: instantP2Rows },
+          panel3: { title: instantScene === 'social_issue' ? '핵심 쟁점 포인트 3가지' : '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: instantP3Icons[0], desc: '핵심 내용\n먼저 파악', tag: '핵심 확인', tone: 'gray' }, { header: '포인트 2', icon: instantP3Icons[1], desc: '주요 쟁점\n세부 정리', tag: '핵심 쟁점', tone: 'pink' }, { header: '포인트 3', icon: instantP3Icons[2], desc: '최종 결과\n핵심 요약', tag: isRankTopic ? '가장 추천' : '핵심 요약', tone: 'blue' }] },
+          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : '실전 체크포인트'), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i]), title: trimSafe(x.title, 12), desc: trimSafe(x.desc, 22) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 준비할 수 있습니다.' },
+          panel5: { title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : '꼭 확인할 주의사항!', lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantChecklistSrc.map(x => trimSafe(x.title, 16)), warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : '세부 조건·최신 기준 확인은 필수!', warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
+          panel6: { title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : '안전·핵심 기준 체크', lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : '핵심 점검', badge_big: instantScene === 'social_issue' ? '사건 요약' : '필수 확인', badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : '(최신 기준)', list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : '확인할 포인트', bullets: instantP6Bullets, note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
+          takeaway: instantScene === 'social_issue' ? `${shortKw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.` : `${shortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`,
+          disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
         };
         const instantPosterPng = BlogEditorialImageStudio.renderOnePageInfographicPng(instantPoster, activeTheme);
         const figPoster = createFigure(2, instantPosterPng, `▲ 한 장으로 끝내는 ${safeTopic} 핵심 요약 포스터 (저장 추천!)`, '02_한장요약포스터', true);
