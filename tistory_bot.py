@@ -473,6 +473,14 @@ class DatabaseManager:
                     "포스터 비교표는 원고의 실제 열 제목과 완결된 셀 문구를 그대로 반영해 '기본 선택/추천 선택'·'자동 요약 중입니다...'·말줄임표(...)를 금지하고, 썸네일 해시태그는 쉼표·관형절 경계 기준 완결 명사구로만 추출",
                     "기본 선택,추천 선택,자동 요약 중입니다",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 · 비교표 · 비상품 주제",
+                    "건강보험·정책·IT·건강 등 비상품 주제 포스터에 '기본형·실속형·맞춤형', '기본 방식·추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 상품 판매형 템플릿 문구가 혼입됨",
+                    "한 장 요약 포스터는 반드시 원고 실제 본문의 소제목·비교표·체크 항목만 추출하며, 상품 비교가 아닌 글에 기본형·실속형·맞춤형·가성비 우수·가장 추천·수수료 문구를 절대 넣지 않음",
+                    "기본형,실속형,맞춤형,기본 방식,추천 방식,가성비 우수",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1354,38 +1362,31 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]
-            res = None
+            models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
-                    r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1024}}, timeout=10)
+                    r = requests.post(
+                        url,
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1024, "responseMimeType": "application/json"},
+                        },
+                        timeout=8,
+                    )
                     if r.status_code == 200:
-                        res = r
-                        break
+                        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                        text = re.sub(r"^```(?:json)?\s*", "", text.strip())
+                        text = re.sub(r"```\s*$", "", text.strip())
+                        m_obj = re.search(r"\{.*\}", text, flags=re.S)
+                        if m_obj:
+                            data = json.loads(m_obj.group(0))
+                            if data.get("title") and data.get("tags"):
+                                return data
                 except Exception:
                     continue
-            if res is None:
-                return None
-
-            if res.status_code == 200:
-
-                text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-
-                text = re.sub(r"^```(?:json)?\s*", "", text.strip())
-
-                text = re.sub(r"```\s*$", "", text.strip())
-
-                data = json.loads(text)
-
-                if data.get("title") and data.get("tags"):
-
-                    return data
-
         except Exception:
-
             pass
-
         return None
 
 
@@ -1755,21 +1756,15 @@ class AgentLeeWriter:
         if not api_key:
             return None
 
-        # 검증된 초고속 정상 응답 모델 순서 (gemini-3.5-flash-lite 0.9초 우선 + 503 혼잡 시 즉시 다중 폴백)
-        models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
+        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 503 시 즉시 다음 모델 폴백)
+        models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                 res = requests.post(url, json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"temperature": 0.82, "maxOutputTokens": 8192}
-                }, timeout=45)
-                if res.status_code == 503:
-                    time.sleep(1.2)
-                    res = requests.post(url, json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": 0.82, "maxOutputTokens": 8192}
-                    }, timeout=45)
+                }, timeout=28)
                 if res.status_code == 200:
                     data = res.json()
                     candidate = data.get("candidates", [{}])[0]
@@ -4908,7 +4903,7 @@ class MediaAndVoiceStudio:
                         "message": f"✨ Claude({c_model}) 고퀄리티 리라이팅 완료! (문장 {changed_pct}% 자연스럽게 교체 · 이미지 유지)"
                     }
 
-        for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5220,7 +5215,7 @@ class ArticleFactCheckEngine:
 
 임무:
 1. 위 원고 본문에 실제로 등장하는 구체적인 수치(금액, 비율, 기한, 온도, 스펙), 제도/규정, 설정 경로, 공식 기관명, 단정적 주장을 4~6개 뽑아 하나씩 사실 여부를 엄격히 검증하세요.
-2. **오류("error") 판정 기준 (중요!)**: 명백히 틀린 수치·월·규정·기관명·허위 사실·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요.
+2. **오류("error") 판정 기준 (매우 엄격!)**: 100% 확신할 수 있는 명백히 틀린 수치·월·기관명·허위 사실·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요. 한국 특유의 세부 법령·행정 규정(예: 건강보험 피부양자 소득 기준 초과 시 부부 동반 탈락 규정, 지자체별 차등 기준 등)처럼 본인이 100% 확신하기 어렵거나 예외·시점 조건이 있는 내용은 절대 함부로 `"error"`로 단정하지 말고 `"verified"` 또는 `"caution"`으로 판정하세요.
 3. **무한 트집 금지 (중요!)**: 금리·가격·날씨·일정처럼 변동될 수 있는 항목이라도, 원고 본문이나 표 하단에 이미 `'내외'`, `'대'`, `'기준'`, `'가입/외출 전 공식 앱·홈페이지에서 최신 확인'` 같은 안내가 자연스럽게 포함되어 있다면 안전하게 작성된 것이므로 **`"verified"`**로 판정하세요! 그런 안내가 전혀 없이 변동 수치를 100% 확정된 것처럼 단정한 경우에만 `"caution"`으로 표시하세요.
 4. 사실과 부합하고 안전하게 작성된 핵심 항목은 `"verified"`(사실 확인됨)로 표시하세요.
 5. `error`가 0건이고 `caution`이 1건 이하라면 `overall_score`는 88~98점, `overall_verdict`는 `"발행 안전"`으로 판정하세요.
@@ -5240,13 +5235,13 @@ class ArticleFactCheckEngine:
   ]
 }}"""
 
-            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
                         "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 1800}
-                    }, timeout=25)
+                        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 2500}
+                    }, timeout=20)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -5346,7 +5341,7 @@ class ArticleFactCheckEngine:
 원본 HTML:
 {stripped_html[:12000]}"""
 
-        for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5481,7 +5476,7 @@ class LiveSiteCustomizerEngine:
   "custom_html": ""
 }}"""
 
-            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
+            for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5637,26 +5632,30 @@ class InfographicPosterDataEngine:
         t = (text or "").lower()
         valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star"}
 
-        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선)
+        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집' 오매칭 방지)
+        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집)", " ", t)
         semantic_rules = [
-            (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브"], "car_coin", {"car_coin", "shield", "clock"}),
+            (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
-            (["주택", "집", "월세", "전세", "주거", "아파트", "청약", "임대", "이사"], "home", {"home", "shield", "money"}),
-            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰"], "phone", {"phone", "check", "mic"}),
+            (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
+            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet"}),
+            (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone"}),
             (["비용", "보험료", "수수료", "할인", "환급", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
             (["금리", "이자", "통장", "계좌", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "wallet", "chart"}),
             (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보"], "shield", {"shield", "car_coin", "heart", "check", "phone"}),
-            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이"], "heart", {"heart", "shield", "home"}),
-            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증"], "check", {"check", "book", "phone", "shield"}),
+            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년"], "heart", {"heart", "shield", "book", "check"}),
+            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저"], "check", {"check", "book", "phone", "shield", "wallet"}),
         ]
         for kws, preferred, ok_set in semantic_rules:
-            if any(k in t for k in kws):
+            if any(k in t_clean for k in kws):
                 if cur not in ok_set or cur not in valid:
                     return preferred
                 return cur
+        if re.search(r"(?:^|\s)집(?:$|\s|을|에|에서)", t_clean):
+            return cur if cur in {"home", "shield", "money"} else "home"
         return cur if cur in valid else ("shield" if scene_type == "policy_benefit" else "check")
 
     @classmethod
@@ -5675,13 +5674,16 @@ class InfographicPosterDataEngine:
 
         poster = _strip_md(poster)
 
-        # panel2 rows 정리
+        # panel2 rows 정리 (3열 보장 및 미완결 문구 정리)
         p2 = poster.get("panel2")
         if isinstance(p2, dict) and isinstance(p2.get("rows"), list):
             cleaned_rows = []
             for row in p2["rows"]:
                 if isinstance(row, list):
-                    cleaned_rows.append([cls._clean_short_phrase(c) for c in row])
+                    norm = [cls._clean_short_phrase(c) for c in row[:3]]
+                    while len(norm) < 3:
+                        norm.append("확인 필요")
+                    cleaned_rows.append(norm)
             p2["rows"] = cleaned_rows
 
         # panel3 cols 아이콘 의미 교정
@@ -5711,6 +5713,296 @@ class InfographicPosterDataEngine:
         return poster
 
     @classmethod
+    def _has_generic_boilerplate(cls, poster: Dict, topic: str) -> bool:
+        """상품 판매형 템플릿 문구(기본형/실속형/맞춤형 등)가 비상품 주제에 혼입되었는지 검사"""
+        blob = json.dumps(poster or {}, ensure_ascii=False)
+        is_tier_topic = bool(re.search(r"요금제|멤버십|트림|등급|옵션|구독|플랜", topic or ""))
+        if not is_tier_topic and any(w in blob for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"]):
+            return True
+        return False
+
+    @classmethod
+    def _build_html_fallback_poster(cls, clean_topic: str, clean_title: str, html: str, scene_type: str, cat_badge: str) -> Dict:
+        """AI 지연·장애 시에도 실제 HTML 본문(H2·표·목록·문단)을 추출해 주제 100% 맞춤형 6패널 포스터 생성"""
+        import html as _html_lib
+
+        def _txt(frag: str) -> str:
+            t = re.sub(r"<br\s*/?>", " ", frag or "", flags=re.I)
+            t = re.sub(r"<[^>]+>", " ", t)
+            t = _html_lib.unescape(t)
+            return re.sub(r"\s+", " ", t).strip()
+
+        def _fit_words(text: str, max_len: int) -> str:
+            s = cls._clean_short_phrase(text)
+            if not s:
+                return ""
+            if len(s) <= max_len:
+                return s
+            words = [w for w in s.split(" ") if w]
+            picked = []
+            for w in words:
+                cand = " ".join(picked + [w])
+                if len(cand) <= max_len or not picked:
+                    picked.append(w)
+                else:
+                    break
+            out = " ".join(picked)
+            if len(out) > max_len:
+                out = out[:max_len].strip()
+            # 끝이 조사(을/를/이/가/은/는/에/의)나 미완결 어절로 끊겼으면 정리
+            parts = out.split(" ")
+            while len(parts) > 1 and re.match(r"^[가-힣]+(?:을|를|이|가|은|는|에서|으로|라면|이면|하는|되는|인지|되는지)$", parts[-1]):
+                parts.pop()
+            return cls._clean_short_phrase(" ".join(parts)) or out
+
+        short_kw_raw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic
+        short_kw_parts = []
+        for w in [w for w in short_kw_raw.split() if w]:
+            cand = " ".join(short_kw_parts + [w])
+            if len(cand) <= 12 or not short_kw_parts:
+                short_kw_parts.append(w)
+            else:
+                break
+        short_kw = " ".join(short_kw_parts)[:14].strip() or clean_topic[:10]
+
+        h2s = [
+            _txt(m) for m in re.findall(r"<h2[^>]*>(.*?)</h2>", html or "", flags=re.S | re.I)
+        ]
+        h2s = [h for h in h2s if h and not re.search(r"faq|자주 묻는 질문|질의응답|궁금하셨나요", h, flags=re.I)]
+
+        ps = [_txt(m) for m in re.findall(r"<p[^>]*>(.*?)</p>", html or "", flags=re.S | re.I)]
+        ps = [p for p in ps if len(p) >= 22 and not p.startswith("📌") and not p.startswith("※")]
+        first_p = ps[0] if ps else f"{clean_topic}의 핵심 기준과 실전 적용 포인트를 한눈에 정리했습니다."
+
+        lis = [_txt(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", html or "", flags=re.S | re.I)]
+        lis = [x for x in lis if len(x) >= 8]
+
+        # 실제 <table> 헤더/행 추출
+        tbl_headers = []
+        tbl_rows = []
+        m_tbl = re.search(r"<table[^>]*>(.*?)</table>", html or "", flags=re.S | re.I)
+        if m_tbl:
+            t_body = m_tbl.group(1)
+            ths = [_txt(x) for x in re.findall(r"<th[^>]*>(.*?)</th>", t_body, flags=re.S | re.I)]
+            trs = re.findall(r"<tr[^>]*>(.*?)</tr>", t_body, flags=re.S | re.I)
+            for tr in trs:
+                tds = [_txt(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S | re.I)]
+                if len(tds) >= 3:
+                    tbl_rows.append([_fit_words(tds[0], 12), _fit_words(tds[1], 14), _fit_words(tds[2], 14)])
+                elif len(tds) == 2:
+                    c0 = _fit_words(tds[0], 12)
+                    c1 = _fit_words(tds[1], 16)
+                    tbl_rows.append([c0, c1, "기준 확인"])
+            if len(ths) >= 3:
+                tbl_headers = [_fit_words(h, 9) for h in ths[:3]]
+            elif len(ths) == 2:
+                tbl_headers = [_fit_words(ths[0], 9), _fit_words(ths[1], 11), "체크포인트"]
+
+        if not tbl_headers:
+            tbl_headers = ["핵심 항목", "기준 내용", "확인 사항"]
+        if not tbl_rows:
+            for h in h2s[:3]:
+                tbl_rows.append([_fit_words(h, 10), "본문 핵심 정리", "사전 점검"])
+        while len(tbl_rows) < 3:
+            idx_r = len(tbl_rows)
+            src_li = lis[idx_r] if idx_r < len(lis) else f"핵심 기준 {idx_r + 1}"
+            head_part = src_li.split(":", 1)[0].strip() if ":" in src_li else _fit_words(src_li, 10)
+            body_part = src_li.split(":", 1)[1].strip() if ":" in src_li else "세부 조건 확인"
+            tbl_rows.append([_fit_words(head_part, 10), _fit_words(body_part, 14), "필수 확인"])
+
+        scene_defaults = {
+            "policy_benefit": {
+                "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
+                "p3_title": "핵심 점검 포인트 3가지",
+                "p6_title": "공식 기준 꼭 확인하세요",
+                "p6_lead": "제도 기준과 신청 전 자격 요건을 공식 포털에서 확인하면 반려를 막을 수 있습니다.",
+                "p6_list_title": "공식 확인 채널",
+                "p6_bullets": ["공식 포털·앱", "소득·재산 기준", "공공데이터 동의", "처리 결과 조회"],
+                "p6_note": "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요."
+            },
+            "parking_finance": {
+                "steps": [{"icon": "money", "label": "금리 비교"}, {"icon": "car_coin", "label": "우대 조건"}, {"icon": "hand_money", "label": "이자 수령"}],
+                "p3_title": "핵심 선택 기준 3가지",
+                "p6_title": "안전 기준도 챙기세요",
+                "p6_lead": "예금자보호 한도와 실제 우대조건 충족 여부를 먼저 확인하는 것이 안전합니다.",
+                "p6_list_title": "가입 전 확인",
+                "p6_bullets": ["공식 앱·금리 공시", "우대조건·한도", "예금자보호 여부", "이체 수수료 확인"],
+                "p6_note": "※ 가입 전 각 금융사 앱에서 최신 금리를 확인하세요."
+            },
+            "finance_asset": {
+                "steps": [{"icon": "money", "label": "조건 확인"}, {"icon": "chart", "label": "수익 비교"}, {"icon": "hand_money", "label": "자산 관리"}],
+                "p3_title": "핵심 선택 기준 3가지",
+                "p6_title": "금융 안전 기준 확인",
+                "p6_lead": "우대조건, 세제 혜택, 중도해지 규정을 공식 채널에서 미리 확인하세요.",
+                "p6_list_title": "가입 전 확인",
+                "p6_bullets": ["공식 금융사 앱", "적용 금리·한도", "중도해지 불이익", "세제 혜택 조건"],
+                "p6_note": "※ 상품 조건은 시점별로 달라질 수 있습니다."
+            },
+            "smartphone_ai": {
+                "steps": [{"icon": "phone", "label": "버전 확인"}, {"icon": "gear", "label": "메뉴 설정"}, {"icon": "sparkle", "label": "기능 활용"}],
+                "p3_title": "핵심 설정 포인트 3가지",
+                "p6_title": "권한·업데이트 확인",
+                "p6_lead": "최신 OS 업데이트와 앱 권한 설정을 점검하면 오류 없이 바로 사용할 수 있습니다.",
+                "p6_list_title": "설정 점검 항목",
+                "p6_bullets": ["OS 최신 업데이트", "앱 접근 권한 허용", "백업 상태 확인", "배터리·저장공간"],
+                "p6_note": "※ 기기 모델 및 OS 버전에 따라 메뉴명이 다를 수 있습니다."
+            },
+            "health_wellness": {
+                "steps": [{"icon": "book", "label": "원인 파악"}, {"icon": "heart", "label": "생활 습관"}, {"icon": "shield", "label": "건강 관리"}],
+                "p3_title": "핵심 관리 포인트 3가지",
+                "p6_title": "안전 수칙 함께 챙기세요",
+                "p6_lead": "증상이 계속되거나 불편함이 크다면 무리하지 말고 전문의 상담을 권장합니다.",
+                "p6_list_title": "건강 관리 기준",
+                "p6_bullets": ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·타이밍", "지속 시 전문의 상담"],
+                "p6_note": "※ 개인 체질과 컨디션에 맞춰 조절하세요."
+            },
+            "travel_trip": {
+                "steps": [{"icon": "calendar", "label": "일정·규정"}, {"icon": "plane", "label": "사전 준비"}, {"icon": "check", "label": "현장 이용"}],
+                "p3_title": "핵심 준비 포인트 3가지",
+                "p6_title": "출발 전 공식 규정 확인",
+                "p6_lead": "항공사·현지 운영 정책은 수시로 변경될 수 있으니 출발 전 최신 공지를 확인하세요.",
+                "p6_list_title": "출발 전 체크",
+                "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"],
+                "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요."
+            },
+            "weather_daily": {
+                "steps": [{"icon": "sun", "label": "기온 확인"}, {"icon": "clock", "label": "시간대 체크"}, {"icon": "check", "label": "옷차림 대비"}],
+                "p3_title": "오늘의 핵심 포인트 3가지",
+                "p6_title": "외출 전 실시간 예보 확인",
+                "p6_lead": "기온·강수·미세먼지 수치는 시간대별로 바뀌므로 외출 직전 한 번 더 확인하세요.",
+                "p6_list_title": "기상 체크 항목",
+                "p6_bullets": ["기상청 단기예보", "일교차·체감온도", "강수·우산 여부", "미세먼지 농도"],
+                "p6_note": "※ 외출 전 실시간 기상 정보를 확인하세요."
+            },
+            "shopping_living": {
+                "steps": [{"icon": "book", "label": "핵심 파악"}, {"icon": "check", "label": "기준 비교"}, {"icon": "star", "label": "생활 적용"}],
+                "p3_title": "핵심 포인트 3가지",
+                "p6_title": "실전 적용 전 확인 사항",
+                "p6_lead": "내 생활 환경과 사용 목적에 맞는지 확인하고 안전하게 적용해 보세요.",
+                "p6_list_title": "핵심 확인 포인트",
+                "p6_bullets": ["정확한 사용 방법", "주의할 예외 상황", "보관·관리 팁", "최신 안내 확인"],
+                "p6_note": "※ 상황에 따라 세부 기준이 달라질 수 있습니다."
+            }
+        }
+        sd = scene_defaults.get(scene_type, scene_defaults["shopping_living"])
+
+        # panel3 cols를 실제 표 행 또는 <li>에서 추출
+        p3_cols = []
+        tones = ["gray", "pink", "blue"]
+        for i in range(3):
+            row = tbl_rows[i]
+            hdr = _fit_words(row[0], 8) or f"포인트 {i+1}"
+            desc_raw = row[1] if len(row) > 1 else "핵심 내용 확인"
+            desc_words = [w for w in desc_raw.split() if w]
+            if len(desc_words) >= 2:
+                mid = max(1, len(desc_words) // 2)
+                l1 = _fit_words(" ".join(desc_words[:mid]), 9)
+                l2 = _fit_words(" ".join(desc_words[mid:]), 9) or "핵심 확인"
+                desc_2l = f"{l1}\n{l2}"
+            else:
+                desc_2l = f"{_fit_words(desc_raw, 8)}\n핵심 확인"
+            tag = _fit_words(row[2] if len(row) > 2 else "필수 확인", 8) or "필수 확인"
+            p3_cols.append({
+                "header": hdr,
+                "icon": cls._pick_semantic_icon(f"{hdr} {desc_raw} {tag}", "", scene_type),
+                "desc": desc_2l.strip(),
+                "tag": tag,
+                "tone": tones[i]
+            })
+
+        # panel4 & panel5를 실제 <li> / <h2>에서 추출
+        grid_items = []
+        for i in range(4):
+            if i < len(lis):
+                raw_li = lis[i]
+                if ":" in raw_li:
+                    t_part, d_part = raw_li.split(":", 1)
+                else:
+                    t_part, d_part = _fit_words(raw_li, 8), raw_li
+                t_clean = _fit_words(t_part, 9) or f"포인트 {i+1}"
+                d_clean = _fit_words(d_part, 16) or "본문 내용 참고"
+            elif i < len(h2s):
+                t_clean = _fit_words(h2s[i], 9) or f"핵심 {i+1}"
+                d_clean = "본문 핵심 내용 요약"
+            else:
+                t_clean = f"핵심 포인트 {i+1}"
+                d_clean = f"{short_kw} 관련 주요 사항"
+            grid_items.append({
+                "icon": cls._pick_semantic_icon(f"{t_clean} {d_clean}", "", scene_type),
+                "title": t_clean,
+                "desc": d_clean
+            })
+
+        checks = []
+        for x in lis[:4]:
+            head = x.split(":", 1)[0].strip() if ":" in x else x
+            c_txt = _fit_words(head, 16)
+            if c_txt and c_txt not in checks:
+                checks.append(c_txt)
+        for r in tbl_rows:
+            if len(checks) >= 4:
+                break
+            c_txt = _fit_words(f"{r[0]} 기준 확인", 16)
+            if c_txt not in checks:
+                checks.append(c_txt)
+        while len(checks) < 4:
+            checks.append(f"{short_kw} 기준 확인 {len(checks)+1}")
+
+        sub_head = _fit_words(h2s[0] if h2s else f"{short_kw} 핵심 정리", 24) or f"{short_kw} 핵심 정리"
+        first_sent = re.split(r"(?<=[.!?])\s+", first_p)[0] if first_p else ""
+        subtitle_txt = first_sent if 12 <= len(first_sent) <= 42 else _fit_words(first_p, 38)
+        p1_desc = first_sent if 18 <= len(first_sent) <= 56 else _fit_words(first_p, 54)
+
+        return {
+            "category_badge": cat_badge,
+            "speech_bubble": f"{short_kw},\n어떻게 준비할까?",
+            "side_callout": f"한눈에 정리하는\n{short_kw}\n핵심 요약!",
+            "main_keyword": short_kw,
+            "sub_headline": sub_head,
+            "subtitle": subtitle_txt,
+            "scene_type": scene_type,
+            "panel1": {
+                "title": f"{short_kw}, 핵심 정리",
+                "desc": p1_desc,
+                "steps": sd["steps"],
+                "footnote": "※ 본문 핵심 내용을 바탕으로 요약했습니다."
+            },
+            "panel2": {
+                "title": "핵심 기준 한눈에 비교",
+                "headers": tbl_headers[:3],
+                "rows": tbl_rows[:3]
+            },
+            "panel3": {
+                "title": sd["p3_title"],
+                "cols": p3_cols
+            },
+            "panel4": {
+                "title": "핵심 적용 포인트 4가지",
+                "grid": grid_items,
+                "tip": f"{short_kw}는 핵심 조건부터 순서대로 확인하면 실수를 줄일 수 있습니다."
+            },
+            "panel5": {
+                "title": "꼭 확인할 주의사항!",
+                "lead": f"{short_kw} 진행 전 아래 4가지를 먼저 점검하세요.",
+                "checks": checks[:4],
+                "warning_title": "최신 공식 기준 확인은 필수!",
+                "warning_desc": "세부 조건은 시점에 따라 달라질 수 있습니다."
+            },
+            "panel6": {
+                "title": sd["p6_title"],
+                "lead": sd["p6_lead"],
+                "badge_top": "핵심 점검",
+                "badge_big": "필수 확인",
+                "badge_sub": "(최신 기준)",
+                "list_title": sd["p6_list_title"],
+                "bullets": sd["p6_bullets"],
+                "note": sd["p6_note"]
+            },
+            "takeaway": f"{short_kw}는 핵심 기준과 주의사항을 미리 확인하고 공식 안내에 맞춰 차근차근 진행하는 것이 가장 안전합니다.",
+            "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+        }
+
+    @classmethod
     def extract_poster_data(cls, topic: str, title: str, html: str) -> Dict:
         clean_topic = (topic or title or "핵심 요약").strip()
         clean_title = (title or clean_topic).strip()
@@ -5736,11 +6028,14 @@ class InfographicPosterDataEngine:
 {plain[:2600]}
 
 [엄격한 작성 규칙]
-1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치**만 사용하세요. 없는 숫자를 지어내지 마세요!
-2. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
-3. 마크다운 기호(`**`, `##`) 절대 금지!
-4. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`. 예: 자동차·운전·주행거리는 `car_coin`/`clock`, 상해·보장·보험·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
-5. 반드시 순수 JSON만 출력하세요:
+1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
+2. **상품 비교 글이 아닌 경우(건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
+   - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 신청·자격·방법·건강·IT 글은 원고에 나온 핵심 3가지(예: 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
+   - `panel6`의 `bullets`도 건강/IT/정책 글에 엉뚱한 `수수료·유의사항`, `약관 및 세부 한도`를 쓰지 말고 원고 주제에 맞는 실제 확인 항목(예: 공단 홈페이지, 소득·재산 기준, 공공데이터 동의, 결과 알림 확인)을 쓰세요!
+3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
+4. 마크다운 기호(`**`, `##`) 절대 금지!
+5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`. 예: 자동차·운전·주행거리는 `car_coin`/`clock`, 상해·보장·보험·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
+6. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
   "speech_bubble": "독자가 공감하는 짧은 질문 2줄 (각 10자 내외, \\n으로 줄바꿈)",
@@ -5769,11 +6064,11 @@ class InfographicPosterDataEngine:
     ]
   }},
   "panel3": {{
-    "title": "유형·TOP3 비교 제목 (14자 이내)",
+    "title": "핵심 포인트·TOP3 제목 (14자 이내)",
     "cols": [
-      {{"header": "항목1(7자)", "icon": "bank", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "gray"}},
-      {{"header": "항목2(7자)", "icon": "calendar", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "pink"}},
-      {{"header": "항목3(7자)", "icon": "wallet", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "blue"}}
+      {{"header": "항목1(7자)", "icon": "항목1 의미 아이콘", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "gray"}},
+      {{"header": "항목2(7자)", "icon": "항목2 의미 아이콘", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "pink"}},
+      {{"header": "항목3(7자)", "icon": "항목3 의미 아이콘", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "blue"}}
     ]
   }},
   "panel4": {{
@@ -5812,17 +6107,17 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {
-                            "temperature": 0.3,
-                            "maxOutputTokens": 2048,
+                            "temperature": 0.25,
+                            "maxOutputTokens": 4096,
                             "responseMimeType": "application/json"
                         }
-                    }, timeout=10)
+                    }, timeout=18)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -5834,94 +6129,18 @@ class InfographicPosterDataEngine:
                                 parsed["scene_type"] = scene_type
                                 parsed["category_badge"] = cat_badge
                                 parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type)
-                                return {"success": True, "source": m, "poster": parsed}
+                                if not cls._has_generic_boilerplate(parsed, clean_topic):
+                                    return {"success": True, "source": m, "poster": parsed}
                 except Exception:
                     continue
 
-        # 안전 폴백 (원고 키워드 기반 기본 6패널 구조 — 어절 경계 보존해 글자 잘림 방지)
-        short_kw_raw = re.sub(r"\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$", "", clean_topic, flags=re.I).strip() or clean_topic
-        kw_words = [w for w in short_kw_raw.split() if w]
-        short_kw_parts = []
-        for w in kw_words:
-            cand = " ".join(short_kw_parts + [w])
-            if len(cand) <= 12 or not short_kw_parts:
-                short_kw_parts.append(w)
-            else:
-                break
-        short_kw = " ".join(short_kw_parts)[:14].strip() or clean_topic[:10]
+        # 안전 폴백: 실제 원고 HTML(H2·표·목록·본문)에서 핵심 내용을 직접 추출해 주제 맞춤형 6패널 생성
+        fallback_poster = cls._build_html_fallback_poster(clean_topic, clean_title, html, scene_type, cat_badge)
+        fallback_poster = cls._sanitize_poster_data(fallback_poster, clean_topic, scene_type)
         return {
             "success": True,
-            "source": "fallback",
-            "poster": {
-                "category_badge": cat_badge,
-                "speech_bubble": f"{short_kw},\n어떻게 시작할까?",
-                "side_callout": f"한눈에 정리하는\n{short_kw}\n핵심 요약!",
-                "main_keyword": short_kw,
-                "sub_headline": f"{short_kw} 핵심 포인트 한눈에 정리",
-                "subtitle": f"복잡한 {short_kw} 정보를 한 장으로 보기 쉽게 정리했습니다.",
-                "scene_type": scene_type,
-                "panel1": {
-                    "title": f"{short_kw}, 핵심 개념은?",
-                    "desc": f"{short_kw}의 핵심 원리와 꼭 알아야 할 기본 구조를 먼저 이해해 보세요.",
-                    "steps": [
-                        {"icon": "book", "label": "개념 확인"},
-                        {"icon": "gear", "label": "조건 비교"},
-                        {"icon": "check", "label": "실전 적용"}
-                    ],
-                    "footnote": "※ 본문 핵심 내용을 한눈에 요약했습니다."
-                },
-                "panel2": {
-                    "title": "핵심 항목 한눈에 비교",
-                    "headers": ["구분", "기본 방식", "추천 방식"],
-                    "rows": [
-                        ["편의성", "기본 수준", "높은 효율"],
-                        ["핵심 혜택", "일반 조건", "최적 조건"],
-                        ["활용도", "단순 이용", "맞춤 활용"]
-                    ]
-                },
-                "panel3": {
-                    "title": "유형별 핵심 3가지 비교",
-                    "cols": [
-                        {"header": "기본형", "icon": "book", "desc": "입문자 추천\n간편한 시작", "tag": "부담 적음", "tone": "gray"},
-                        {"header": "실속형", "icon": "star", "desc": "조건 꼼꼼히\n혜택 극대화", "tag": "가성비 우수", "tone": "pink"},
-                        {"header": "맞춤형", "icon": "sparkle", "desc": "내 패턴 맞춤\n효율적 활용", "tag": "가장 추천", "tone": "blue"}
-                    ]
-                },
-                "panel4": {
-                    "title": "이런 분들께 특히 좋아요",
-                    "grid": [
-                        {"icon": "clock", "title": "시간 절약", "desc": "핵심만 빠르게 파악"},
-                        {"icon": "chart", "title": "비교 고민", "desc": "기준을 한눈에 정리"},
-                        {"icon": "check", "title": "실수 예방", "desc": "놓치기 쉬운 조건 점검"},
-                        {"icon": "star", "title": "실전 활용", "desc": "바로 적용 가능한 팁"}
-                    ],
-                    "tip": "내 상황에 맞는 조건부터 우선순위를 정해 비교해 보세요."
-                },
-                "panel5": {
-                    "title": "이용 전 꼭 확인할 점!",
-                    "lead": "겉으로 보이는 조건 외에 아래 사항도 꼭 챙기세요.",
-                    "checks": [
-                        "적용 대상 및 기본 자격 확인",
-                        "세부 한도와 우대 조건 점검",
-                        "시점별 변경 사항 최신 확인",
-                        "내 생활 패턴과의 적합성"
-                    ],
-                    "warning_title": "최신 공식 안내 확인은 필수!",
-                    "warning_desc": "조건과 기준은 시점에 따라 달라질 수 있습니다."
-                },
-                "panel6": {
-                    "title": "안전 기준도 챙기세요",
-                    "lead": "공식 채널과 안전 기준을 함께 확인하면 훨씬 안심하고 이용할 수 있습니다.",
-                    "badge_top": "핵심 점검",
-                    "badge_big": "필수 확인",
-                    "badge_sub": "(최신 기준)",
-                    "list_title": "확인할 공식 기준",
-                    "bullets": ["공식 앱·홈페이지", "약관 및 세부 한도", "수수료·유의사항", "고객센터 안내"],
-                    "note": "※ 이용 전 공식 홈페이지 최신 공지를 확인하세요."
-                },
-                "takeaway": f"{short_kw}는 핵심 기준과 조건을 먼저 파악하고 내 상황에 맞게 선택하는 것이 가장 중요합니다.",
-                "disclaimer": "※ 세부 조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
-            }
+            "source": "html_fallback",
+            "poster": fallback_poster
         }
 
 
@@ -5999,9 +6218,11 @@ class HourlySelfResearchEngine:
             issues.append("포스터 이미지 텍스트에 마크다운 별표(**) 누출")
 
         bad_placeholders = [w for w in ["A저축은행", "B인터넷은행", "C증권사", "변동(특판 확인)", "상품별 상이"] if w in poster_text_blob]
+        if not re.search(r"요금제|멤버십|트림|등급|옵션|구독|플랜", topic or ""):
+            bad_placeholders.extend([w for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"] if w in poster_text_blob])
         if bad_placeholders:
             score -= 15
-            issues.append(f"포스터 이미지에 가명/빈칸 표현 혼입: {', '.join(bad_placeholders)}")
+            issues.append(f"포스터 이미지에 가명/상품템플릿 표현 혼입: {', '.join(bad_placeholders)}")
 
         # 비금융 주제에 금융/연금 문구가 새어 들어왔는지 검사
         if expected_scene not in ("parking_finance", "finance_asset", "policy_benefit"):
@@ -6356,7 +6577,7 @@ class CompetitorReverseAnalyzer:
   ]
 }}"""
 
-            models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]
+            models = ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -7621,7 +7842,7 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
   {{"style": "실전 경험형", "badge": "✨ 실전후기", "title": "...", "reason": "한 줄 추천 이유"}},
   {{"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": "...", "reason": "한 줄 추천 이유"}}
 ]"""
-                for model in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
+                for model in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                         req_body = {

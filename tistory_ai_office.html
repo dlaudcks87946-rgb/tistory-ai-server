@@ -30359,7 +30359,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30367,13 +30367,16 @@ async function triggerRealPublish(payloadData = null) {
         }
         // Strip redundant topic keyword + immediately attached Korean particle when meaningful sub-phrase remains
         const topicClean = String(topicHint || '').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
-        if (topicClean.length >= 4 && s.includes(topicClean)) {
-          const escTopic = topicClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const topicWithParticleRe = new RegExp(escTopic + '(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란)?(?=\\s|$)');
-          const withoutTopic = (topicWithParticleRe.test(s) ? s.replace(topicWithParticleRe, ' ') : s.replace(topicClean, ' '))
+        const topicNorm = topicClean.replace(/[\s\-]+/g, '').toLowerCase();
+        const sNorm = s.replace(/[\s\-]+/g, '').toLowerCase();
+        if (topicNorm.length >= 4 && sNorm.includes(topicNorm)) {
+          // 띄어쓰기/하이픈 변형(예: 'k 패스' vs 'k-패스')도 정확히 중복 제거
+          const charsPattern = topicNorm.split('').map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-]*');
+          const topicFlexRe = new RegExp(charsPattern + '(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란)?(?=\\s|$)', 'i');
+          const withoutTopic = s.replace(topicFlexRe, ' ')
             .replace(/\s+/g, ' ')
             .trim()
-            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란)\s+/, '')
+            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|방법과|방법|및)\s+/, '')
             .trim();
           if (withoutTopic.replace(/\s+/g, '').length >= 4) {
             s = withoutTopic;
@@ -31894,13 +31897,15 @@ async function triggerRealPublish(payloadData = null) {
         fitTextLine(c, bigB, shX, shY + 16, 98, bigB.length >= 4 ? 25 : 30, 15, '900');
         c.fillStyle = '#475569';
         fitTextLine(c, p.panel6?.badge_sub || '', shX, shY + 44, 92, 14, 10.5, '700');
-        // Cute stacked gold coins flanking bottom of shield
-        [shX - 78, shX + 78].forEach(cx => {
-          for (let ci = 0; ci < 3; ci++) {
-            c.fillStyle = ci === 2 ? '#FDE047' : '#FACC15';
-            c.beginPath(); c.ellipse(cx, shY + 86 - ci * 13, 22, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-          }
-        });
+        // Cute stacked gold coins flanking bottom of shield ONLY for finance scenes
+        if (p.scene_type === 'parking_finance' || p.scene_type === 'finance_asset') {
+          [shX - 78, shX + 78].forEach(cx => {
+            for (let ci = 0; ci < 3; ci++) {
+              c.fillStyle = ci === 2 ? '#FDE047' : '#FACC15';
+              c.beginPath(); c.ellipse(cx, shY + 86 - ci * 13, 22, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            }
+          });
+        }
         c.restore();
 
         // Right Tinted Bullet Card
@@ -32142,6 +32147,9 @@ async function triggerRealPublish(payloadData = null) {
         }).filter(Boolean);
         if (ths.length >= 3) {
           tableHeaders = ths.slice(0, 3).map(h => BlogEditorialImageStudio.trimKoreanPhrase ? BlogEditorialImageStudio.trimKoreanPhrase(h, 10) : h.slice(0, 10));
+        } else if (ths.length === 2) {
+          const trimH = (h) => BlogEditorialImageStudio.trimKoreanPhrase ? BlogEditorialImageStudio.trimKoreanPhrase(h, 10) : h.slice(0, 10);
+          tableHeaders = [trimH(ths[0]), trimH(ths[1]), '체크포인트'];
         }
         const rows = Array.from(firstTable.querySelectorAll('tbody tr, tr'));
         rows.forEach(tr => {
@@ -32152,12 +32160,12 @@ async function triggerRealPublish(payloadData = null) {
           if (tds.length >= 2 && !/구분|항목|상품명|금융사/i.test(tds[0])) {
             const pName = tds[0].replace(/^[0-9]+위\s*/, '').trim();
             const rateOrSpec = tds[1] || '';
-            const feat = tds.slice(2).join(' · ') || rateOrSpec;
+            const feat = tds.length >= 3 ? tds.slice(2).join(' · ') : '사전 확인';
             if (pName && pName.length >= 2) {
               tableTopItems.push({
                 title: pName,
-                desc: rateOrSpec && feat !== rateOrSpec ? `${rateOrSpec} — ${feat}` : (feat || rateOrSpec),
-                badge: rateOrSpec ? rateOrSpec.slice(0, 18) : `추천 ${tableTopItems.length + 1}위`,
+                desc: rateOrSpec && tds.length >= 3 ? `${rateOrSpec} — ${feat}` : (rateOrSpec || feat),
+                badge: rateOrSpec ? rateOrSpec.slice(0, 18) : `핵심 ${tableTopItems.length + 1}`,
                 cells: [pName, rateOrSpec, feat]
               });
             }
@@ -32305,6 +32313,13 @@ async function triggerRealPublish(payloadData = null) {
               ? ['plane', 'calendar', 'check']
               : ['bank', 'star', 'shield']));
         const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
+        const instantP6Bullets = (instantScene === 'parking_finance' || instantScene === 'finance_asset')
+          ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
+          : (instantScene === 'health_wellness'
+            ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
+            : (instantScene === 'smartphone_ai'
+              ? ['OS 최신 업데이트', '앱 권한 설정 확인', '데이터 백업 점검', '기기별 메뉴 확인']
+              : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인']));
         const instantPoster = {
           category_badge: instantCatBadge,
           speech_bubble: `${instantShortKw},\n어떻게 활용할까?`,
@@ -32315,10 +32330,10 @@ async function triggerRealPublish(payloadData = null) {
           scene_type: instantScene,
           panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP || `${instantShortKw}의 핵심 포인트와 활용법을 정리했습니다.`, 52), steps: instantSteps, footnote: '※ 본문 핵심 기준을 바탕으로 한눈에 정리했습니다.' },
           panel2: { title: '한눈에 보는 핵심 비교', headers: instantP2Headers, rows: instantP2Rows },
-          panel3: { title: '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '핵심 기준', tone: 'pink' }, { header: '포인트 3', icon: 'sparkle', desc: '내 상황 맞춤\n최적 선택', tag: '가장 추천', tone: 'blue' }] },
+          panel3: { title: '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: 'book', desc: '핵심 개념\n먼저 파악', tag: '필수 확인', tone: 'gray' }, { header: '포인트 2', icon: 'star', desc: '조건 비교\n장단점 점검', tag: '핵심 기준', tone: 'pink' }, { header: '포인트 3', icon: 'check', desc: '내 상황 맞춤\n실전 적용', tag: isRankTopic ? '가장 추천' : '핵심 적용', tone: 'blue' }] },
           panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : '실전 체크포인트', grid: instantChecklistSrc.map((x, i) => ({ icon: ['calendar', 'check', 'shield', 'book'][i], title: trimSafe(x.title, 12), desc: trimSafe(x.desc, 22) })), tip: '위 기준을 순서대로 확인하면 실수 없이 준비할 수 있습니다.' },
           panel5: { title: '꼭 확인할 주의사항!', lead: '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantChecklistSrc.map(x => trimSafe(x.title, 16)), warning_title: '세부 조건·최신 기준 확인은 필수!', warning_desc: '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
-          panel6: { title: '안전·핵심 기준 체크', lead: '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: '핵심 점검', badge_big: '필수 확인', badge_sub: '(최신 기준)', list_title: '확인할 포인트', bullets: ['공식 앱·홈페이지', '적용 한도·조건', '유의사항 점검', '최신 공지 확인'], note: '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
+          panel6: { title: '안전·핵심 기준 체크', lead: '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: '핵심 점검', badge_big: '필수 확인', badge_sub: '(최신 기준)', list_title: '확인할 포인트', bullets: instantP6Bullets, note: '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
           takeaway: `${shortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`,
           disclaimer: '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
         };
@@ -43978,7 +43993,7 @@ function closeAllModals() {
     (function () {
       const RISK_WORDS = [
         '무조건', '100% 보장', '충격', '경악', '대박', '클릭하세요', '바로가기 링크',
-        '불법', '무료 다운로드 크랙', '토토', '카지노', '성인', '원금 보장', '확정 수익', '초특급'
+        '불법', '무료 다운로드 크랙', '토토', '카지노', '성인물', '성인사이트', '원금 보장', '확정 수익', '초특급'
       ];
 
       // 1. 📊 발행 전 가독성 · SEO 원클릭 체크바
