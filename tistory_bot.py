@@ -1433,17 +1433,75 @@ class AgentKimPlanner:
 
 # ==========================================
 
+class ClaudeApiBridge:
+    """Anthropic Claude API 선택적 듀얼 엔진 연동 (Railway 환경변수 ANTHROPIC_API_KEY 설정 시 자동 활성화, 미설정 시 무료 Gemini로 자동 폴백)"""
+
+    @staticmethod
+    def get_api_key() -> str:
+        k = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
+        if k:
+            return k
+        env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+        if os.path.exists(env_path):
+            try:
+                with open(env_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        if line.strip().startswith("ANTHROPIC_API_KEY="):
+                            return line.split("=", 1)[1].strip().strip('"').strip("'")
+            except Exception:
+                pass
+        return ""
+
+    @classmethod
+    def is_configured(cls) -> bool:
+        return bool(cls.get_api_key())
+
+    @classmethod
+    def generate(cls, prompt: str, max_tokens: int = 4096, temperature: float = 0.72) -> tuple:
+        api_key = cls.get_api_key()
+        if not api_key or not REQUESTS_INSTALLED:
+            return (None, "")
+        models = ["claude-sonnet-4-5", "claude-3-7-sonnet-latest", "claude-3-5-sonnet-latest", "claude-3-5-haiku-latest"]
+        for m in models:
+            try:
+                res = requests.post(
+                    "https://api.anthropic.com/v1/messages",
+                    headers={
+                        "x-api-key": api_key,
+                        "anthropic-version": "2023-06-01",
+                        "content-type": "application/json",
+                    },
+                    json={
+                        "model": m,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature,
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                    timeout=55,
+                )
+                if res.status_code == 200:
+                    data = res.json()
+                    blocks = data.get("content") or []
+                    txt = "".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
+                    if txt:
+                        return (txt, m)
+                else:
+                    print(f"[Claude API] ⚠️ {m} HTTP {res.status_code}: {res.text[:140]}")
+            except Exception as e:
+                print(f"[Claude API] ⚠️ {m} 호출 예외: {e}")
+                continue
+        return (None, "")
+
+
 class AgentLeeWriter:
 
-    """Google Gemini AI 연동: 키워드 검색 의도(실전 예시, 구체적 수치, 설정법, FAQ)를 100% 충족하는 고품질 원고 집필"""
+    """Google Gemini + 선택적 Anthropic Claude 듀얼 AI 연동: 키워드 검색 의도를 100% 충족하는 고품질 티스토리 원고 집필"""
 
-
-
-    def generate_article_with_gemini(self, title: str, clean_topic: str, category: str, tags: List[str]) -> Optional[str]:
+    def generate_article_with_gemini(self, title: str, clean_topic: str, category: str, tags: List[str], engine: str = "gemini") -> Optional[str]:
 
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
-        if not api_key:
+        if not api_key and not (engine == "claude" and ClaudeApiBridge.is_configured()):
 
             return None
 
@@ -1643,6 +1701,19 @@ class AgentLeeWriter:
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
    - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. 분량은 공백 포함 2,600자~3,800자 수준으로 충실하면서도 가볍게 읽히게 작성하세요."""
+
+        # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
+        if engine == "claude" and ClaudeApiBridge.is_configured():
+            c_text, c_model = ClaudeApiBridge.generate(prompt, max_tokens=4500, temperature=0.76)
+            if c_text:
+                completed_html = self._ensure_html_complete(c_text, clean_topic)
+                h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
+                if len(completed_html) > 1500 and h2_cnt >= 2:
+                    print(f"[이과장 (Claude AI)] ✨ {c_model} 고품질 원고 생성 성공 ({len(completed_html):,}자, H2 {h2_cnt}개)")
+                    return completed_html
+
+        if not api_key:
+            return None
 
         # 검증된 초고속 정상 응답 모델 순서 (gemini-3.5-flash-lite 0.9초 우선 + 503 혼잡 시 즉시 다중 폴백)
         models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
@@ -2089,7 +2160,7 @@ class AgentLeeWriter:
 
         return html
 
-    def write(self, plan: dict) -> str:
+    def write(self, plan: dict, engine: str = "gemini") -> str:
 
         category = plan.get("category", "general")
 
@@ -2111,14 +2182,14 @@ class AgentLeeWriter:
 
 
 
-        print(f"\n[이과장 (작가)] ✍️ '{title}' 주제로 Google Gemini AI 실전 고품질 원고 집필 시작...")
+        use_claude = (engine == "claude" and ClaudeApiBridge.is_configured())
+        print(f"\n[이과장 (작가)] ✍️ '{title}' 주제로 {'Anthropic Claude' if use_claude else 'Google Gemini'} AI 실전 고품질 원고 집필 시작...")
 
-        ai_html = self.generate_article_with_gemini(title, clean_topic, category, tags)
+        ai_html = self.generate_article_with_gemini(title, clean_topic, category, tags, engine=("claude" if use_claude else "gemini"))
 
         if ai_html:
-
-            print(f"[이과장 (작가)] ✨ Google Gemini 3.8 Flash AI 실전 원고 작성 완료! (본문 길이: 약 {len(ai_html):,}자)")
-
+            plan["used_engine"] = "claude" if use_claude else "gemini"
+            print(f"[이과장 (작가)] ✨ {'Claude' if use_claude else 'Gemini'} AI 실전 원고 작성 완료! (본문 길이: 약 {len(ai_html):,}자)")
             return ai_html
 
 
@@ -4692,7 +4763,7 @@ class MediaAndVoiceStudio:
             return {"success": False, "error": f"AI 성우 생성 오류: {e}"}
 
     @staticmethod
-    def polish_article(mode: str, title: str, html: str) -> Dict:
+    def polish_article(mode: str, title: str, html: str, engine: str = "gemini") -> Dict:
         clean_html = (html or "").strip()
         if not clean_html or len(clean_html) < 80:
             return {"success": False, "error": "다듬을 원고 본문이 충분하지 않습니다."}
@@ -4766,6 +4837,37 @@ class MediaAndVoiceStudio:
         before_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', stripped)).strip()
 
         prompt = f"{instruction}\n\n제목: {title}\n\n원본 HTML:\n{stripped[:12000]}"
+
+        # Claude API 선택 시 우선 윤문 (ANTHROPIC_API_KEY 설정 시 작동, 미설정 시 Gemini 자동 폴백)
+        if engine == "claude" and ClaudeApiBridge.is_configured():
+            c_out, c_model = ClaudeApiBridge.generate(prompt, max_tokens=4500, temperature=temp_val)
+            if c_out:
+                c_out = re.sub(r"^```(?:html)?\s*", "", c_out, flags=re.I)
+                c_out = re.sub(r"```\s*$", "", c_out).strip()
+                c_out = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", c_out)
+                c_out = re.sub(r"(?<!\*)\*\*(?!\*)", "", c_out)
+                if len(c_out) > 400 and "<h2" in c_out:
+                    from difflib import SequenceMatcher
+                    after_plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', c_out)).strip()
+                    sim = SequenceMatcher(None, before_plain[:2500], after_plain[:2500]).ratio()
+                    changed_pct = max(1, min(99, int(round((1.0 - sim) * 100))))
+                    char_diff = len(after_plain) - len(before_plain)
+                    b_p = re.search(r'<p[^>]*>(.*?)</p>', stripped, flags=re.S | re.I)
+                    a_p = re.search(r'<p[^>]*>(.*?)</p>', c_out, flags=re.S | re.I)
+                    b_sample = re.sub(r'<[^>]+>', '', b_p.group(1)).strip()[:55] if b_p else before_plain[:55]
+                    a_sample = re.sub(r'<[^>]+>', '', a_p.group(1)).strip()[:55] if a_p else after_plain[:55]
+                    return {
+                        "success": True,
+                        "mode": mode,
+                        "used_engine": f"claude ({c_model})",
+                        "html": c_out,
+                        "changed_pct": changed_pct,
+                        "char_diff": char_diff,
+                        "before_sample": b_sample,
+                        "after_sample": a_sample,
+                        "message": f"✨ Claude({c_model}) 고퀄리티 리라이팅 완료! (문장 {changed_pct}% 자연스럽게 교체 · 이미지 유지)"
+                    }
+
         for m in ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -6437,6 +6539,7 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                 "rnd_last_crawled_at": rnd_state.get("last_crawled_at"),
                 "rnd_total_analyzed": rnd_state.get("total_analyzed", 18450),
                 "rnd_live_count": len(rnd_state.get("live_keywords", [])),
+                "claude_api_configured": ClaudeApiBridge.is_configured(),
                 "database": DatabaseManager.get_status()
             }, ensure_ascii=False).encode("utf-8"))
             return
@@ -7030,7 +7133,8 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
             res = MediaAndVoiceStudio.polish_article(
                 mode=payload.get("mode", "human_tone"),
                 title=payload.get("title", ""),
-                html=payload.get("html", "")
+                html=payload.get("html", ""),
+                engine=(payload.get("engine") or "gemini").strip().lower()
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -7198,14 +7302,15 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                 payload = {}
 
             topic = payload.get("topic", "").strip() or "파이썬 업무자동화 엑셀 정리"
+            req_engine = (payload.get("engine") or "gemini").strip().lower()
 
-            print(f"\n[웹 대시보드] 🧠 원고 실시간 Gemini 3.8 Flash AI 생성 요청 감지! 주제: '{topic}'")
+            print(f"\n[웹 대시보드] 🧠 원고 실시간 AI 생성 요청 감지! 주제: '{topic}' (엔진: {req_engine})")
 
             try:
 
                 plan = self.app_instance.planner.plan(topic)
 
-                raw_article = self.app_instance.writer.write(plan)
+                raw_article = self.app_instance.writer.write(plan, engine=req_engine)
 
                 seo_result = self.app_instance.seo.optimize(raw_article, plan["keywords"])
 
@@ -7241,6 +7346,10 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
                     "success": True,
 
                     "article_id": saved_article_id,
+
+                    "used_engine": plan.get("used_engine", "gemini"),
+
+                    "claude_api_configured": ClaudeApiBridge.is_configured(),
 
                     "title": plan["title"],
 

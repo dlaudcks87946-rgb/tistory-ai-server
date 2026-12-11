@@ -5268,6 +5268,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <span id="seo-traffic-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span id="seo-score-badge-text" class="text-emerald-400 font-mono text-[11px]">SEO 96점 (A+)</span>
               </button>
+
+              <!-- 🤖 작성 AI 엔진 선택 스위치 (무료 Gemini ↔ Claude API 자동) -->
+              <div class="inline-flex items-center rounded-lg bg-white border border-slate-200 p-0.5 shadow-2xs" title="기본은 무료 Gemini이며, Railway에 ANTHROPIC_API_KEY를 설정하면 Claude 자동 작성으로 전환됩니다">
+                <button type="button" id="btn-ai-engine-gemini" onclick="AiEngineSelector.setEngine('gemini')" class="px-2 py-1 rounded-md bg-orange-500 text-white font-extrabold text-[11px] cursor-pointer transition">⚡ Gemini 무료</button>
+                <button type="button" id="btn-ai-engine-claude" onclick="AiEngineSelector.setEngine('claude')" class="px-2 py-1 rounded-md text-slate-600 hover:bg-amber-50 font-bold text-[11px] cursor-pointer transition">✨ Claude 자동</button>
+              </div>
             </div>
 
             <!-- 우측: 부가 모드 및 진행 속도 조절 -->
@@ -10098,6 +10104,17 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <button type="button" data-polish-btn="human_tone" onclick="ArticlePolishStudio.run('human_tone')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs transition cursor-pointer">🗣️ 진짜 사람 말투로 다듬기</button>
             <button type="button" data-polish-btn="deepen_examples" onclick="ArticlePolishStudio.run('deepen_examples')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs transition cursor-pointer">📊 예시·수치·표 보강</button>
             <button type="button" data-polish-btn="internal_links" onclick="ArticlePolishStudio.run('internal_links')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold text-xs transition cursor-pointer">🔗 내 DB 관련글 내부링크 추가</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-extrabold text-[10px]">✨ Claude Pro 연동 (추가비용 0원)</span>
+            <span>터미널 없이 버튼 클릭만으로 내 Claude Pro에 원고를 보내 윤문하고 바로 반영하세요</span>
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="ClaudeProBridge.openAndCopyPrompt()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold text-[11px] transition cursor-pointer shadow-2xs" title="티스토리 전용 사람 말투 윤문 프롬프트와 현재 원고를 자동 복사하고 claude.ai를 바로 엽니다 (Ctrl+V만 하세요!)">✨ Claude Pro 윤문 (복사+열기)</button>
+            <button type="button" onclick="ClaudeProBridge.openPasteModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[11px] transition cursor-pointer" title="Claude Pro가 다듬어 준 결과를 붙여넣으면 한 장 요약 포스터·이미지를 유지한 채 즉시 원고에 반영합니다">📥 클로드 결과 원고에 반영</button>
+            <button type="button" id="btn-claude-api-auto-polish" onclick="ClaudeProBridge.runApiPolish()" class="hidden px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-[11px] transition cursor-pointer" title="Railway에 등록된 ANTHROPIC_API_KEY로 페이지 안에서 즉시 자동 윤문합니다">⚡ Claude API 즉시 윤문</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -18227,12 +18244,13 @@ if __name__ == "__main__":
           if (!pingRes.ok) return null;
 
           const controller = new AbortController();
-          const timerId = setTimeout(() => controller.abort(), 45000);
+          const timerId = setTimeout(() => controller.abort(), 65000);
+          const selEngine = (window.AiEngineSelector && window.AiEngineSelector.getEngine) ? window.AiEngineSelector.getEngine() : 'gemini';
           const res = await fetch(`${API_BASE}/api/generate`, {
             method: 'POST',
             signal: controller.signal,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ topic: topic })
+            body: JSON.stringify({ topic: topic, engine: selEngine })
           });
           clearTimeout(timerId);
           if (res.ok) {
@@ -21988,14 +22006,15 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
             clearTimeout(pingTid);
 
             if (pingRes.ok) {
-              addLog("이과장", `✍️ [Gemini AI 에디터] '${cleanTopic}' 사람 문체 고품질 원고 집필 중... (약 6~15초)`, "text-amber-400");
+              const selEngine = (window.AiEngineSelector && window.AiEngineSelector.getEngine) ? window.AiEngineSelector.getEngine() : 'gemini';
+              addLog("이과장", `✍️ [${selEngine === 'claude' ? 'Claude AI' : 'Gemini AI'} 에디터] '${cleanTopic}' 사람 문체 고품질 원고 집필 중... (약 6~15초)`, "text-amber-400");
               const controller = new AbortController();
               const timerId = setTimeout(() => controller.abort(), 65000);
               const res = await fetch(`${API_BASE}/api/generate`, {
                 method: 'POST',
                 signal: controller.signal,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ topic: cleanTopic })
+                body: JSON.stringify({ topic: cleanTopic, engine: selEngine })
               });
               clearTimeout(timerId);
               if (res.ok) {
@@ -46573,6 +46592,234 @@ function closeAllModals() {
 
       setTimeout(() => { if (window.HourlySelfResearchUI) window.HourlySelfResearchUI.loadStatus(false); }, 900);
 
+      // 9. 🤖 듀얼 AI 엔진 선택기 (무료 Gemini ↔ 선택적 Claude API) + ✨ Claude Pro 0원 1클릭 윤문 브릿지
+      window.AiEngineSelector = {
+        engine: 'gemini',
+        claudeConfigured: false,
+
+        init() {
+          try {
+            const saved = localStorage.getItem('preferred_ai_engine');
+            if (saved === 'claude' || saved === 'gemini') this.engine = saved;
+          } catch (e) {}
+          this.refreshUI();
+          const apiBase = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+          fetch(`${apiBase}/api/status`, { cache: 'no-cache' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => {
+              if (!d) return;
+              this.claudeConfigured = !!d.claude_api_configured;
+              if (!this.claudeConfigured && this.engine === 'claude') {
+                this.engine = 'gemini';
+              }
+              this.refreshUI();
+              const apiBtn = document.getElementById('btn-claude-api-auto-polish');
+              if (apiBtn) apiBtn.classList.toggle('hidden', !this.claudeConfigured);
+            }).catch(() => {});
+        },
+
+        getEngine() {
+          return (this.engine === 'claude' && this.claudeConfigured) ? 'claude' : 'gemini';
+        },
+
+        setEngine(eng) {
+          if (eng === 'claude' && !this.claudeConfigured) {
+            this.engine = 'gemini';
+            this.refreshUI();
+            if (typeof showToast === 'function') {
+              showToast('💡 Railway 환경변수에 ANTHROPIC_API_KEY를 넣으면 Claude 자동 작성이 켜집니다! 지금은 원고 화면의 [✨ Claude Pro 윤문 (0원)]을 바로 쓰실 수 있어요.', 'info');
+            }
+            return;
+          }
+          this.engine = eng === 'claude' ? 'claude' : 'gemini';
+          try { localStorage.setItem('preferred_ai_engine', this.engine); } catch (e) {}
+          this.refreshUI();
+          if (typeof showToast === 'function') {
+            showToast(this.engine === 'claude' ? '✨ 작성 AI 엔진이 [Claude 자동]으로 전환되었습니다!' : '⚡ 작성 AI 엔진이 [Gemini 무료]로 전환되었습니다!', 'success');
+          }
+        },
+
+        refreshUI() {
+          const gBtn = document.getElementById('btn-ai-engine-gemini');
+          const cBtn = document.getElementById('btn-ai-engine-claude');
+          const isC = (this.engine === 'claude' && this.claudeConfigured);
+          if (gBtn) {
+            gBtn.className = !isC
+              ? 'px-2 py-1 rounded-md bg-orange-500 text-white font-extrabold text-[11px] cursor-pointer transition'
+              : 'px-2 py-1 rounded-md text-slate-600 hover:bg-orange-50 font-bold text-[11px] cursor-pointer transition';
+          }
+          if (cBtn) {
+            cBtn.className = isC
+              ? 'px-2 py-1 rounded-md bg-slate-900 text-amber-300 font-extrabold text-[11px] cursor-pointer transition'
+              : 'px-2 py-1 rounded-md text-slate-600 hover:bg-amber-50 font-bold text-[11px] cursor-pointer transition';
+            cBtn.textContent = this.claudeConfigured ? '✨ Claude 자동 (연결됨)' : '✨ Claude 자동';
+          }
+        }
+      };
+
+      window.ClaudeProBridge = {
+        getCleanCurrentHtml() {
+          const bodyEl = document.getElementById('preview-body');
+          if (!bodyEl) return '';
+          const clone = bodyEl.cloneNode(true);
+          clone.querySelectorAll('[data-media-injected], [data-editorial-studio-bar], [data-img-toolbar]').forEach(el => el.remove());
+          return clone.innerHTML.trim();
+        },
+
+        openAndCopyPrompt() {
+          const title = (document.getElementById('preview-title')?.textContent || document.getElementById('report-title-heading')?.textContent || '').replace(/^\[[^\]]+\]\s*/, '').trim();
+          const cleanHtml = this.getCleanCurrentHtml();
+          if (!cleanHtml || cleanHtml.length < 80) {
+            if (typeof showToast === 'function') showToast('먼저 원고를 작성한 뒤 Claude Pro 윤문을 눌러주세요!', 'warning');
+            return;
+          }
+          const prompt = [
+            '당신은 한국 티스토리 인기 개인 블로거입니다.',
+            '아래 초안 원고를 AI 티가 전혀 나지 않는 따뜻하고 생생한 진짜 사람 말투(~해요, ~거든요, ~더라고요)로 고퀄리티 윤문해 주세요.',
+            '',
+            '[필수 조건]',
+            '1. 도입부는 독자가 바로 공감할 생활 속 질문/에피소드로 자연스럽게 새로 써주세요.',
+            '2. 딱딱한 보고서/설명서 어미(~합니다, ~할 수 있습니다, ~확인하시기 바랍니다)와 가명(A은행 등), 마크다운 별표(**)는 절대 쓰지 마세요.',
+            '3. 기존 <h2> 소제목 구조와 <table> 비교표, 정확한 핵심 숫자는 유지하되 설명 문장은 훨씬 읽기 편하게 1~2문장씩 짧게 끊어주세요.',
+            '4. 결과는 티스토리에 바로 적용할 수 있도록 순수 HTML(<div>, <h2>, <p>, <table>, <ul>, <strong>)만 코드블록 없이 출력해 주세요.',
+            '',
+            `[원고 제목] ${title}`,
+            '[초안 HTML]',
+            cleanHtml.slice(0, 14000)
+          ].join('\n');
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(prompt).catch(() => {});
+          }
+          window.open('https://claude.ai/new', '_blank', 'noopener');
+          if (typeof showToast === 'function') {
+            showToast('✨ 티스토리 전용 윤문 프롬프트+원고가 복사되었습니다! 열린 Claude Pro 창에 Ctrl+V 후, 결과를 [📥 클로드 결과 반영]에 붙여넣으세요!', 'success');
+          }
+        },
+
+        openPasteModal() {
+          const m = document.getElementById('modal-claude-paste');
+          const ta = document.getElementById('claude-paste-textarea');
+          if (ta) ta.value = '';
+          if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+          if (ta) setTimeout(() => ta.focus(), 80);
+        },
+
+        closePasteModal() {
+          const m = document.getElementById('modal-claude-paste');
+          if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+        },
+
+        async pasteFromClipboardAndApply() {
+          try {
+            const clip = await navigator.clipboard.readText();
+            const ta = document.getElementById('claude-paste-textarea');
+            if (ta && clip) ta.value = clip;
+            if (clip && clip.trim().length >= 60) {
+              this.applyPastedResult();
+              return;
+            }
+          } catch (e) {}
+          if (typeof showToast === 'function') showToast('아래 입력창에 Ctrl+V로 직접 붙여넣은 뒤 [원고에 즉시 반영]을 눌러주세요!', 'info');
+        },
+
+        _toTistoryHtml(raw) {
+          let s = (raw || '').trim();
+          s = s.replace(/^```(?:html|markdown|md)?\s*/i, '').replace(/```\s*$/, '').trim();
+          // 이미 HTML 형태면 마크다운 ** 잔여물만 정화해서 래퍼 보정
+          if (/<h2\b|<p\b|<div\b/i.test(s)) {
+            s = s.replace(/\*\*([^\*<\n]{1,120}?)\*\*/g, '<strong>$1</strong>');
+            if (!s.includes('tistory-content-wrapper')) {
+              s = `<div class="tistory-content-wrapper" style="line-height:1.95; font-family:'Pretendard',-apple-system,sans-serif; color:#222; font-size:16px;">\n${s}\n</div>`;
+            }
+            return s;
+          }
+          // 일반 텍스트/마크다운으로 답했더라도 깔끔한 티스토리 HTML로 자동 변환!
+          const lines = s.split(/\r?\n/);
+          const out = ['<div class="tistory-content-wrapper" style="line-height:1.95; font-family:\'Pretendard\',-apple-system,sans-serif; color:#222; font-size:16px;">'];
+          let inUl = false;
+          const closeUl = () => { if (inUl) { out.push('</ul>'); inUl = false; } };
+          lines.forEach(rawLine => {
+            let ln = rawLine.trim();
+            if (!ln) { closeUl(); return; }
+            ln = ln.replace(/\*\*([^\*\n]{1,120}?)\*\*/g, '<strong>$1</strong>');
+            if (/^#{1,2}\s+/.test(ln)) {
+              closeUl();
+              const h = ln.replace(/^#{1,2}\s+/, '').trim();
+              out.push(`<h2 style="font-size:20px; font-weight:800; color:#111827; margin:40px 0 16px 0; padding:0 0 8px 10px; border-left:4px solid #f97316; line-height:1.4;">${h}</h2>`);
+            } else if (/^###\s+/.test(ln)) {
+              closeUl();
+              const h = ln.replace(/^###\s+/, '').trim();
+              out.push(`<h3 style="font-size:17px; font-weight:800; color:#1f2937; margin:24px 0 10px 0;">${h}</h3>`);
+            } else if (/^[-*•]\s+/.test(ln)) {
+              if (!inUl) { out.push('<ul style="margin:12px 0 18px 20px; list-style:disc; line-height:1.9;">'); inUl = true; }
+              out.push(`<li style="margin-bottom:6px;">${ln.replace(/^[-*•]\s+/, '').trim()}</li>`);
+            } else {
+              closeUl();
+              out.push(`<p style="margin:0 0 16px 0; line-height:1.95; color:#333333; font-size:15.5px;">${ln}</p>`);
+            }
+          });
+          closeUl();
+          out.push('</div>');
+          return out.join('\n');
+        },
+
+        applyPastedResult() {
+          const ta = document.getElementById('claude-paste-textarea');
+          const raw = (ta?.value || '').trim();
+          if (raw.length < 60) {
+            if (typeof showToast === 'function') showToast('Claude Pro가 작성해 준 원고 내용을 붙여넣어 주세요!', 'warning');
+            return;
+          }
+          const finalHtml = this._toTistoryHtml(raw);
+          const bodyEl = document.getElementById('preview-body');
+          const topic = (document.getElementById('input-topic')?.value || document.getElementById('preview-title')?.textContent || '핵심 가이드').trim();
+          if (bodyEl) {
+            bodyEl.innerHTML = finalHtml;
+            if (typeof window.ensureVisualMediaOnReport === 'function') {
+              window.ensureVisualMediaOnReport(topic);
+            }
+          }
+          if (window.ReportQualityBar) window.ReportQualityBar.update();
+          this.closePasteModal();
+          if (typeof showToast === 'function') {
+            showToast('✨ Claude Pro 윤문 원고가 즉시 반영되고 한 장 요약 포스터/이미지까지 자동 동기화되었습니다!', 'success');
+          }
+        },
+
+        async runApiPolish() {
+          const bodyEl = document.getElementById('preview-body');
+          const title = (document.getElementById('preview-title')?.textContent || '').trim();
+          const topic = (document.getElementById('input-topic')?.value || title || '핵심 가이드').trim();
+          if (!bodyEl) return;
+          const btn = document.getElementById('btn-claude-api-auto-polish');
+          if (btn) { btn.disabled = true; btn.textContent = '✨ Claude 윤문 중...'; }
+          try {
+            const apiBase = (typeof API_BASE !== 'undefined' && API_BASE) ? API_BASE : '';
+            const res = await fetch(`${apiBase}/api/article/polish`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode: 'human_tone', title, html: this.getCleanCurrentHtml(), engine: 'claude' })
+            });
+            const d = await res.json();
+            if (d && d.success && d.html) {
+              bodyEl.innerHTML = d.html;
+              if (typeof window.ensureVisualMediaOnReport === 'function') window.ensureVisualMediaOnReport(topic);
+              if (window.ReportQualityBar) window.ReportQualityBar.update();
+              if (typeof showToast === 'function') showToast(d.message || '✨ Claude API 윤문 완료!', 'success');
+            } else {
+              if (typeof showToast === 'function') showToast(d?.error || 'Claude API 윤문 실패', 'warning');
+            }
+          } catch (e) {
+            if (typeof showToast === 'function') showToast('서버 연결 오류입니다.', 'error');
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '⚡ Claude API 즉시 윤문'; }
+          }
+        }
+      };
+
+      setTimeout(() => { if (window.AiEngineSelector) window.AiEngineSelector.init(); }, 400);
+
       window.openRndProjectsModal = (tab = 'lsi') => window.BlogRndLabHub.open(tab);
       window.closeRndProjectsModal = () => window.BlogRndLabHub.close();
     })();
@@ -46698,6 +46945,37 @@ function closeAllModals() {
     <!-- Footer Note -->
     <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 text-[10.5px] text-slate-500 leading-snug">
       🛡️ <b>안전 모드</b>: 디자인·CSS·문구·배너/위젯은 실시간 즉시 반영 &amp; 영구 저장됩니다. (서버 파이썬 로직 변경은 안전을 위해 기존처럼 개발 대화에서 반영해 드려요!)
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL: ✨ Claude Pro 윤문 결과 바로 붙여넣기 (이미지·포스터 자동 유지)
+       ======================================================== -->
+  <div id="modal-claude-paste" onclick="if(event.target === this) ClaudeProBridge.closePasteModal()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-2xl w-full border-2 border-amber-300 shadow-2xl overflow-hidden text-xs">
+      <div class="bg-gradient-to-r from-orange-500 to-amber-600 px-5 py-3.5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">✨</span>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base">Claude Pro 윤문 결과 바로 반영</h3>
+            <p class="text-[11px] text-amber-50">클로드 답변을 그대로 붙여넣으면 서식 변환 + 한 장 요약 포스터까지 자동으로 맞춰드립니다!</p>
+          </div>
+        </div>
+        <button type="button" onclick="ClaudeProBridge.closePasteModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-slate-700">📋 Claude.ai에서 복사한 답변을 붙여넣으세요 (HTML·일반 글 모두 자동 변환)</span>
+          <button type="button" onclick="ClaudeProBridge.pasteFromClipboardAndApply()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] cursor-pointer transition">⚡ 클립보드에서 바로 붙여넣기 &amp; 반영</button>
+        </div>
+        <textarea id="claude-paste-textarea" rows="10" placeholder="여기에 Ctrl+V로 Claude Pro의 윤문 결과를 붙여넣고 아래 버튼을 누르세요..." class="w-full p-3.5 rounded-2xl border-2 border-amber-200 bg-amber-50/20 focus:bg-white focus:border-orange-500 focus:outline-none text-xs font-mono leading-relaxed"></textarea>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="ClaudeProBridge.closePasteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">취소</button>
+          <button type="button" onclick="ClaudeProBridge.applyPastedResult()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold cursor-pointer shadow-sm">✨ 원고에 즉시 반영 + 포스터 동기화</button>
+        </div>
+      </div>
     </div>
   </div>
 
