@@ -489,6 +489,14 @@ class DatabaseManager:
                     "사건·범죄·판결·사회 이슈 원고는 최우선으로 social_issue 도메인(사회·이슈 브리핑 일러스트·법원/뉴스 아이콘·사건 타임라인)을 적용하고, 신청·금융·상품 문구를 절대 혼입하지 않음",
                     "자격 확인,온라인 신청,결과 조회,어떻게 준비할까,소득·재산 기준,공공데이터 동의",
                     "social_issue"
+                ),
+                (
+                    "article_length_and_image_clip",
+                    "원고 분량 · HTML 완결 · 포스터 헤더 잘림",
+                    "AI 원고 응답이 중간 태그에서 끊기거나 순수 텍스트 1,800자 미만으로 끝나고, 포스터 상단 카드 제목이 8자 slice로 단어 중간에서 잘림",
+                    "원고 생성 시 finishReason·미완성 태그·순수 텍스트 1,800자 이상 여부를 검증해 미완성 시 다음 모델로 재시도하고, 포스터 일러스트 상단 카드 제목은 fitTextLine으로 폭에 맞춰 완결 표기",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1787,7 +1795,7 @@ class AgentLeeWriter:
    - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
-   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 2,100자~3,000자 이상 되도록 각 소제목 아래 2~3개 문단으로 충실하게 작성하세요."""
+   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 2,100자~3,000자 이상 되도록 각 소제목 아래 2~3개 문단으로 충실하게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
 
         # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
         if engine == "claude" and ClaudeApiBridge.is_configured():
@@ -1802,8 +1810,10 @@ class AgentLeeWriter:
         if not api_key:
             return None
 
-        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 503 시 즉시 다음 모델 폴백)
+        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 미완성/분량 부족/503 시 즉시 다음 모델 폴백)
         models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
+        best_fallback_html = None
+        best_plain_len = 0
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -1814,20 +1824,33 @@ class AgentLeeWriter:
                 if res.status_code == 200:
                     data = res.json()
                     candidate = data.get("candidates", [{}])[0]
+                    finish_reason = str(candidate.get("finishReason") or "").upper()
                     text = candidate.get("content", {}).get("parts", [{}])[0].get("text", "")
                     if text:
+                        raw_clean = re.sub(r"```\s*$", "", re.sub(r"^```(?:html)?\s*", "", text.strip(), flags=re.I)).strip()
+                        is_truncated = (
+                            (finish_reason not in ("", "STOP"))
+                            or bool(re.search(r"<[a-zA-Z0-9/][^>]*$", raw_clean))
+                        )
                         completed_html = self._ensure_html_complete(text, clean_topic)
                         h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
-                        if len(completed_html) > 1500 and h2_cnt >= 2:
-                            print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 ({len(completed_html):,}자, H2 {h2_cnt}개)")
+                        plain_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", completed_html)).strip()
+                        plain_len = len(plain_text)
+                        if not is_truncated and plain_len >= 1800 and h2_cnt >= 3:
+                            print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 (순수 {plain_len:,}자, HTML {len(completed_html):,}자, H2 {h2_cnt}개)")
                             return completed_html
-                        else:
-                            print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성 응답({len(completed_html)}자, H2 {h2_cnt}개) → 다음 모델 재시도")
+                        if plain_len > best_plain_len and h2_cnt >= 2:
+                            best_plain_len = plain_len
+                            best_fallback_html = completed_html
+                        print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성/분량 부족 (순수 {plain_len}자, H2 {h2_cnt}개, finish={finish_reason or 'NONE'}, truncated={is_truncated}) → 다음 모델 재시도")
                 else:
                     print(f"[이과장 (Gemini AI)] ⚠️ {model} HTTP {res.status_code}: {res.text[:140]}")
             except Exception as e:
                 print(f"[이과장 (Gemini AI)] ⚠️ {model} 호출 중 예외: {e}")
                 continue
+        if best_fallback_html:
+            print(f"[이과장 (Gemini AI)] ℹ️ 최장 완결 폴백 원고 채택 (순수 {best_plain_len:,}자)")
+            return best_fallback_html
         return None
 
 
@@ -1872,6 +1895,8 @@ class AgentLeeWriter:
         html = html.strip()
         html = re.sub(r"^```(?:html)?\s*", "", html, flags=re.IGNORECASE)
         html = re.sub(r"```\s*$", "", html)
+        # AI 응답이 태그 작성 도중 끊긴 경우(예: `<ul style="... font-size: 1`) 미완성 끝 태그 파편 제거
+        html = re.sub(r"<[a-zA-Z0-9/][^>]*$", "", html).strip()
 
         # 마크다운 별표(**굵게**, __굵게__)가 HTML 본문에 그대로 새어 나가는 현상 100% 자동 정화
         html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)

@@ -31559,9 +31559,10 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#FFFFFF'; rrect(c, 624, 136, 206, 150, 18); c.fill(); c.stroke();
           c.fillStyle = '#E2E8F0'; rrect(c, 646, 166, 162, 16, 6); c.fill();
           c.fillStyle = '#1E293B';
-          const gateTxt = (mainKeyword || '파킹통장').trim().slice(0, 7);
-          c.font = `900 ${gateTxt.length > 5 ? 22 : 28}px Pretendard, sans-serif`; c.textAlign = 'center';
-          c.fillText(gateTxt, 727, 224);
+          const gateRaw = (mainKeyword || '파킹통장').trim();
+          const gateTxt = trimKoreanPhrase(gateRaw, 10) || gateRaw;
+          c.textAlign = 'center';
+          fitTextLine(c, gateTxt, 727, 224, 178, gateTxt.length > 5 ? 21 : 26, 13, '900');
           // Striped barrier bar
           c.fillStyle = '#EF4444'; rrect(c, 558, 224, 96, 16, 4); c.fill(); c.stroke();
           c.fillStyle = '#FFFFFF'; c.fillRect(574, 226, 14, 12); c.fillRect(606, 226, 14, 12);
@@ -31589,8 +31590,10 @@ async function triggerRealPublish(payloadData = null) {
           // Bankbook + Growth Chart + Gold Coin Stack (for savings/youth-finance/investment — NO parking car!)
           c.fillStyle = '#FFFFFF'; rrect(c, 356, 94, 240, 186, 22); c.fill(); c.stroke();
           c.fillStyle = '#1D4ED8'; rrect(c, 356, 94, 240, 48, 22); c.fill(); c.stroke();
-          c.fillStyle = '#FFFFFF'; c.font = '800 17px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText((mainKeyword || '청년금융').trim().slice(0, 8), 476, 125);
+          const cardHdrRaw = (mainKeyword || '청년금융').trim();
+          const cardHdrTxt = trimKoreanPhrase(cardHdrRaw, 14) || cardHdrRaw;
+          c.fillStyle = '#FFFFFF'; c.textAlign = 'center';
+          fitTextLine(c, cardHdrTxt, 476, 125, 214, 17, 11.5, '800');
           // Rising chart bars inside card
           const barH = [36, 56, 78, 100];
           barH.forEach((bh, idx) => {
