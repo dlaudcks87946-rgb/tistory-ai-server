@@ -505,6 +505,22 @@ class DatabaseManager:
                     "음성 파형·AI 요약·텍스트 변환(smartphone_ai) 일러스트는 통화녹음·음성·AI 요약·GPT 주제에만 사용하고, 카톡·사진 전송·배터리·앱 설정·오류 해결 글은 mobile_fix(설정·권한·사진·기어) 일러스트를 사용",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "카톡 · 알림 · 푸시 · 방해금지 · IT",
+                    "카톡 알림 안옴·푸시·방해금지 등 알림 설정 글에 사진·파일 전송('사진 · 파일', '전송 점검', '전송 오류 해결') 일러스트가 출력되거나 포스터 비교표에 본문에 없는 '데이터 백업' 같은 다른 단어가 생성됨",
+                    "알림·푸시·방해금지 글은 사진 전송 일러스트 대신 알림 종·푸시 배너('알림 ON', '푸시 알림 해결') 일러스트를 사용하고, 포스터 표는 원고 표의 실제 항목명('데이터 백그라운드' 등)을 왜곡 없이 반영하며 패널 3개 아이콘이 모두 같지 않게 다양화",
+                    "전송 점검,전송 오류 해결,사진 · 파일,데이터 백업",
+                    ""
+                ),
+                (
+                    "image_mismatch",
+                    "가전 · 생활 · 절약 · 에어컨 · 전기세",
+                    "에어컨·가전·생활 절약 글('실내 온도 설정' 등)이 '설정'·'오류'·'사진' 같은 일반 단어 때문에 IT·디지털 꿀팁(mobile_fix) 배지와 스마트폰 일러스트로 오분류됨",
+                    "가전·전기세·생활 글은 IT 기기/앱/OS 키워드 없이 '설정'·'오류'만으로 IT·디지털로 분류하지 말고 생활·핵심정리(shopping_living/living) 도메인으로 매칭",
+                    "",
+                    "living"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -5769,7 +5785,10 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
-        if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "앱", "설정", "오류", "안됨", "전송", "와이파이", "저장공간", "블루투스", "애플워치", "ai"]):
+        if (
+            any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
+            or re.search(r"(?:^|[^a-z가-힣])(?:앱|ai|pc|it)(?:[^a-z가-힣]|$)", low)
+        ):
             return ("mobile_fix", "IT · 디지털 꿀팁")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
             return ("health_wellness", "건강 · 생활습관")
@@ -5812,7 +5831,9 @@ class InfographicPosterDataEngine:
             (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
-            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet"}),
+            (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
+            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화"], "gear", {"gear"}),
+            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
@@ -5836,14 +5857,32 @@ class InfographicPosterDataEngine:
             return "news"
         return "shield" if scene_type == "policy_benefit" else "check"
 
+    @staticmethod
+    def _normalize_poster_spacing(text: str) -> str:
+        s = re.sub(r"\*\*|##+", "", str(text or "")).strip()
+        repls = [
+            ("카카오톡설정", "카카오톡 설정"),
+            ("카톡설정", "카톡 설정"),
+            ("내부알림", "내부 알림"),
+            ("앱내부", "앱 내부"),
+            ("알림설정", "알림 설정"),
+            ("집중모드", "집중 모드"),
+            ("방해금지모드", "방해금지 모드"),
+            ("단톡방알림", "단톡방 알림"),
+            ("백그라운드새로고침", "백그라운드 새로고침"),
+        ]
+        for old, new in repls:
+            s = s.replace(old, new)
+        return s
+
     @classmethod
-    def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str) -> Dict:
+    def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str, plain_text: str = "", html_rows: List = None) -> Dict:
         if not isinstance(poster, dict):
             return poster
-        # 모든 문자열에서 마크다운 제거
+        # 모든 문자열에서 마크다운 제거 및 붙임 오탈자 띄어쓰기 보정
         def _strip_md(obj):
             if isinstance(obj, str):
-                return re.sub(r"\*\*|##+", "", obj).strip()
+                return cls._normalize_poster_spacing(obj)
             if isinstance(obj, list):
                 return [_strip_md(x) for x in obj]
             if isinstance(obj, dict):
@@ -5852,25 +5891,42 @@ class InfographicPosterDataEngine:
 
         poster = _strip_md(poster)
 
-        # panel2 rows 정리 (3열 보장 및 미완결 문구 정리)
+        # panel2 rows 정리 (3열 보장, 미완결 문구 정리, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
         if isinstance(p2, dict) and isinstance(p2.get("rows"), list):
             cleaned_rows = []
-            for row in p2["rows"]:
+            for idx_r, row in enumerate(p2["rows"]):
                 if isinstance(row, list):
                     norm = [cls._clean_short_phrase(c) for c in row[:3]]
                     while len(norm) < 3:
                         norm.append("확인 필요")
+                    if plain_text and "백그라운드" in plain_text and "백업" not in plain_text:
+                        if any("백업" in cell for cell in norm):
+                            if html_rows and idx_r < len(html_rows) and len(html_rows[idx_r]) >= 3:
+                                norm = [cls._clean_short_phrase(c) for c in html_rows[idx_r][:3]]
+                            else:
+                                norm = [c.replace("데이터 백업", "백그라운드").replace("백업", "백그라운드") for c in norm]
                     cleaned_rows.append(norm)
             p2["rows"] = cleaned_rows
 
-        # panel3 cols 아이콘 의미 교정
+        # panel3 cols 아이콘 의미 교정 및 3개 모두 동일 아이콘 반복 방지
         p3 = poster.get("panel3")
         if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
             for col in p3["cols"]:
                 if isinstance(col, dict):
                     blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
                     col["icon"] = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
+            if len(p3["cols"]) == 3:
+                icons = [c.get("icon") for c in p3["cols"] if isinstance(c, dict)]
+                if len(icons) == 3 and len(set(icons)) == 1:
+                    fallback_palette = (
+                        ["alarm", "gear", "phone"]
+                        if scene_type in ("mobile_fix", "smartphone_ai")
+                        else (["news", "alarm", "gavel"] if scene_type == "social_issue" else ["book", "chart", "check"])
+                    )
+                    for idx_c, col in enumerate(p3["cols"]):
+                        if isinstance(col, dict) and idx_c > 0:
+                            col["icon"] = fallback_palette[idx_c]
 
         # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지) 및 tip 잔여물 정리
         p4 = poster.get("panel4")
@@ -6065,7 +6121,7 @@ class InfographicPosterDataEngine:
                 "p6_note": "※ 기기 모델 및 OS 버전에 따라 메뉴명이 다를 수 있습니다."
             },
             "mobile_fix": {
-                "steps": [{"icon": "phone", "label": "권한 확인"}, {"icon": "gear", "label": "캐시·설정"}, {"icon": "check", "label": "전송·해결"}],
+                "steps": [{"icon": "phone", "label": "권한 확인"}, {"icon": "gear", "label": "캐시·설정"}, {"icon": "check", "label": "전송 해결" if any(w in clean_topic for w in ["사진", "파일", "전송", "첨부"]) else "오류 해결"}],
                 "p3_title": "기기별 해결 포인트 3가지",
                 "p6_title": "권한·네트워크·용량 확인",
                 "p6_lead": "앱 접근 권한과 임시 캐시, 네트워크 연결 상태를 순서대로 점검하면 대부분 바로 해결됩니다.",
@@ -6258,6 +6314,26 @@ class InfographicPosterDataEngine:
         scene_type, cat_badge = cls._detect_scene(clean_topic + " " + clean_title)
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
+        # HTML 비교표 원문 미리 추출 (Gemini에 정확히 전달하고, 본문에 없는 왜곡 단어 방지)
+        import html as _html_lib_p
+        raw_tbl_rows = []
+        raw_tbl_headers = []
+        m_raw_tbl = re.search(r"<table[^>]*>(.*?)</table>", html or "", flags=re.S | re.I)
+        if m_raw_tbl:
+            def _tclean(frag):
+                t = re.sub(r"<[^>]+>", " ", frag or "")
+                return re.sub(r"\s+", " ", _html_lib_p.unescape(t)).strip()
+            raw_tbl_headers = [_tclean(x) for x in re.findall(r"<th[^>]*>(.*?)</th>", m_raw_tbl.group(1), flags=re.S | re.I)][:3]
+            for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", m_raw_tbl.group(1), flags=re.S | re.I):
+                tds = [_tclean(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S | re.I)]
+                if len(tds) >= 2:
+                    raw_tbl_rows.append(tds[:3])
+        table_hint_block = ""
+        if raw_tbl_rows:
+            tbl_lines = [" | ".join(raw_tbl_headers)] if raw_tbl_headers else []
+            tbl_lines += [" | ".join(r) for r in raw_tbl_rows[:4]]
+            table_hint_block = "\n- 원고 비교표 원문:\n" + "\n".join(tbl_lines)
+
         step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book"))
         step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else ("gear" if scene_type == "mobile_fix" else ("mic" if scene_type == "smartphone_ai" else "calendar"))))
         step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else ("sparkle" if scene_type == "smartphone_ai" else "check"))
@@ -6279,12 +6355,13 @@ class InfographicPosterDataEngine:
 
 [원고 정보]
 - 키워드: {clean_topic}
-- 제목: {clean_title}
+- 제목: {clean_title}{table_hint_block}
 - 본문 요약 발췌:
 {plain[:2600]}
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
+   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정'처럼 띄어쓰기 준수).
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
    - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
@@ -6384,7 +6461,7 @@ class InfographicPosterDataEngine:
                             if isinstance(parsed, dict) and parsed.get("panel1") and parsed.get("panel2") and parsed.get("panel5"):
                                 parsed["scene_type"] = scene_type
                                 parsed["category_badge"] = cat_badge
-                                parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type)
+                                parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type, plain, raw_tbl_rows)
                                 if not cls._has_generic_boilerplate(parsed, clean_topic):
                                     return {"success": True, "source": m, "poster": parsed}
                 except Exception:
@@ -6392,7 +6469,7 @@ class InfographicPosterDataEngine:
 
         # 안전 폴백: 실제 원고 HTML(H2·표·목록·본문)에서 핵심 내용을 직접 추출해 주제 맞춤형 6패널 생성
         fallback_poster = cls._build_html_fallback_poster(clean_topic, clean_title, html, scene_type, cat_badge)
-        fallback_poster = cls._sanitize_poster_data(fallback_poster, clean_topic, scene_type)
+        fallback_poster = cls._sanitize_poster_data(fallback_poster, clean_topic, scene_type, plain, raw_tbl_rows)
         return {
             "success": True,
             "source": "html_fallback",

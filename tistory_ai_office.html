@@ -30304,7 +30304,8 @@ async function triggerRealPublish(payloadData = null) {
           if (!w) return false;
           if (danglingSet.test(w)) return true;
           if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w)) return true;
-          if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|고르는|찾는|맞는|부르는|부러지는)$/.test(w)) return true;
+          if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|고르는|찾는|맞는|부르는|부러지는|안뜨는|뜨는|안오는|오는|생기는|걸리는|모르는|나오는|사라지는|떨어지는|끊기는|막히는|꺼지는|켜지는|남는|쓰는)$/.test(w)) return true;
+          if (truncated && picked.length > 1 && /^[가-힣]{2,}는$/.test(w)) return true;
           if (/[가-힣]+(?:았|었|였)?다가$/.test(w)) return true;
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
           if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도)$/.test(w)) return true;
@@ -30402,7 +30403,7 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .trim();
         if (s.length > maxChars) {
-          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+/g;
+          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             const tail = s.slice(m.index + m[0].length).trim();
@@ -30521,7 +30522,8 @@ async function triggerRealPublish(payloadData = null) {
         if (domainKey === 'phone') {
           const tLow = String(topic || '').toLowerCase();
           const isVoiceAi = /통화|녹음|음성|음질|텍스트\s*변환|받아쓰기|ai\s*요약/.test(tLow);
-          const isPhotoChat = /카톡|카카오톡|사진|이미지|갤러리|메시지|채팅|전송|파일/.test(tLow);
+          const isNotifChat = /알림|푸시|방해금지|집중\s*모드|무음|벨소리|진동|배지|뱃지/.test(tLow);
+          const isPhotoChat = !isNotifChat && (/사진|이미지|갤러리|동영상|영상|파일|전송|첨부|다운로드/.test(tLow) || (/카톡|카카오톡|메시지|채팅/.test(tLow) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/.test(tLow)));
 
           // Sleek modern smartphone frame
           c.save();
@@ -30562,6 +30564,39 @@ async function triggerRealPublish(payloadData = null) {
             rrect(c, -52, 58, 88, 8, 4); c.fill();
             rrect(c, -52, 76, 96, 8, 4); c.fill();
             rrect(c, -52, 94, 62, 8, 4); c.fill();
+          } else if (isNotifChat) {
+            // Notification Bell + Push Alert Banner Card inside phone
+            rrect(c, -66, -110, 132, 96, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            // Soft amber/blue bell circle
+            c.fillStyle = '#FEF3C7';
+            c.beginPath(); c.arc(0, -64, 30, 0, Math.PI * 2); c.fill();
+            // Bell icon silhouette
+            c.fillStyle = '#F59E0B';
+            c.beginPath();
+            c.arc(0, -68, 15, Math.PI, 0, false);
+            c.lineTo(18, -52);
+            c.lineTo(-18, -52);
+            c.closePath();
+            c.fill();
+            c.beginPath(); c.arc(0, -48, 5, 0, Math.PI * 2); c.fill();
+            // Red unread dot on bell
+            c.fillStyle = '#EF4444';
+            c.beginPath(); c.arc(14, -79, 6, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.stroke();
+
+            // Notification push settings card inside phone
+            rrect(c, -66, -2, 132, 116, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, -52, 12, 58, 17, 8.5); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('알림 ON', -23, 24);
+            [44, 68, 92].forEach((ry, ri) => {
+              c.fillStyle = '#CBD5E1'; rrect(c, -52, ry - 4, 62 - ri * 6, 8, 4); c.fill();
+              c.fillStyle = ri < 2 ? '#10B981' : '#3B82F6'; rrect(c, 24, ry - 7, 28, 14, 7); c.fill();
+              c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(45, ry, 5, 0, Math.PI * 2); c.fill();
+            });
           } else if (isPhotoChat) {
             // Photo Gallery / Message Transfer Card inside phone
             rrect(c, -66, -110, 132, 96, 16);
@@ -30628,9 +30663,9 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = isVoiceAi ? '#2563EB' : '#10B981'; c.beginPath(); c.arc(62, 81, 14, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 62, 86);
           c.fillStyle = '#0F172A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText(isVoiceAi ? '음질 최적화' : (isPhotoChat ? '전송 오류 해결' : '설정 핵심 점검'), 84, 77);
+          c.fillText(isVoiceAi ? '음질 최적화' : (isNotifChat ? '푸시 알림 해결' : (isPhotoChat ? '전송 오류 해결' : '설정 핵심 점검')), 84, 77);
           c.fillStyle = '#64748B'; c.font = '600 11px Pretendard, sans-serif';
-          c.fillText(isVoiceAi ? '텍스트 변환 ON' : (isPhotoChat ? '권한 · 캐시 점검' : '기기별 해결 가이드'), 84, 95);
+          c.fillText(isVoiceAi ? '텍스트 변환 ON' : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : '기기별 해결 가이드')), 84, 95);
 
         } else if (domainKey === 'finance') {
           // Layered Financial Analytics Card + Sleek Card + Golden Coin Stack
@@ -31681,11 +31716,29 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
           drawMiniIcon(c, 'money', 760, 232, 66);
         } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|텍스트\s*변환|ai|gpt|요약/i.test(mainKeyword || ''))) {
-          // Cute smartphone + photo/settings troubleshooting card (for KakaoTalk, photo transfer, battery, app/OS fix)
-          const isPhotoScene = /카톡|카카오톡|사진|이미지|갤러리|전송|파일|메시지|채팅/i.test(mainKeyword || '');
+          // Cute smartphone + notification/photo/settings troubleshooting card (for KakaoTalk, notification, photo transfer, battery, app/OS fix)
+          const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(mainKeyword || '');
+          const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(mainKeyword || '') || (/카톡|카카오톡|메시지|채팅/i.test(mainKeyword || '') && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(mainKeyword || '')));
           c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
           c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
-          if (isPhotoScene) {
+          if (isNotifScene) {
+            // Notification bell + push alert badge inside smartphone screen
+            rrect(c, 446, 108, 108, 96, 14);
+            c.fillStyle = '#FFFFFF'; c.fill(); c.stroke();
+            c.fillStyle = '#FEF3C7';
+            c.beginPath(); c.arc(500, 156, 32, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#F59E0B';
+            c.beginPath();
+            c.arc(500, 151, 16, Math.PI, 0, false);
+            c.lineTo(520, 169);
+            c.lineTo(480, 169);
+            c.closePath();
+            c.fill();
+            c.beginPath(); c.arc(500, 174, 5.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#EF4444';
+            c.beginPath(); c.arc(516, 138, 6.5, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.stroke();
+          } else if (isPhotoScene) {
             // Photo landscape card inside smartphone screen
             rrect(c, 446, 110, 108, 92, 14);
             const psg = c.createLinearGradient(446, 110, 554, 202);
@@ -31707,12 +31760,12 @@ async function triggerRealPublish(payloadData = null) {
           }
           c.fillStyle = '#10B981'; rrect(c, 452, 224, 96, 28, 14); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '800 13.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(isPhotoScene ? '사진 · 파일' : '설정 점검', 500, 243);
+          c.fillText(isNotifScene ? '알림 ON' : (isPhotoScene ? '사진 · 파일' : '설정 점검'), 500, 243);
           // Floating checklist card on right
           c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
           c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 92, 22, 11); c.fill();
           c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif';
-          c.fillText(isPhotoScene ? '권한 · 캐시' : '오류 · 설정', 674, 158);
+          c.fillText(isNotifScene ? '알림 · 권한' : (isPhotoScene ? '권한 · 캐시' : '오류 · 설정'), 674, 158);
           [184, 208, 232].forEach((ry, ri) => {
             c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
             c.beginPath(); c.arc(636, ry, 7, 0, Math.PI * 2); c.fill();
@@ -32505,8 +32558,8 @@ async function triggerRealPublish(payloadData = null) {
           if (/파킹/.test(safeTopic)) return 'parking_finance';
           if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
           if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
-          if (/통화|녹음|음성|음질|텍스트\s*변환|ai|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
-          if (/갤럭시|아이폰|스마트폰|배터리|카톡|카카오톡|사진|전송|오류|안됨|윈도우|맥북|앱|설정/.test(sLow)) return 'mobile_fix';
+          if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
+          if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|어플|유튜브|인스타/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
           if (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)) return 'health_wellness';
           if (/여행|비행기|기내|드라이브|공항/.test(safeTopic)) return 'travel_trip';
           return 'shopping_living';
