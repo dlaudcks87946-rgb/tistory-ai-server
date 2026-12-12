@@ -30296,7 +30296,7 @@ async function triggerRealPublish(payloadData = null) {
         }
         const wasTruncated = picked.length < words.length;
         // Remove dangling Korean connectives/modifiers/particles if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|매번|똑같이|덜컥)$/;
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|만에|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|많이|자주|이미|미리|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|거고|건지|건가|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|매번|똑같이|덜컥)$/;
         const genuineEulNouns = /^(?:마을|가을|고을|노을|거울|겨울|바늘|하늘|마늘|그늘|비늘|이슬|구슬|과일|.*(?:율|률|술|물))$/;
         const genuineHanNouns = /^(?:제한|기한|시한|권한|대한|북한|전환|반환|교환|소환|.*(?:한도|한국))$/;
         const genuineGoNouns = /^(?:선고|해고|사고|재고|참고|보고|경고|원고|피고|광고|공고|창고|고고)$/;
@@ -30345,6 +30345,7 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/^[0-9]+[\.\)]\s*/, '')
           .replace(/^\[[^\]]+\]\s*/, '')
           .replace(/에어\s+팟/g, '에어팟')
+          .replace(/다이\s+소/g, '다이소')
           .replace(/\s+/g, ' ')
           .trim();
         // 쉼표(,)가 있으면 앞 절이 훅/주제 반복절인지, 뒷 절이 감탄/경고절인지 구분해 더 명사형에 가까운 핵심 절을 우선 선택
@@ -30354,6 +30355,7 @@ async function triggerRealPublish(payloadData = null) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
             const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|놓치면|모르면|주의하세요|하세요)$/.test(p1);
+            const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
             const p0WithoutTopic = topicCleanTmp ? p0.replace(topicCleanTmp, '').replace(/^(?:막상\s*찾아보면|제일\s*헷갈리는|은근히\s*헷갈리는|헷갈리는|알아두면\s*좋은)\s+/g, '').trim() : p0;
             const normStem = (w) => w.replace(/(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|와|과|때|법)$/g, '');
@@ -30361,7 +30363,7 @@ async function triggerRealPublish(payloadData = null) {
             const p0Toks = p0.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const overlapCnt = p0Toks.filter(w => topicToks.some(tw => tw === w || (w.length >= 2 && tw.includes(w)) || (tw.length >= 2 && w.includes(tw)))).length;
             const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.5);
-            if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic) && p1.length >= 4) {
+            if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic || isQuestionHookHead) && p1.length >= 4) {
               raw = p1;
             } else if (p0.length >= 4) {
               raw = p0;
@@ -30415,14 +30417,14 @@ async function triggerRealPublish(payloadData = null) {
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             let tail = s.slice(m.index + m[0].length).trim();
-            tail = tail.replace(/^(?:점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)\s+/, '').trim();
+            tail = tail.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
             if (tail.length >= 5 && tail.length <= maxChars + 4) {
               bestTail = tail;
             }
           }
           if (bestTail) s = bestTail;
         }
-        s = s.replace(/^(?:점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)\s+/, '').trim();
+        s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
         let out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars);
         if (/^(?:[가-힣]{1,4}별로|[가-힣]+에서|[가-힣]+으로)$/.test(out)) {
           const words = s.split(/\s+/).filter(Boolean);
@@ -30441,7 +30443,10 @@ async function triggerRealPublish(payloadData = null) {
       function detectVisualDomain(topic) {
         const t = (topic || '').toLowerCase();
         const isInsuranceTopic = /보험|실손|실비|건보|건강보험|피부양자/.test(t);
-        const isTaxTopic = /증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급|절세|비과세/.test(t);
+        const isTaxTopic = /증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(t);
+        const isRefundLifeTopic = !isTaxTopic && /미환급|환급금|환급액|통신비|과오납|스마트초이스|휴면예금/.test(t);
+        const isTransitPolicyTopic = /기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/.test(t);
+        const isPolicyCardTopic = isTransitPolicyTopic || /내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
         const DOMAIN_META = {
@@ -30450,7 +30455,7 @@ async function triggerRealPublish(payloadData = null) {
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
-          policy: { key: 'policy', kicker: isTaxTopic ? 'TAX & POLICY' : 'POLICY & BENEFIT', pill: isTaxTopic ? '세무 · 절세 핵심 정리' : (isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리') },
+          policy: { key: 'policy', kicker: isTaxTopic ? 'TAX & POLICY' : 'POLICY & BENEFIT', pill: isTaxTopic ? '세무 · 절세 핵심 정리' : (isTransitPolicyTopic ? '정책 · 교통할인 핵심 정리' : (isRefundLifeTopic ? '정책 · 생활금융 핵심 정리' : (isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리'))) },
           finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
           living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
         };
@@ -30483,10 +30488,13 @@ async function triggerRealPublish(payloadData = null) {
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
           return DOMAIN_META.ai_blog;
         }
-        if (/대출|금리|도약계좌|청년미래|연금|irp|파킹통장|적금|예금|cma|은행|카드|투자|주식|etf/.test(t)) {
+        if (isPolicyCardTopic) {
+          return DOMAIN_META.policy;
+        }
+        if (/대출|금리|도약계좌|청년미래|연금|irp|파킹통장|적금|예금|cma|은행|신용카드|체크카드|할인카드|카드\s*추천|카드\s*발급|카드\s*비교|카드론|연회비|현대카드|삼성카드|신한카드|국민카드|우리카드|하나카드|롯데카드|투자|주식|etf/.test(t)) {
           return DOMAIN_META.finance;
         }
-        if (/연말정산|세금|세무|환급|실손|보험|청년|지원금|피부양자|건강보험|청약|장려금|보조금|과태료|월세|증여|상속|양도|취득|종부|복지|수당/.test(t)) {
+        if (/연말정산|세금|세무|환급|미환급|통신비|과오납|스마트초이스|휴면예금|실손|보험|청년|지원금|피부양자|건강보험|청약|장려금|보조금|과태료|월세|증여|상속|양도|취득|종부|복지|수당/.test(t)) {
           return DOMAIN_META.policy;
         }
         if (/건강/.test(t)) {
@@ -30994,7 +31002,7 @@ async function triggerRealPublish(payloadData = null) {
         c.fillText(dom.pill, 72 + pillW / 2, 158);
 
         // Big Bold Korean Editorial Headline (auto-wrapped cleanly!)
-        const cleanTitle = (topic || '핵심 가이드').trim();
+        const cleanTitle = (topic || '핵심 가이드').replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim();
         let fontSize = cleanTitle.length > 26 ? 44 : 50;
         c.font = `900 ${fontSize}px Pretendard, -apple-system, sans-serif`;
         const longestTok = cleanTitle.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -32356,7 +32364,7 @@ async function triggerRealPublish(payloadData = null) {
       const body = elements.previewBody;
       if (!body) return;
 
-      const safeTopic = (topic || (state && state.topic) || "핵심 가이드").trim();
+      const safeTopic = (topic || (state && state.topic) || "핵심 가이드").replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim();
       BlogEditorialImageStudio.setLastTopic(safeTopic);
       const activeTheme = BlogEditorialImageStudio.getTheme();
 
@@ -32599,8 +32607,9 @@ async function triggerRealPublish(payloadData = null) {
           const sLow = safeTopic.toLowerCase();
           if (isIssueTopic) return 'social_issue';
           if (/파킹/.test(safeTopic)) return 'parking_finance';
+          if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드|내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(sLow)) return 'policy_benefit';
           if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
-          if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
+          if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|미환급|통신비|과오납|스마트초이스|휴면예금|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
           if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
           if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|어플|유튜브|인스타/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
           if (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)) return 'health_wellness';
@@ -32616,7 +32625,8 @@ async function triggerRealPublish(payloadData = null) {
           if (instantScene === 'health_wellness') return '건강 · 생활습관';
           if (instantScene === 'travel_trip') return '여행 · 나들이';
           if (instantScene === 'shopping_living') return '생활 · 핵심정리';
-          if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)) return '정책 · 세무금융';
+          if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/i.test(safeTopic)) return '정책 · 교통할인';
+          if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(safeTopic)) return '정책 · 세무금융';
           if (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic)) return '정책 · 보험금융';
           return '정책 · 생활금융';
         })();

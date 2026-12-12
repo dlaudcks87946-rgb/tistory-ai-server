@@ -529,6 +529,14 @@ class DatabaseManager:
                     "에어팟·이어폰·버즈·태블릿·노트북 등 IT 기기 오류해결 글은 1번 썸네일과 포스터 모두 phone/mobile_fix(IT·스마트폰 실전 가이드) 도메인을 적용하고, 썸네일 해시태그는 부정어('안'/'못')·부사 끝 잘림 없이 쉼표 뒤 핵심 명사구를 우선 추출",
                     "",
                     "phone"
+                ),
+                (
+                    "image_mismatch",
+                    "기후동행카드 · K-패스 · 교통카드 · 바우처카드",
+                    "기후동행카드·K-패스·교통카드·내일배움카드 등 정책·교통카드 글이 '카드' 단어 때문에 금융·재테크(finance_asset)로 분류되어 '금리 · 혜택 비교' 및 주식차트·금화 이미지가 출력됨",
+                    "기후동행카드·K-패스·교통카드·내일배움카드·문화누리카드 등 정책·교통 패스 글은 썸네일과 포스터 모두 policy/policy_benefit(정책·교통할인/지원금) 도메인을 적용하고 '금리 · 혜택 비교'나 주식 차트 일러스트를 절대 사용하지 않음",
+                    "금리 · 혜택 비교,금융 · 재테크,BENEFIT CARD",
+                    "policy"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1426,6 +1434,7 @@ class AgentKimPlanner:
 - '90%가 모르는', '호구 잡힌', '안 쓰면 나만 손해', '충격', '경악', '대박', '무조건', '100% 보장' 같은 식상한 어그로·저품질 낚시어 절대 금지!
 - '완벽 가이드', '총정리: 필수 지침서' 같은 지루한 교과서식 기계어 절대 금지!
 - 사회 이슈·사건·판결 주제는 자극적 표현 없이 사실 중심의 담백한 헤드라인으로 작성하세요.
+- 태그 5개도 반드시 '기후동행카드 청년 등록'처럼 자연스러운 한국어 띄어쓰기 구문으로 작성하세요(단어 붙여쓰기 금지).
 - 오직 순수 JSON 형식만 출력:
 {{"title": "검색 의도를 정확히 관통하는 신뢰감 있는 제목", "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]}}"""
 
@@ -1466,7 +1475,7 @@ class AgentKimPlanner:
 
         category = self.detect_category(raw_topic)
 
-        clean_topic = raw_topic.strip()
+        clean_topic = re.sub(r"다이\s+소", "다이소", re.sub(r"에어\s+팟", "에어팟", raw_topic)).strip()
 
         # [블로그 R&D 연구소] 실시간 포털 연관 검색어(LSI) 추출 및 플래너 결합
         rnd_keywords = []
@@ -1787,7 +1796,7 @@ class AgentLeeWriter:
 제목: "{title}"
 핵심 주제: "{clean_topic}"
 카테고리: {category}
-참고 키워드: {", ".join(tags)}
+참고 키워드(반드시 본문·H2·표에서 자연스럽게 띄어쓰기하여 사용): {", ".join(tags)}
 
 {category_specific_guide}
 
@@ -4129,7 +4138,7 @@ class RealtimeRndEngine:
                 if len(data) > 1 and isinstance(data[1], list):
 
                     for kw in data[1][:5]:
-                        kw = re.sub(r"에어\s+팟", "에어팟", str(kw or "")).strip()
+                        kw = re.sub(r"다이\s+소", "다이소", re.sub(r"에어\s+팟", "에어팟", str(kw or ""))).strip()
                         if kw and kw not in results:
 
                             results.append(kw)
@@ -4160,7 +4169,7 @@ class RealtimeRndEngine:
 
                         kw = row[0] if isinstance(row, list) and row else None
                         if kw:
-                            kw = re.sub(r"에어\s+팟", "에어팟", str(kw)).strip()
+                            kw = re.sub(r"다이\s+소", "다이소", re.sub(r"에어\s+팟", "에어팟", str(kw))).strip()
 
                         if kw and kw not in results:
 
@@ -5785,13 +5794,16 @@ class InfographicPosterDataEngine:
             return ("parking_finance", "금융 · 재테크")
         if any(w in low for w in ["청년도약", "청년미래"]):
             return ("finance_asset", "청년금융 · 정책")
-        if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "카드"]):
+        if any(w in low for w in ["기후동행카드", "k-패스", "k패스", "알뜰교통카드", "교통카드", "내일배움카드", "문화누리카드", "국민행복카드", "아이행복카드"]):
+            is_transit = any(w in low for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
+            return ("policy_benefit", "정책 · 교통할인" if is_transit else "정책 · 생활금융")
+        if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "신용카드", "체크카드", "할인카드", "카드 추천", "카드추천", "카드 발급", "카드발급", "카드 비교", "카드비교", "카드론", "연회비", "현대카드", "삼성카드", "신한카드", "국민카드", "우리카드", "하나카드", "롯데카드"]):
             return ("finance_asset", "금융 · 재테크")
         if any(w in low for w in ["건보료", "피부양자", "보험", "실비", "실손", "견적"]):
             return ("policy_benefit", "정책 · 보험금융")
-        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "환급"]):
+        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "절세", "비과세", "국세", "지방세", "종합소득세", "세액공제", "소득공제", "세금 환급", "국세 환급"]):
             return ("policy_benefit", "정책 · 세무금융")
-        if any(w in low for w in ["지원금", "청약", "월세", "보조금", "과태료", "정책", "복지", "수당"]):
+        if any(w in low for w in ["지원금", "청약", "월세", "보조금", "과태료", "정책", "복지", "수당", "미환급", "환급금", "환급액", "통신비", "과오납", "스마트초이스", "휴면예금"]):
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
@@ -5834,6 +5846,8 @@ class InfographicPosterDataEngine:
 
         # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이' 오매칭 방지)
         t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥)", " ", t)
+        is_device_charge = any(w in t_clean for w in ["배터리", "단자", "방전", "케이블", "무선충전", "고속충전", "충전기", "전원"]) or scene_type in ("mobile_fix", "smartphone_ai")
+        is_money_charge = any(w in t_clean for w in ["할인", "환급", "차액", "요금", "금액", "결제", "계좌", "입금", "교통", "선불", "잔액"])
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
@@ -5843,18 +5857,18 @@ class InfographicPosterDataEngine:
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
             (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
             (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗"], "sparkle", {"sparkle", "gear", "check"}),
-            (["단자", "충전", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"], "gear", {"gear", "alarm", "shield", "phone"}),
+            (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone"}),
             (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리"], "gear", {"gear", "check", "phone"}),
+            (["비용", "보험료", "수수료", "할인", "환급", "차액", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
+            (["계좌", "입금", "금리", "이자", "통장", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "hand_money", "wallet", "chart"}),
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone"}),
-            (["비용", "보험료", "수수료", "할인", "환급", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
-            (["금리", "이자", "통장", "계좌", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "wallet", "chart"}),
             (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보"], "shield", {"shield", "car_coin", "heart", "check", "phone"}),
             (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년"], "heart", {"heart", "shield", "book", "check"}),
-            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저"], "check", {"check", "book", "phone", "shield", "wallet"}),
+            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "shield", "wallet"}),
         ]
         for kws, preferred, ok_set in semantic_rules:
             if any(k in t_clean for k in kws):
@@ -5883,6 +5897,25 @@ class InfographicPosterDataEngine:
             ("단톡방알림", "단톡방 알림"),
             ("백그라운드새로고침", "백그라운드 새로고침"),
             ("에어 팟", "에어팟"),
+            ("모바일티머니앱", "모바일티머니 앱"),
+            ("본인명의확인", "본인 명의 확인"),
+            ("카드발급신청", "카드 발급 신청"),
+            ("공공예약등록", "공공예약 등록"),
+            ("티머니카드페이", "티머니 카드&페이"),
+            ("서울시예약포털", "서울시 예약포털"),
+            ("기후동행카드청년등록", "기후동행카드 청년 등록"),
+            ("기후동행카드모바일등록", "기후동행카드 모바일 등록"),
+            ("기후동행카드청년할인", "기후동행카드 청년 할인"),
+            ("기후동행카드사용법", "기후동행카드 사용법"),
+            ("청년할인환급신청", "청년할인 환급 신청"),
+            ("발급비용", "발급 비용"),
+            ("청년선택", "청년 선택"),
+            ("사전등록", "사전 등록"),
+            ("할인적용", "할인 적용"),
+            ("등록방법", "등록 방법"),
+            ("청년할인", "청년 할인"),
+            ("공식홈페이지", "공식 홈페이지"),
+            ("이중납부", "이중 납부"),
         ]
         for old, new in repls:
             s = s.replace(old, new)
@@ -5929,33 +5962,58 @@ class InfographicPosterDataEngine:
                     cleaned_rows.append(norm)
             p2["rows"] = cleaned_rows
 
-        # panel3 cols 아이콘 의미 교정 및 3개 모두 동일 아이콘 반복 방지
+        # panel3 cols 아이콘 의미 교정 및 동일 아이콘 반복 방지 (2개 이상 중복 시에도 다양화)
         p3 = poster.get("panel3")
         if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
+            used_p3_icons = set()
+            if scene_type == "social_issue":
+                p3_pool = ["news", "alarm", "gavel", "shield", "book"]
+            elif scene_type in ("mobile_fix", "smartphone_ai"):
+                p3_pool = ["phone", "gear", "shield", "check", "alarm"]
+            elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
+                p3_pool = ["phone", "money", "check", "wallet", "shield", "calendar"]
+            elif scene_type in ("travel_trip", "weather_daily"):
+                p3_pool = ["plane", "calendar", "clock", "check", "shield"]
+            else:
+                p3_pool = ["book", "check", "shield", "star", "gear"]
             for col in p3["cols"]:
                 if isinstance(col, dict):
                     blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
-                    col["icon"] = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
-            if len(p3["cols"]) == 3:
-                icons = [c.get("icon") for c in p3["cols"] if isinstance(c, dict)]
-                if len(icons) == 3 and len(set(icons)) == 1:
-                    fallback_palette = (
-                        ["alarm", "gear", "phone"]
-                        if scene_type in ("mobile_fix", "smartphone_ai")
-                        else (["news", "alarm", "gavel"] if scene_type == "social_issue" else ["book", "chart", "check"])
-                    )
-                    for idx_c, col in enumerate(p3["cols"]):
-                        if isinstance(col, dict) and idx_c > 0:
-                            col["icon"] = fallback_palette[idx_c]
+                    chosen = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
+                    if chosen in used_p3_icons:
+                        for cand in p3_pool:
+                            if cand not in used_p3_icons:
+                                chosen = cand
+                                break
+                    col["icon"] = chosen
+                    used_p3_icons.add(chosen)
 
-        # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지) 및 tip 잔여물 정리
+        # panel4 grid 아이콘 의미 교정 (템플릿 기본값 alarm/home/chart/plane 잔존 방지 및 2개 이상 동일 아이콘 중복 방지)
         p4 = poster.get("panel4")
         if isinstance(p4, dict):
             if isinstance(p4.get("grid"), list):
+                used_p4_icons = set()
                 for it in p4["grid"]:
                     if isinstance(it, dict):
                         blob = f"{it.get('title', '')} {it.get('desc', '')}"
-                        it["icon"] = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+                        chosen = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+                        if chosen in used_p4_icons:
+                            if scene_type == "social_issue":
+                                alt_pool = ["news", "alarm", "gavel", "shield", "book"]
+                            elif scene_type in ("mobile_fix", "smartphone_ai"):
+                                alt_pool = ["phone", "gear", "shield", "check", "sparkle"]
+                            elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
+                                alt_pool = ["check", "money", "wallet", "bank", "calendar", "shield", "phone", "star"]
+                            elif scene_type in ("travel_trip", "weather_daily"):
+                                alt_pool = ["plane", "calendar", "clock", "check", "shield", "phone", "book", "star"]
+                            else:
+                                alt_pool = ["check", "book", "shield", "star", "calendar", "clock", "sparkle", "gear"]
+                            for cand in alt_pool:
+                                if cand not in used_p4_icons:
+                                    chosen = cand
+                                    break
+                        it["icon"] = chosen
+                        used_p4_icons.add(chosen)
             if isinstance(p4.get("tip"), str):
                 p4["tip"] = re.sub(r"^하단\s*(?:\d+\s*[줄월]?\s*)?(?:꿀팁\s*[:\-]?\s*)?", "", p4["tip"]).strip()
 
@@ -6381,7 +6439,8 @@ class InfographicPosterDataEngine:
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
-   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정'처럼 띄어쓰기 준수).
+   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
+   - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
    - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
