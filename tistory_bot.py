@@ -1375,32 +1375,27 @@ class AgentKimPlanner:
 
         try:
 
-            prompt = f"""당신은 검색엔진 클릭률(CTR) 300% 극대화 전문 바이럴 헤드라인 카피라이터이자 SEO 기획자입니다.
+            prompt = f"""당신은 2026년 구글·네이버 검색 상위노출 전문 한국 티스토리 파워블로거입니다.
 
 주제: "{topic}" (분야: {category})
 
+독자가 검색창에서 보자마자 "딱 내가 찾던 해결법·비교 글이네!" 하고 신뢰하며 클릭하게 만드는 [검색 의도 직격형 제목 1개]와 [검색 타겟 태그 5개]를 JSON으로 작성해 주세요.
 
-
-독자가 피드나 검색 목록에서 보자마자 "어? 이거 뭐지?", "나만 손해 보는 거 아닌가?" 하고 호기심에 클릭을 참을 수 없게 만드는 [흥미 유발형 고클릭률 제목 1개]와 [검색 타겟 태그 5개]를 JSON으로 작성해 주세요.
-
-
-
-[제목 작성 3대 심리 후킹 공식 - 최소 1개 이상 필수 적용]:
-1. 호기심 갭 & 반문형: "밤마다 목에 신물 올라오는 진짜 이유?", "아직도 일반 베개 베고 주무세요?", "이 음식 의외로 독이었다?"
-2. 손실 회피 & 솔직 폭로: "90%가 거꾸로 알고 있는 치명적 실수 3가지", "약 먹어도 재발하는 근본 원인", "광고 협찬 거르고 밝히는 솔직 후기"
-3. 구체적 수치 & 결과: "상체 15도 각도의 기적", "속쓰림 3일 만에 잠재운 루틴", "식후 3시간 공복의 놀라운 효과"
+[2026 실전 티스토리 제목 3대 공식 - 주제 성격에 맞는 1개 적용]:
+1. 문제 해결형 (IT·오류·생활): "[구체적 증상/상황] 해결법, 설정 3곳 확인 순서" (예: "갤럭시 통화녹음 텍스트 변환 안 뜰 때, 원UI 설정 3곳 확인 순서")
+2. 조건 한정 비교형 (가전·상품·금융): "[구체적 기준/조건] 핵심 비교, 나에게 맞는 선택 기준" (예: "파킹통장 하루만 넣어도 이자 나오는 기준 시간과 대표 상품 5곳 비교")
+3. 실전 경험·절약형 (건강·여행·혜택): "[대상/상황] 꼭 챙겨야 할 핵심 정리와 놓치기 쉬운 주의점" (예: "기내 반입 보조배터리 용량 기준, 출국 전 10초 계산법")
 
 [키워드 관련성 100% 절대 원칙]:
-- 반드시 본래 주제("{topic}")의 핵심 키워드와 본질적인 검색 의도를 100% 제목에 살려야 합니다.
-- 건강, 생활, IT, 여행 등 금융/정책 외 주제에 '지원금', '대출', '정부 혜택', '100만원 손해', '환급 신청' 등 엉뚱한 금융 후킹 문구를 절대로 넣지 마세요!
-- 독자가 검색창에 "{topic}"을 쳤을 때 찾고자 하는 정보의 본질을 명확히 관통하는 매력적인 헤드라인을 작성하세요.
+- 반드시 본래 주제("{topic}")의 핵심 키워드와 본질적인 검색 의도를 100% 제목 앞부분에 살려야 합니다.
+- 건강, 생활, IT, 여행 등 금융/정책 외 주제에 '지원금', '대출', '정부 혜택', '100만원 손해', '환급 신청' 등 엉뚱한 금융 문구를 절대로 넣지 마세요!
 
 [절대 금지 규칙]:
-- '완벽 가이드', '누구나 쉽게 따라하는 3단계 실천법', '총정리: 필수 지침서' 같은 지루하고 뻔한 교과서식 기계어 절대 금지!
-- '충격', '경악', '대박', '무조건', '100% 보장' 등 검색엔진 저품질 위험 단어 절대 금지!
-- 사회 이슈·사건·판결 주제는 자극적인 낚시어나 '꿀팁·후기·신청·손해' 표현 없이 사실 중심의 담백하고 궁금증을 끄는 헤드라인으로 작성하세요.
+- '90%가 모르는', '호구 잡힌', '안 쓰면 나만 손해', '충격', '경악', '대박', '무조건', '100% 보장' 같은 식상한 어그로·저품질 낚시어 절대 금지!
+- '완벽 가이드', '총정리: 필수 지침서' 같은 지루한 교과서식 기계어 절대 금지!
+- 사회 이슈·사건·판결 주제는 자극적 표현 없이 사실 중심의 담백한 헤드라인으로 작성하세요.
 - 오직 순수 JSON 형식만 출력:
-{{"title": "독자의 호기심을 폭발시키는 매력적인 후킹 제목", "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]}}"""
+{{"title": "검색 의도를 정확히 관통하는 신뢰감 있는 제목", "tags": ["태그1", "태그2", "태그3", "태그4", "태그5"]}}"""
 
 
 
@@ -1781,7 +1776,7 @@ class AgentLeeWriter:
 
 2. 술술 읽히는 따뜻한 티스토리 개인 블로거 스타일:
    - [말투]: 처음부터 끝까지 **다정하고 편안한 구어체 존댓말(`~해요`, `~거든요`, `~더라고요`, `~잖아요`, `~하시면 훨씬 편해요`)**로 쓰세요. 옆에서 아는 지인이 친절하게 알려주는 느낌이면 완벽합니다!
-   - [도입부]: 실제 생활에서 누구나 겪는 공감 에피소드나 가벼운 질문으로 자연스럽게 시작하세요. (예: `"막상 급하게 알아보려면 용어가 너무 어렵게 느껴질 때가 많잖아요. 저도 처음엔 이것저것 비교하다가 한참 헷갈렸는데요..."`)
+   - [도입부 — 첫 3줄 역피라미드 결론]: 날씨·인사 잡담 절대 금지! 실제 공감 질문 1문장 직후 **바로 핵심 결론·해결 메뉴·핵심 기준을 첫 3줄 안에 먼저 제시**해서 모바일 독자가 뒤로가기 없이 끝까지 읽게 만드세요. (예: `"갑자기 이 오류가 뜨면 대부분 [설정 → 해당 메뉴] 한 곳만 꺼져 있어서 생기는 문제예요. 먼저 이 경로만 10초 안에 확인해 보세요!"`)
    - [호흡과 줄바꿈]: 모바일 티스토리에서 눈이 편하도록 **한 문단(`<p>`)은 반드시 1~2문장(최대 3줄 이내)**으로 짧고 경쾌하게 끊어 쓰세요!
    - [바쁜 분들을 위한 가벼운 요약 메모]: 도입부 아래에 딱딱한 보고서 박스 대신, 부드러운 톤의 `📌 바쁘신 분들을 위한 한눈에 요약` 3줄 메모를 넣으세요.
    - [본문 4개 내외 자연스러운 섹션 (`<h2>`)]: 소제목 사이사이에 `"그럼 실제로 어떤 차이가 있을까요?"`, `"여기서 은근히 많이 놓치는 부분이 하나 있어요."` 같은 자연스러운 대화 연결 문장을 넣어 글이 물 흐르듯 이어지게 하세요.
@@ -3738,41 +3733,106 @@ class RealtimeTrendingCollector:
 
         return results
 
-    GOLDEN_SEED_POOL = [
-        {"seed": "연말정산 ", "cat": "세금/절세", "cpc_cat": "tax"},
-        {"seed": "실손보험 청구 ", "cat": "보험/의료", "cpc_cat": "insurance"},
-        {"seed": "주택담보대출 금리 ", "cat": "금융/대출", "cpc_cat": "finance"},
-        {"seed": "건강보험 피부양자 ", "cat": "건강보험", "cpc_cat": "insurance"},
-        {"seed": "청년도약계좌 ", "cat": "정부지원금", "cpc_cat": "finance"},
-        {"seed": "퇴직연금 IRP ", "cat": "금융/절세", "cpc_cat": "finance"},
-        {"seed": "다이렉트 자동차보험 ", "cat": "보험/차량", "cpc_cat": "insurance"},
-        {"seed": "근로장려금 신청 ", "cat": "정부지원금", "cpc_cat": "tax"},
-        {"seed": "종합소득세 환급 ", "cat": "세금/환급", "cpc_cat": "tax"},
-        {"seed": "증여세 면제 ", "cat": "세무/부동산", "cpc_cat": "tax"},
-        {"seed": "K-패스 교통카드 ", "cat": "생활/절약", "cpc_cat": "finance"},
-        {"seed": "전기요금 절약 ", "cat": "생활/절약", "cpc_cat": "finance"},
-        {"seed": "아이폰 배터리 ", "cat": "IT/스마트폰", "cpc_cat": "tech"},
-        {"seed": "갤럭시 통화녹음 ", "cat": "IT/스마트폰", "cpc_cat": "tech"},
-        {"seed": "챗GPT 유료 ", "cat": "IT/AI", "cpc_cat": "tech"},
-        {"seed": "주택청약 1순위 ", "cat": "부동산/청약", "cpc_cat": "tax"},
-        {"seed": "파킹통장 금리 ", "cat": "금융/재테크", "cpc_cat": "finance"},
-        {"seed": "다자녀 혜택 ", "cat": "정부지원금", "cpc_cat": "tax"},
-        {"seed": "소상공인 지원금 ", "cat": "정부지원금", "cpc_cat": "finance"},
-        {"seed": "영양제 복용시간 ", "cat": "건강/웰빙", "cpc_cat": "insurance"}
-    ]
+    # 2026 실전 티스토리 '빈집 롱테일' 6대 균형 시드 풀 (보험·대출 초고경쟁 레드오션 편중 제거! 실제 개인 블로그 1페이지 진입 가능한 해결형·비교형 위주)
+    GOLDEN_SEED_GROUPS = {
+        "it_fix": [
+            {"seed": "갤럭시 통화녹음 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "갤럭시 배터리 빨리 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "아이폰 저장공간 시스템 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "아이폰 카톡 알림 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "카카오톡 사진 전송 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "윈도우11 작업표시줄 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "에어팟 한쪽 안들림 ", "cat": "🛠️ IT/오류해결", "cpc_cat": "tech"},
+            {"seed": "챗GPT 활용 ", "cat": "🛠️ IT/AI꿀팁", "cpc_cat": "tech"},
+        ],
+        "appliance": [
+            {"seed": "로봇청소기 문턱 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+            {"seed": "음식물처리기 냄새 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+            {"seed": "제습기 전기세 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+            {"seed": "공기청정기 필터 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+            {"seed": "에어컨 전기세 절약 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+            {"seed": "건조기 줄어듦 방지 ", "cat": "⚖️ 가전/비교", "cpc_cat": "tech"},
+        ],
+        "life_save": [
+            {"seed": "K-패스 교통카드 ", "cat": "💡 생활/절약", "cpc_cat": "finance"},
+            {"seed": "알뜰폰 번호이동 ", "cat": "💡 생활/절약", "cpc_cat": "tech"},
+            {"seed": "통신비 미환급금 ", "cat": "💡 생활/절약", "cpc_cat": "finance"},
+            {"seed": "기후동행카드 청년 ", "cat": "💡 생활/절약", "cpc_cat": "finance"},
+            {"seed": "다이소 정리 수납 ", "cat": "💡 생활/꿀팁", "cpc_cat": "tech"},
+            {"seed": "세탁기 통세척 베이킹소다 ", "cat": "💡 생활/꿀팁", "cpc_cat": "tech"},
+        ],
+        "health": [
+            {"seed": "역류성 식도염 수면 ", "cat": "🌿 건강/습관", "cpc_cat": "health"},
+            {"seed": "영양제 같이 먹으면 ", "cat": "🌿 건강/습관", "cpc_cat": "health"},
+            {"seed": "거북목 스트레칭 ", "cat": "🌿 건강/습관", "cpc_cat": "health"},
+            {"seed": "공복 혈당 낮추는 ", "cat": "🌿 건강/습관", "cpc_cat": "health"},
+            {"seed": "손목터널증후군 마우스 ", "cat": "🌿 건강/습관", "cpc_cat": "health"},
+        ],
+        "travel": [
+            {"seed": "기내 반입 보조배터리 ", "cat": "✈️ 여행/꿀팁", "cpc_cat": "travel"},
+            {"seed": "일본여행 이심 유심 ", "cat": "✈️ 여행/꿀팁", "cpc_cat": "travel"},
+            {"seed": "공항 스마트패스 등록 ", "cat": "✈️ 여행/꿀팁", "cpc_cat": "travel"},
+            {"seed": "KTX 특실 일반실 ", "cat": "✈️ 여행/꿀팁", "cpc_cat": "travel"},
+            {"seed": "서울 근교 당일치기 ", "cat": "✈️ 여행/꿀팁", "cpc_cat": "travel"},
+        ],
+        "life_fin": [
+            {"seed": "파킹통장 이자 지급 ", "cat": "💰 실속금융", "cpc_cat": "finance"},
+            {"seed": "연말정산 월세 세액공제 ", "cat": "💰 실속금융", "cpc_cat": "tax"},
+            {"seed": "건강보험 피부양자 탈락 ", "cat": "💰 실속금융", "cpc_cat": "tax"},
+            {"seed": "실손보험 비급여 서류 ", "cat": "💰 실속금융", "cpc_cat": "insurance"},
+        ],
+    }
+    GOLDEN_SEED_POOL = [item for grp in GOLDEN_SEED_GROUPS.values() for item in grp]
 
     _golden_lock = threading.RLock()
 
     @classmethod
+    def _score_blue_ocean(cls, kw: str, group_key: str) -> tuple:
+        """2026 개인 티스토리 1페이지 진입 가능성(빈집 지수) 채점: 대형 대출·보험 레드오션 억제, 3~5어절 문제해결/비교형 우대!"""
+        words = [w for w in kw.strip().split() if w]
+        low = kw.lower()
+        score = 62
+
+        # 3~5어절 롱테일 황금 구간 가산점 (1~2단어 대형 키워드는 경쟁 지옥이라 감점)
+        if 3 <= len(words) <= 5:
+            score += 20
+        elif len(words) == 6:
+            score += 12
+        elif len(words) <= 2:
+            score -= 14
+
+        # 구체적 문제 해결·비교·조건 의도 키워드 가산점
+        if any(w in low for w in ["안됨", "안될", "오류", "해결", "설정", "방법", "차이", "비교", "기준", "시간", "서류", "교체", "절약", "방지", "등록", "반입", "알림", "주의", "꿀팁", "먹으면", "낮추는"]):
+            score += 15
+
+        # 개인 블로그가 뚫기 쉬운 IT·가전·생활·여행·건강 분야 우대
+        if group_key in ("it_fix", "appliance", "life_save", "travel", "health"):
+            score += 6
+
+        # 대형 금융사·보험사 광고 도배 레드오션 강력 감점
+        red_ocean_traps = ["주택담보대출", "신용대출", "대출 한도", "대출 금리", "다이렉트 자동차보험", "자동차보험 비교견적", "암보험 추천", "종신보험", "태아보험", "변액보험", "대부", "햇살론"]
+        is_red = any(t in kw for t in red_ocean_traps)
+        if is_red:
+            score -= 38
+
+        score = max(25, min(99, score))
+        if is_red or score < 55:
+            return (score, "high", "🔴 고경쟁 주의")
+        elif score >= 82:
+            return (score, "low", "🟢 빈집 추천")
+        else:
+            return (score, "mid", "🟡 차별화 가능")
+
+    @classmethod
     def collect_live_golden_keywords(cls, force_refresh: bool = False) -> Dict:
-        """구글 트렌드 KR + 시그널 실검 + 네이버/구글 실시간 자동완성 기반 실시간 황금키워드 동적 발굴 & DB 영구 캐싱"""
+        """2026 실전 티스토리 빈집 롱테일 중심 + 6대 분야 균형 배치 실시간 황금키워드 발굴기 (보험/대출 독식 완전 제거!)"""
         import urllib.request, xml.etree.ElementTree as ET, random
 
         with cls._golden_lock:
             now_ts = time.time()
             cached = None
             try:
-                cached = DatabaseManager.load_rnd_cache("golden_keywords_live")
+                cached = DatabaseManager.load_rnd_cache("golden_keywords_live_v2")
             except Exception:
                 cached = None
 
@@ -3791,103 +3851,105 @@ class RealtimeTrendingCollector:
                 return any(knorm == u or (len(knorm) >= 6 and (knorm in u or u in knorm)) for u in used_norm)
 
             headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 Safari/537.36"}
-            live_items = []
+            grouped_buckets = {k: [] for k in ["it_fix", "appliance", "life_save", "health", "travel", "trend", "life_fin"]}
             seen_norms = set()
             now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             hhmm = datetime.now().strftime("%H:%M")
 
-            def add_item(kw: str, cat_label: str, source: str, traffic: str, cpc_cat: str = "finance", badge_override: str = ""):
+            def add_item(kw: str, cat_label: str, source: str, traffic: str, cpc_cat: str = "tech", group_key: str = "it_fix", badge_override: str = ""):
                 clean_kw = re.sub(r'\s+', ' ', (kw or '').strip())
-                if len(clean_kw) < 4:
+                if len(clean_kw) < 5:
                     return
-                # 디시/나무위키 등 커뮤니티성 잡음 제외
-                if any(bad in clean_kw.lower() for bad in ['디시', '나무위키', '갤러리', '더쿠', '에펨', '일베', '토토', '카지노']):
+                if any(bad in clean_kw.lower() for bad in ['디시', '나무위키', '갤러리', '더쿠', '에펨', '일베', '토토', '카지노', '성인', '사설']):
                     return
                 knorm = "".join(clean_kw.lower().split())
                 if knorm in seen_norms or check_used(clean_kw):
                     return
                 seen_norms.add(knorm)
 
-                cpc_eval = HighCpcRadarEngine.evaluate_cpc(clean_kw)
-                score = cpc_eval.get("cpc_score", 60)
-                est_krw = cpc_eval.get("est_cpc_krw", "약 2,800원")
-                tier = cpc_eval.get("tier", "A급")
-                badge = badge_override or (f"👑 LIVE {tier.split(' ')[0]}" if score >= 70 else "🔴 LIVE 황금")
+                bo_score, comp_level, comp_badge = cls._score_blue_ocean(clean_kw, group_key)
+                if comp_level == "high" and group_key == "life_fin":
+                    return
 
-                live_items.append({
-                    "id": f"live_golden_{int(now_ts)}_{len(live_items)}",
+                cpc_eval = HighCpcRadarEngine.evaluate_cpc(clean_kw)
+                est_krw = cpc_eval.get("est_cpc_krw", "약 1,800원")
+                badge = badge_override or comp_badge
+
+                grouped_buckets.setdefault(group_key, []).append({
+                    "id": f"live_golden_{int(now_ts)}_{group_key}_{len(seen_norms)}",
                     "keyword": clean_kw,
                     "category": cat_label,
+                    "group_key": group_key,
                     "cpc_category": cpc_cat,
                     "traffic": traffic,
                     "source": source,
                     "badge": badge,
+                    "competition": comp_level,
+                    "blue_ocean_score": bo_score,
                     "est_cpc_krw": est_krw,
-                    "est_cpc_usd": cpc_eval.get("est_cpc_usd", "$2.00"),
-                    "cpc_score": score,
-                    "tier": tier,
+                    "est_cpc_usd": cpc_eval.get("est_cpc_usd", "$1.40"),
+                    "cpc_score": bo_score,
+                    "tier": "빈집 S급" if bo_score >= 85 else ("빈집 A급" if bo_score >= 75 else "차별화 B급"),
                     "updated_at": now_str,
                     "updated_hhmm": hhmm,
                     "is_live": True,
                     "is_used": False,
-                    "desc": f"[{source} · {hhmm} 실시간] 예상 단가 {est_krw} · 지금 검색량 급상승 중인 황금 키워드"
+                    "desc": f"[{source} · {hhmm}] {comp_badge} (빈집지수 {bo_score}점) · 신규 티스토리 상위노출 추천 롱테일"
                 })
 
-            # 1) Google Trends KR RSS 실시간 급상승 + 자동완성 롱테일 확장
+            # 1) 6대 분야 균형 시드 선정: 각 카테고리에서 1~2개씩 뽑아 네이버·구글 실시간 자동완성 롱테일 수집!
+            for g_key, seeds in cls.GOLDEN_SEED_GROUPS.items():
+                pick_cnt = 2 if g_key in ("it_fix", "appliance", "life_save") else 1
+                chosen_seeds = random.sample(seeds, min(pick_cnt, len(seeds)))
+                for s_obj in chosen_seeds:
+                    suggs = RealtimeRndEngine.fetch_portal_suggestions(s_obj["seed"])
+                    if suggs:
+                        suggs_sorted = sorted(suggs, key=lambda x: (len(x.split()) >= 3, len(x)), reverse=True)
+                        for idx, kw in enumerate(suggs_sorted[:3]):
+                            add_item(kw, s_obj["cat"], "네이버·구글 실시간 자동완성", f"🎯 롱테일 TOP{idx + 1}", s_obj["cpc_cat"], g_key)
+
+            # 2) Google Trends KR 실시간 급상승 중 정보성·생활형 롱테일만 선별
             try:
                 req = urllib.request.Request('https://trends.google.co.kr/trending/rss?geo=KR', headers=headers)
                 with urllib.request.urlopen(req, timeout=4) as resp:
                     root = ET.fromstring(resp.read())
                 gt_entries = []
-                for item in root.findall('.//item')[:10]:
+                for item in root.findall('.//item')[:8]:
                     t_el = item.find('title')
                     a_el = item.find('{https://trends.google.com/trending/rss}approx_traffic')
                     if t_el is not None and t_el.text:
                         gt_entries.append((t_el.text.strip(), a_el.text if a_el is not None else "10,000+"))
-                random.shuffle(gt_entries)
-                for title, approx in gt_entries[:4]:
-                    # 스포츠 경기 대진표(A 대 B)나 단순 인명보다 정보성/확장 가능 검색어 우선 확장
-                    if ' 대 ' in title:
+                for title, approx in gt_entries[:3]:
+                    if ' 대 ' in title or ' vs ' in title.lower():
                         continue
                     suggs = RealtimeRndEngine.fetch_portal_suggestions(title)
-                    chosen = [s for s in suggs if len(s) >= len(title) + 2][:2]
-                    if chosen:
-                        for s in chosen:
-                            add_item(s, "실시간 급상승", "Google Trends+자동완성 LIVE", f"🔥 {approx} 급상승", "tech", "🔥 LIVE 급상승")
-                    else:
-                        add_item(f"{title} 최신 핵심 정리 및 신청·확인 방법", "실시간 급상승", "Google Trends LIVE", f"🔥 {approx} 급상승", "tech", "🔥 LIVE 급상승")
+                    chosen = [s for s in suggs if len(s.split()) >= 3 and len(s) >= len(title) + 3][:2]
+                    for s in chosen:
+                        add_item(s, "🔥 실시간 이슈", "Google Trends+자동완성 LIVE", f"🔥 {approx} 급상승", "tech", "trend", "🔥 LIVE 급상승")
             except Exception as e:
                 print(f"[황금키워드 LIVE] Google Trends 수집 참고: {e}")
 
-            # 2) Signal 실시간 검색어 중 정보성 이슈 자동 발굴
-            try:
-                req = urllib.request.Request('https://api.signal.bz/news/realtime', headers=headers)
-                with urllib.request.urlopen(req, timeout=4) as resp:
-                    sig_data = json.loads(resp.read().decode('utf-8'))
-                top10 = sig_data.get('top10', [])
-                for row in top10[:10]:
-                    kw = (row.get('keyword') or '').strip()
-                    rank = row.get('rank', 0)
-                    if kw and any(k in kw for k in ['지원', '할인', '혜택', '연금', '세금', '금리', '보험', '환급', '구독', '요금', 'AI', '앱', '신청', '발급', '날씨', '폭우', '교통', '대출', '청약', '건강']):
-                        add_item(kw, "실시간 이슈", "Signal 실검 LIVE", f"⚡ 실검 {rank}위", "finance", f"⚡ 실검 {rank}위")
-            except Exception as e:
-                print(f"[황금키워드 LIVE] Signal 실검 수집 참고: {e}")
+            # 3) 각 그룹 내부를 빈집 점수 순 정렬 후 라운드로빈 교차 배치 (금융/보험 최대 2건 상한!)
+            for g_key in grouped_buckets:
+                grouped_buckets[g_key].sort(key=lambda x: x.get("blue_ocean_score", 0), reverse=True)
 
-            # 3) 고단가 CPC 시드 랜덤 로테이션 → 네이버 & 구글 실시간 자동완성 크롤링
-            rotated_seeds = random.sample(cls.GOLDEN_SEED_POOL, min(6, len(cls.GOLDEN_SEED_POOL)))
-            for s_obj in rotated_seeds:
-                seed_q = s_obj["seed"]
-                suggs = RealtimeRndEngine.fetch_portal_suggestions(seed_q)
-                if suggs:
-                    random.shuffle(suggs)
-                    for idx, kw in enumerate(suggs[:3]):
-                        traffic_str = f"🔥 실시간 TOP{idx + 1}"
-                        add_item(kw, s_obj["cat"], "네이버·구글 실시간 자동완성", traffic_str, s_obj["cpc_cat"])
+            live_items = []
+            max_per_group = {"it_fix": 4, "appliance": 3, "life_save": 3, "health": 2, "travel": 2, "trend": 2, "life_fin": 2}
+            round_order = ["it_fix", "appliance", "life_save", "travel", "health", "trend", "life_fin"]
+            used_per_group = {k: 0 for k in round_order}
 
-            # 고단가 CPC 점수 + 실시간 급상승 순으로 정렬 (매 갱신마다 상위 노출 다양성 확보)
-            live_items.sort(key=lambda x: (x.get("cpc_score", 0), 1 if "급상승" in x.get("badge", "") else 0), reverse=True)
+            for _round in range(5):
+                for g_key in round_order:
+                    if len(live_items) >= 16:
+                        break
+                    if used_per_group[g_key] >= max_per_group[g_key]:
+                        continue
+                    bucket = grouped_buckets.get(g_key) or []
+                    idx = used_per_group[g_key]
+                    if idx < len(bucket):
+                        live_items.append(bucket[idx])
+                        used_per_group[g_key] += 1
 
-            # 만약 외부 네트워크가 완전히 차단된 환경이라면 이전 DB 캐시를 안전하게 재사용
             if not live_items and cached and cached.get("keywords"):
                 return cached
 
@@ -3897,11 +3959,12 @@ class RealtimeTrendingCollector:
                 "updated_at": now_str,
                 "updated_hhmm": hhmm,
                 "timestamp": now_ts,
-                "sources": ["Google Trends KR LIVE", "Signal 실검 LIVE", "Naver 실시간 자동완성", "Google 실시간 자동완성"]
+                "strategy": "2026_blue_ocean_longtail_balanced",
+                "sources": ["네이버·구글 실시간 자동완성 (6대 빈집 균형)", "Google Trends KR (정보성 선별)"]
             }
 
             try:
-                DatabaseManager.save_rnd_cache("golden_keywords_live", result_payload)
+                DatabaseManager.save_rnd_cache("golden_keywords_live_v2", result_payload)
             except Exception:
                 pass
 

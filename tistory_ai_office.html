@@ -22789,7 +22789,7 @@ async function triggerRealPublish(payloadData = null) {
 
 
 
-    const LIVE_GOLDEN_STORAGE_KEY = 'tistory_live_golden_keywords_v1';
+    const LIVE_GOLDEN_STORAGE_KEY = 'tistory_live_golden_keywords_v2';
     const LIVE_RND_STORAGE_KEY = 'tistory_live_rnd_keywords_v1';
     let lastGoldenSyncTs = 0;
 
@@ -22826,17 +22826,21 @@ async function triggerRealPublish(payloadData = null) {
 
         const newId = item.id || `live_golden_${Date.now()}_${idx}`;
         const isSurge = (item.badge || '').includes('급상승') || (item.badge || '').includes('실검');
+        const isBlueOcean = item.competition === 'low' || (item.badge || '').includes('빈집');
+        const boScoreTxt = item.blue_ocean_score ? `빈집 ${item.blue_ocean_score}점` : (item.est_cpc_krw || 'LIVE');
         RADAR_KEYWORDS_POOL.unshift({
           id: newId,
           category: 'golden',
-          catLabel: item.category || '황금키워드',
+          catLabel: item.category || '빈집 롱테일',
           keyword: item.keyword,
-          traffic: item.est_cpc_krw ? `${item.traffic || 'LIVE'} · ${item.est_cpc_krw}` : (item.traffic || '🔥 실시간 급상승'),
-          badge: item.badge || `🔴 LIVE ${nowHhmm}`,
+          traffic: `${item.category || '실전 추천'} · ${boScoreTxt}`,
+          badge: item.badge || `🟢 빈집 추천`,
           badgeColor: isSurge
             ? 'bg-rose-100 text-rose-800 border-rose-300'
-            : 'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-900 border-amber-400',
-          desc: item.desc || `[${item.source || '포털 실시간'} · ${nowHhmm}] 지금 검색량이 증가 중인 고단가 황금 키워드`,
+            : (isBlueOcean
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-900 border-amber-400'),
+          desc: item.desc || `[${item.source || '포털 실시간'} · ${nowHhmm}] 신규 티스토리 상위노출 추천 빈집 롱테일`,
           isLive: true,
           isLiveGolden: true,
           updatedAt: item.updated_at || updatedAt
