@@ -521,6 +521,14 @@ class DatabaseManager:
                     "가전·전기세·생활 글은 IT 기기/앱/OS 키워드 없이 '설정'·'오류'만으로 IT·디지털로 분류하지 말고 생활·핵심정리(shopping_living/living) 도메인으로 매칭",
                     "",
                     "living"
+                ),
+                (
+                    "image_mismatch",
+                    "에어팟 · 이어폰 · 블루투스 · IT · 오류해결",
+                    "에어팟·이어폰·태블릿 등 IT 기기 오류해결 글의 1번 썸네일이 living(생활 밀착 핵심 요약·커피잔) 도메인으로 분류되거나 해시태그가 '갑자기 안'처럼 부사·부정어에서 뚝 잘림",
+                    "에어팟·이어폰·버즈·태블릿·노트북 등 IT 기기 오류해결 글은 1번 썸네일과 포스터 모두 phone/mobile_fix(IT·스마트폰 실전 가이드) 도메인을 적용하고, 썸네일 해시태그는 부정어('안'/'못')·부사 끝 잘림 없이 쉼표 뒤 핵심 명사구를 우선 추출",
+                    "",
+                    "phone"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -4121,7 +4129,7 @@ class RealtimeRndEngine:
                 if len(data) > 1 and isinstance(data[1], list):
 
                     for kw in data[1][:5]:
-
+                        kw = re.sub(r"에어\s+팟", "에어팟", str(kw or "")).strip()
                         if kw and kw not in results:
 
                             results.append(kw)
@@ -4151,6 +4159,8 @@ class RealtimeRndEngine:
                     for row in items[0][:5]:
 
                         kw = row[0] if isinstance(row, list) and row else None
+                        if kw:
+                            kw = re.sub(r"에어\s+팟", "에어팟", str(kw)).strip()
 
                         if kw and kw not in results:
 
@@ -5786,7 +5796,7 @@ class InfographicPosterDataEngine:
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
         if (
-            any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
+            any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
             or re.search(r"(?:^|[^a-z가-힣])(?:앱|ai|pc|it)(?:[^a-z가-힣]|$)", low)
         ):
             return ("mobile_fix", "IT · 디지털 꿀팁")
@@ -5822,8 +5832,8 @@ class InfographicPosterDataEngine:
         t = (text or "").lower()
         valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star", "gavel", "news"}
 
-        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집' 오매칭 방지)
-        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집)", " ", t)
+        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이' 오매칭 방지)
+        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥)", " ", t)
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
@@ -5832,8 +5842,10 @@ class InfographicPosterDataEngine:
             (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
             (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
-            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화"], "gear", {"gear"}),
-            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
+            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗"], "sparkle", {"sparkle", "gear", "check"}),
+            (["단자", "충전", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"], "gear", {"gear", "alarm", "shield", "phone"}),
+            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리"], "gear", {"gear", "check", "phone"}),
+            (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
@@ -5870,6 +5882,7 @@ class InfographicPosterDataEngine:
             ("방해금지모드", "방해금지 모드"),
             ("단톡방알림", "단톡방 알림"),
             ("백그라운드새로고침", "백그라운드 새로고침"),
+            ("에어 팟", "에어팟"),
         ]
         for old, new in repls:
             s = s.replace(old, new)
@@ -5890,6 +5903,13 @@ class InfographicPosterDataEngine:
             return obj
 
         poster = _strip_md(poster)
+
+        # panel1 steps 아이콘 의미 교정
+        p1 = poster.get("panel1")
+        if isinstance(p1, dict) and isinstance(p1.get("steps"), list):
+            for st in p1["steps"]:
+                if isinstance(st, dict):
+                    st["icon"] = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
 
         # panel2 rows 정리 (3열 보장, 미완결 문구 정리, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
