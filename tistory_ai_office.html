@@ -30386,6 +30386,7 @@ async function triggerRealPublish(payloadData = null) {
             .replace(/\s+/g, ' ')
             .trim()
             .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|방법과|방법|및)\s+/, '')
+            .replace(/^(PC|모바일|아이폰|안드로이드|갤럭시)\s+(?:현상|문제|증상)(?:과|와|의)?\s+/i, '$1 ')
             .trim();
           if (withoutTopic.replace(/\s+/g, '').length >= 4) {
             s = withoutTopic;
@@ -30505,7 +30506,7 @@ async function triggerRealPublish(payloadData = null) {
       }
 
       // Bespoke 2.5D Layered Editorial Illustrations (Designer-Grade Vector Art!)
-      function drawTopicIllustration(c, domainKey, cx, cy, th) {
+      function drawTopicIllustration(c, domainKey, cx, cy, th, topic = '') {
         c.save();
         c.translate(cx, cy);
 
@@ -30518,7 +30519,11 @@ async function triggerRealPublish(payloadData = null) {
         c.beginPath(); c.arc(0, 0, 185, 0, Math.PI * 2); c.fill();
 
         if (domainKey === 'phone') {
-          // Sleek modern smartphone + audio waveform + floating AI summary card
+          const tLow = String(topic || '').toLowerCase();
+          const isVoiceAi = /통화|녹음|음성|음질|텍스트\s*변환|받아쓰기|ai\s*요약/.test(tLow);
+          const isPhotoChat = /카톡|카카오톡|사진|이미지|갤러리|메시지|채팅|전송|파일/.test(tLow);
+
+          // Sleek modern smartphone frame
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 32; c.shadowOffsetY = 16;
           rrect(c, -92, -165, 184, 330, 32);
@@ -30527,47 +30532,105 @@ async function triggerRealPublish(payloadData = null) {
 
           rrect(c, -82, -155, 164, 310, 24);
           const scr = c.createLinearGradient(-82, -155, 82, 155);
-          scr.addColorStop(0, '#EFF6FF'); scr.addColorStop(1, '#F5F3FF');
+          scr.addColorStop(0, '#EFF6FF'); scr.addColorStop(1, isVoiceAi ? '#F5F3FF' : '#F0FDF4');
           c.fillStyle = scr; c.fill();
 
           // Dynamic Island / Top bar
           rrect(c, -26, -144, 52, 11, 5.5); c.fillStyle = '#0F172A'; c.fill();
 
-          // Voice Recording Waveform Card inside phone
-          rrect(c, -66, -110, 132, 92, 16);
-          c.fillStyle = '#FFFFFF'; c.fill();
-          c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
-          const waveH = [18, 34, 48, 28, 54, 40, 24, 46, 32, 20];
-          waveH.forEach((h, i) => {
-            const wg = c.createLinearGradient(0, -64 - h / 2, 0, -64 + h / 2);
-            wg.addColorStop(0, '#3B82F6'); wg.addColorStop(1, '#8B5CF6');
-            c.fillStyle = wg;
-            rrect(c, -52 + i * 11, -64 - h / 2, 6.5, h, 3.2); c.fill();
-          });
+          if (isVoiceAi) {
+            // Voice Recording Waveform Card inside phone
+            rrect(c, -66, -110, 132, 92, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            const waveH = [18, 34, 48, 28, 54, 40, 24, 46, 32, 20];
+            waveH.forEach((h, i) => {
+              const wg = c.createLinearGradient(0, -64 - h / 2, 0, -64 + h / 2);
+              wg.addColorStop(0, '#3B82F6'); wg.addColorStop(1, '#8B5CF6');
+              c.fillStyle = wg;
+              rrect(c, -52 + i * 11, -64 - h / 2, 6.5, h, 3.2); c.fill();
+            });
 
-          // Clean transcribed summary lines inside phone
-          rrect(c, -66, -4, 132, 118, 16);
-          c.fillStyle = '#FFFFFF'; c.fill();
-          c.fillStyle = '#2563EB'; rrect(c, -52, 12, 46, 16, 8); c.fill();
-          c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('AI 요약', -29, 23);
-          c.fillStyle = '#CBD5E1';
-          rrect(c, -52, 40, 104, 8, 4); c.fill();
-          rrect(c, -52, 58, 88, 8, 4); c.fill();
-          rrect(c, -52, 76, 96, 8, 4); c.fill();
-          rrect(c, -52, 94, 62, 8, 4); c.fill();
+            // Clean transcribed summary lines inside phone
+            rrect(c, -66, -4, 132, 118, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, -52, 12, 46, 16, 8); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('AI 요약', -29, 23);
+            c.fillStyle = '#CBD5E1';
+            rrect(c, -52, 40, 104, 8, 4); c.fill();
+            rrect(c, -52, 58, 88, 8, 4); c.fill();
+            rrect(c, -52, 76, 96, 8, 4); c.fill();
+            rrect(c, -52, 94, 62, 8, 4); c.fill();
+          } else if (isPhotoChat) {
+            // Photo Gallery / Message Transfer Card inside phone
+            rrect(c, -66, -110, 132, 96, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            // Crisp sky photo frame inside card
+            rrect(c, -54, -98, 108, 72, 12);
+            const skyG = c.createLinearGradient(-54, -98, 54, -26);
+            skyG.addColorStop(0, '#BAE6FD'); skyG.addColorStop(1, '#E0F2FE');
+            c.fillStyle = skyG; c.fill();
+            // Sun + scenic mountains inside photo
+            c.fillStyle = '#FACC15'; c.beginPath(); c.arc(24, -78, 10, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#38BDF8';
+            c.beginPath(); c.moveTo(-54, -26); c.lineTo(-16, -64); c.lineTo(18, -26); c.closePath(); c.fill();
+            c.fillStyle = '#0284C7';
+            c.beginPath(); c.moveTo(-4, -26); c.lineTo(28, -56); c.lineTo(54, -26); c.closePath(); c.fill();
+
+            // Clean troubleshooting check rows inside phone
+            rrect(c, -66, -2, 132, 116, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, -52, 12, 58, 17, 8.5); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('전송 점검', -23, 24);
+            [44, 68, 92].forEach((ry, ri) => {
+              c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
+              c.beginPath(); c.arc(-44, ry, 7, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#FFFFFF'; c.font = '900 8px Pretendard, sans-serif'; c.textAlign = 'center';
+              c.fillText('✓', -44, ry + 3);
+              c.fillStyle = '#CBD5E1'; rrect(c, -30, ry - 4, 82 - ri * 10, 8, 4); c.fill();
+            });
+          } else {
+            // General Smartphone / App / Battery / OS Settings Card inside phone
+            rrect(c, -66, -110, 132, 96, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            // Circular optimization ring + gear/shield badge
+            c.strokeStyle = '#DBEAFE'; c.lineWidth = 9;
+            c.beginPath(); c.arc(0, -62, 28, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = '#2563EB'; c.lineWidth = 9; c.lineCap = 'round';
+            c.beginPath(); c.arc(0, -62, 28, -Math.PI * 0.5, Math.PI * 1.15); c.stroke();
+            c.fillStyle = '#1E40AF'; c.font = '900 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('CHECK', 0, -58);
+
+            // Clean toggle switches inside phone
+            rrect(c, -66, -2, 132, 116, 16);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, -52, 12, 58, 17, 8.5); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('설정 가이드', -23, 24);
+            [44, 68, 92].forEach((ry, ri) => {
+              c.fillStyle = '#CBD5E1'; rrect(c, -52, ry - 4, 62 - ri * 6, 8, 4); c.fill();
+              c.fillStyle = ri < 2 ? '#10B981' : '#3B82F6'; rrect(c, 24, ry - 7, 28, 14, 7); c.fill();
+              c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(45, ry, 5, 0, Math.PI * 2); c.fill();
+            });
+          }
 
           // Floating Glassmorphic Badge popping out bottom-right
           c.save();
           c.shadowColor = 'rgba(37, 99, 235, 0.25)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
-          rrect(c, 36, 48, 128, 66, 18);
+          rrect(c, 36, 48, 134, 66, 18);
           c.fillStyle = '#FFFFFF'; c.fill();
           c.strokeStyle = '#BFDBFE'; c.lineWidth = 2; c.stroke();
           c.restore();
-          c.fillStyle = '#2563EB'; c.beginPath(); c.arc(62, 81, 14, 0, Math.PI * 2); c.fill();
+          c.fillStyle = isVoiceAi ? '#2563EB' : '#10B981'; c.beginPath(); c.arc(62, 81, 14, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 62, 86);
-          c.fillStyle = '#0F172A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'left'; c.fillText('음질 최적화', 84, 77);
-          c.fillStyle = '#64748B'; c.font = '600 11px Pretendard, sans-serif'; c.fillText('텍스트 변환 ON', 84, 95);
+          c.fillStyle = '#0F172A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'left';
+          c.fillText(isVoiceAi ? '음질 최적화' : (isPhotoChat ? '전송 오류 해결' : '설정 핵심 점검'), 84, 77);
+          c.fillStyle = '#64748B'; c.font = '600 11px Pretendard, sans-serif';
+          c.fillText(isVoiceAi ? '텍스트 변환 ON' : (isPhotoChat ? '권한 · 캐시 점검' : '기기별 해결 가이드'), 84, 95);
 
         } else if (domainKey === 'finance') {
           // Layered Financial Analytics Card + Sleek Card + Golden Coin Stack
@@ -30943,7 +31006,7 @@ async function triggerRealPublish(payloadData = null) {
         });
 
         // Right Column: Bespoke 2.5D Layered Topic Illustration!
-        drawTopicIllustration(c, dom.key, 938, 368, th);
+        drawTopicIllustration(c, dom.key, 938, 368, th, cleanTitle);
 
         return cv.toDataURL('image/png');
       }
@@ -31436,9 +31499,15 @@ async function triggerRealPublish(payloadData = null) {
             break;
           case 'gear':
             c.fillStyle = '#94A3B8';
-            c.beginPath(); c.arc(0, 0, r * 0.74, 0, Math.PI * 2); c.fill(); c.stroke();
+            for (let g = 0; g < 8; g++) {
+              c.save();
+              c.rotate((g * Math.PI) / 4);
+              rrect(c, -r * 0.2, -r * 0.92, r * 0.4, r * 0.34, 2); c.fill(); c.stroke();
+              c.restore();
+            }
+            c.beginPath(); c.arc(0, 0, r * 0.66, 0, Math.PI * 2); c.fill(); c.stroke();
             c.fillStyle = '#FFFFFF';
-            c.beginPath(); c.arc(0, 0, r * 0.3, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.beginPath(); c.arc(0, 0, r * 0.28, 0, Math.PI * 2); c.fill(); c.stroke();
             break;
           case 'book':
             c.fillStyle = '#60A5FA';
@@ -31611,6 +31680,46 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText('금리 · 혜택 비교', 694, 173);
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
           drawMiniIcon(c, 'money', 760, 232, 66);
+        } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|텍스트\s*변환|ai|gpt|요약/i.test(mainKeyword || ''))) {
+          // Cute smartphone + photo/settings troubleshooting card (for KakaoTalk, photo transfer, battery, app/OS fix)
+          const isPhotoScene = /카톡|카카오톡|사진|이미지|갤러리|전송|파일|메시지|채팅/i.test(mainKeyword || '');
+          c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
+          c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
+          if (isPhotoScene) {
+            // Photo landscape card inside smartphone screen
+            rrect(c, 446, 110, 108, 92, 14);
+            const psg = c.createLinearGradient(446, 110, 554, 202);
+            psg.addColorStop(0, '#BAE6FD'); psg.addColorStop(1, '#E0F2FE');
+            c.fillStyle = psg; c.fill(); c.stroke();
+            c.fillStyle = '#FACC15'; c.beginPath(); c.arc(526, 134, 11, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#38BDF8';
+            c.beginPath(); c.moveTo(448, 200); c.lineTo(486, 152); c.lineTo(522, 200); c.closePath(); c.fill();
+            c.fillStyle = '#0284C7';
+            c.beginPath(); c.moveTo(498, 200); c.lineTo(532, 162); c.lineTo(552, 200); c.closePath(); c.fill();
+          } else {
+            // Device optimization ring inside smartphone screen
+            c.strokeStyle = '#BFDBFE'; c.lineWidth = 10;
+            c.beginPath(); c.arc(500, 156, 36, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = '#2563EB'; c.lineWidth = 10;
+            c.beginPath(); c.arc(500, 156, 36, -Math.PI * 0.5, Math.PI * 1.1); c.stroke();
+            c.fillStyle = '#1E40AF'; c.font = '900 15px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('CHECK', 500, 161);
+          }
+          c.fillStyle = '#10B981'; rrect(c, 452, 224, 96, 28, 14); c.fill();
+          c.fillStyle = '#FFFFFF'; c.font = '800 13.5px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText(isPhotoScene ? '사진 · 파일' : '설정 점검', 500, 243);
+          // Floating checklist card on right
+          c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 92, 22, 11); c.fill();
+          c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif';
+          c.fillText(isPhotoScene ? '권한 · 캐시' : '오류 · 설정', 674, 158);
+          [184, 208, 232].forEach((ry, ri) => {
+            c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
+            c.beginPath(); c.arc(636, ry, 7, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#94A3B8';
+            rrect(c, 650, ry - 5, 126 - ri * 14, 10, 5); c.fill();
+          });
+          drawMiniIcon(c, 'gear', 368, 210, 54);
         } else if (sceneType === 'smartphone_ai') {
           // Cute big smartphone with AI waveform & floating speech summary card
           c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
@@ -32390,34 +32499,31 @@ async function triggerRealPublish(payloadData = null) {
         const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
         const isIssueTopic = /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
-        const instantScene = isIssueTopic
-          ? 'social_issue'
-          : (/파킹/.test(safeTopic)
-            ? 'parking_finance'
-            : (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)
-              ? 'finance_asset'
-              : (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)
-                ? 'policy_benefit'
-                : (/갤럭시|아이폰|통화|스마트폰|배터리|앱|설정|ai/.test(safeTopic.toLowerCase())
-                  ? 'smartphone_ai'
-                  : (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)
-                    ? 'health_wellness'
-                    : (/여행|비행기|기내|드라이브|공항/.test(safeTopic) ? 'travel_trip' : 'shopping_living'))))));
-        const instantCatBadge = instantScene === 'social_issue'
-          ? '사회 · 이슈 브리핑'
-          : ((instantScene === 'parking_finance' || instantScene === 'finance_asset')
-            ? (/청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크')
-            : (instantScene === 'smartphone_ai'
-              ? 'IT · 디지털 꿀팁'
-              : (instantScene === 'health_wellness'
-                ? '건강 · 생활습관'
-                : (instantScene === 'travel_trip'
-                  ? '여행 · 나들이'
-                  : (instantScene === 'shopping_living'
-                    ? '생활 · 핵심정리'
-                    : (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)
-                      ? '정책 · 세무금융'
-                      : (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic) ? '정책 · 보험금융' : '정책 · 생활금융')))))));
+        const instantScene = (() => {
+          const sLow = safeTopic.toLowerCase();
+          if (isIssueTopic) return 'social_issue';
+          if (/파킹/.test(safeTopic)) return 'parking_finance';
+          if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
+          if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
+          if (/통화|녹음|음성|음질|텍스트\s*변환|ai|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
+          if (/갤럭시|아이폰|스마트폰|배터리|카톡|카카오톡|사진|전송|오류|안됨|윈도우|맥북|앱|설정/.test(sLow)) return 'mobile_fix';
+          if (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)) return 'health_wellness';
+          if (/여행|비행기|기내|드라이브|공항/.test(safeTopic)) return 'travel_trip';
+          return 'shopping_living';
+        })();
+        const instantCatBadge = (() => {
+          if (instantScene === 'social_issue') return '사회 · 이슈 브리핑';
+          if (instantScene === 'parking_finance' || instantScene === 'finance_asset') {
+            return /청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크';
+          }
+          if (instantScene === 'smartphone_ai' || instantScene === 'mobile_fix') return 'IT · 디지털 꿀팁';
+          if (instantScene === 'health_wellness') return '건강 · 생활습관';
+          if (instantScene === 'travel_trip') return '여행 · 나들이';
+          if (instantScene === 'shopping_living') return '생활 · 핵심정리';
+          if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|환급/.test(safeTopic)) return '정책 · 세무금융';
+          if (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic)) return '정책 · 보험금융';
+          return '정책 · 생활금융';
+        })();
         const instantShortKw = BlogEditorialImageStudio.trimKoreanPhrase
           ? BlogEditorialImageStudio.trimKoreanPhrase(shortKw, 12)
           : shortKw.slice(0, 12);
@@ -32450,8 +32556,8 @@ async function triggerRealPublish(payloadData = null) {
           ? ['news', 'alarm', 'gavel']
           : ((instantScene === 'health_wellness')
             ? ['heart', 'shield', 'check']
-            : (instantScene === 'smartphone_ai'
-              ? ['phone', 'gear', 'sparkle']
+            : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
+              ? ['phone', 'gear', 'shield']
               : (instantScene === 'travel_trip'
                 ? ['plane', 'calendar', 'check']
                 : ['bank', 'star', 'shield'])));
@@ -32462,8 +32568,8 @@ async function triggerRealPublish(payloadData = null) {
             ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
             : (instantScene === 'health_wellness'
               ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
-              : (instantScene === 'smartphone_ai'
-                ? ['OS 최신 업데이트', '앱 권한 설정 확인', '데이터 백업 점검', '기기별 메뉴 확인']
+              : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
+                ? ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인']
                 : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])));
         const instantPoster = {
           category_badge: instantCatBadge,

@@ -497,6 +497,14 @@ class DatabaseManager:
                     "원고 생성 시 finishReason·미완성 태그·순수 텍스트 1,800자 이상 여부를 검증해 미완성 시 다음 모델로 재시도하고, 포스터 일러스트 상단 카드 제목은 fitTextLine으로 폭에 맞춰 완결 표기",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "카톡 · 스마트폰 · 오류해결 · 배터리 · IT",
+                    "통화녹음·음성변환이 아닌 카톡·사진전송·배터리·오류해결 IT 글에 음성 파형·AI 요약·음질 최적화·텍스트 변환 일러스트가 출력됨",
+                    "음성 파형·AI 요약·텍스트 변환(smartphone_ai) 일러스트는 통화녹음·음성·AI 요약·GPT 주제에만 사용하고, 카톡·사진 전송·배터리·앱 설정·오류 해결 글은 mobile_fix(설정·권한·사진·기어) 일러스트를 사용",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -5759,8 +5767,10 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 세무금융")
         if any(w in low for w in ["지원금", "청약", "월세", "보조금", "과태료", "정책", "복지", "수당"]):
             return ("policy_benefit", "정책 · 생활금융")
-        if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "통화녹음", "배터리", "카톡", "윈도우", "맥북", "앱", "설정", "오류", "ai", "gpt", "코딩", "파이썬"]):
+        if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
+        if any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "앱", "설정", "오류", "안됨", "전송", "와이파이", "저장공간", "블루투스", "애플워치", "ai"]):
+            return ("mobile_fix", "IT · 디지털 꿀팁")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
             return ("health_wellness", "건강 · 생활습관")
         if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스"]):
@@ -6046,12 +6056,21 @@ class InfographicPosterDataEngine:
                 "p6_note": "※ 상품 조건은 시점별로 달라질 수 있습니다."
             },
             "smartphone_ai": {
-                "steps": [{"icon": "phone", "label": "버전 확인"}, {"icon": "gear", "label": "메뉴 설정"}, {"icon": "sparkle", "label": "기능 활용"}],
+                "steps": [{"icon": "phone", "label": "버전 확인"}, {"icon": "mic", "label": "음성·AI 설정"}, {"icon": "sparkle", "label": "요약 활용"}],
                 "p3_title": "핵심 설정 포인트 3가지",
                 "p6_title": "권한·업데이트 확인",
                 "p6_lead": "최신 OS 업데이트와 앱 권한 설정을 점검하면 오류 없이 바로 사용할 수 있습니다.",
                 "p6_list_title": "설정 점검 항목",
                 "p6_bullets": ["OS 최신 업데이트", "앱 접근 권한 허용", "백업 상태 확인", "배터리·저장공간"],
+                "p6_note": "※ 기기 모델 및 OS 버전에 따라 메뉴명이 다를 수 있습니다."
+            },
+            "mobile_fix": {
+                "steps": [{"icon": "phone", "label": "권한 확인"}, {"icon": "gear", "label": "캐시·설정"}, {"icon": "check", "label": "전송·해결"}],
+                "p3_title": "기기별 해결 포인트 3가지",
+                "p6_title": "권한·네트워크·용량 확인",
+                "p6_lead": "앱 접근 권한과 임시 캐시, 네트워크 연결 상태를 순서대로 점검하면 대부분 바로 해결됩니다.",
+                "p6_list_title": "최종 점검 항목",
+                "p6_bullets": ["앱 접근 권한 허용", "임시 캐시·저장공간", "네트워크·방화벽 확인", "OS·앱 최신 업데이트"],
                 "p6_note": "※ 기기 모델 및 OS 버전에 따라 메뉴명이 다를 수 있습니다."
             },
             "health_wellness": {
@@ -6239,9 +6258,9 @@ class InfographicPosterDataEngine:
         scene_type, cat_badge = cls._detect_scene(clean_topic + " " + clean_title)
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
-        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else "book")
-        step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else "calendar"))
-        step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else "check")
+        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book"))
+        step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else ("gear" if scene_type == "mobile_fix" else ("mic" if scene_type == "smartphone_ai" else "calendar"))))
+        step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else ("sparkle" if scene_type == "smartphone_ai" else "check"))
         scene_extra_guide = ""
         if scene_type == "social_issue":
             scene_extra_guide = """
@@ -6472,6 +6491,11 @@ class HourlySelfResearchEngine:
             if leaked_admin:
                 score -= 35
                 issues.append(f"사회 이슈/사건 포스터에 엉뚱한 행정·신청 문구 혼입: {', '.join(leaked_admin)}")
+        if expected_scene == "mobile_fix":
+            leaked_voice = [w for w in ["음질 최적화", "텍스트 변환 ON", "AI 요약 ON", "통화녹음"] if w in poster_text_blob]
+            if leaked_voice:
+                score -= 20
+                issues.append(f"일반 모바일·오류해결 포스터에 엉뚱한 음성녹음 문구 혼입: {', '.join(leaked_voice)}")
 
         if re.search(r"top\s*\d|best\s*\d|인기순위|추천", topic, flags=re.I) and "실천 가이드" in poster_text_blob:
             score -= 15
