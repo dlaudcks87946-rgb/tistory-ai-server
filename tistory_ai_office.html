@@ -30324,6 +30324,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
           if (truncated && !genuineHanNouns.test(w) && /[가-힣]{2,}(?:한|된|진|운)$/.test(w) && /(?:억울한|치밀한|계획한|엄중한|심각한|씌워진|가혹한|무거운|안타까운|끔찍한)$/.test(w)) return true;
           if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
+          if (truncated && /[가-힣]+(?:아야|어야|여야)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           if (truncated && /[가-힣]{2,}에$/.test(w) && !/(?:아틀리에)$/.test(w)) return true;
@@ -30419,7 +30420,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:(?:첫|두|세|네|다섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:(?:첫|두|세|네|다섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30446,11 +30447,19 @@ async function triggerRealPublish(payloadData = null) {
               if (next === s || next.length < 2) break;
               s = next;
             }
+          } else if (/^(?:활용법|사용법|관리법|청소법|신청법|해결법|비교|원리|특징|주의사항|체크포인트|실전팁)$/.test(withoutTopic)) {
+            s = `핵심 ${withoutTopic}`;
           }
+        }
+        if (/^(?:왜|도대체\s*왜|대체\s*왜)\s+/.test(s) && /(?:쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|그럴까요|중요할까요|필요할까요|다를까요|생길까요|될까요|할까요|일까요)\??$/.test(s)) {
+          if (/(?:헷갈|헛갈)/.test(s)) return '헷갈리는 이유';
+          if (/(?:다르|차이)/.test(s)) return '핵심 차이 이유';
+          if (/(?:중요|필요)/.test(s)) return '중요한 이유';
+          return '핵심 원인과 이유';
         }
         s = s
           .replace(/\s*(?:체크해\s*보는|알아보는|살펴보는|확인해\s*보는|비교해\s*보는|정리해\s*보는)\s+/g, ' ')
-          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:해야|봐야|알아야|챙겨야|확인해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|인가요|건가요|나요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
+          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:해야|봐야|알아야|알아두어야|챙겨야|확인해야|지켜야|기억해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|인가요|건가요|나요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
           .replace(/(?:이에요|예요|답니다|거예요|거든요)[?.!]*$/, '')
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .replace(/\s+/g, ' ')
@@ -30472,7 +30481,7 @@ async function triggerRealPublish(payloadData = null) {
           }
         }
         if (s.length > maxChars) {
-          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
+          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             let tail = s.slice(m.index + m[0].length).trim();
@@ -31309,20 +31318,36 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText(line, 72, ly);
         });
 
-        // Clean real lead subtitle from article (prefer complete first sentence so it never cuts mid-word!)
+        // Clean real lead subtitle from article (auto-step font size or sentence-bound trim so it never cuts mid-syllable!)
         const subY = startY + titleLines.length * lineH + 22;
-        c.font = '500 20px Pretendard, -apple-system, sans-serif';
         let subText = (leadText || '핵심 기준부터 실전 체크포인트까지 한눈에 보기 쉽게 정리했습니다.').replace(/\s+/g, ' ').trim();
-        if (subText.length > 56) {
+        if (subText.length > 52) {
           const sents = subText.split(/(?<=[.!?])\s+/).filter(Boolean);
-          if (sents.length > 1 && sents[0].length >= 18 && sents[0].length <= 62) {
+          if (sents.length > 1 && sents[0].length >= 16 && sents[0].length <= 66) {
             subText = sents[0];
           }
         }
-        const subLines = wrapLines(c, subText, 595, 2);
+        let subSz = 20;
+        let subLines = [];
+        for (const sz of [20, 18.5, 17, 16]) {
+          subSz = sz;
+          c.font = `500 ${subSz}px Pretendard, -apple-system, sans-serif`;
+          subLines = wrapLines(c, subText, 595, 2);
+          if (!subLines.length || !subLines[subLines.length - 1].endsWith('…')) break;
+        }
+        if (subLines.length && subLines[subLines.length - 1].endsWith('…')) {
+          const clauseParts = subText.split(/,\s+/).filter(Boolean);
+          if (clauseParts.length >= 2 && clauseParts[0].length >= 14 && clauseParts[0].length <= 42) {
+            subText = clauseParts[0];
+            subSz = 19;
+            c.font = `500 ${subSz}px Pretendard, -apple-system, sans-serif`;
+            subLines = wrapLines(c, subText, 595, 2);
+          }
+        }
+        c.font = `500 ${subSz}px Pretendard, -apple-system, sans-serif`;
         c.fillStyle = th.subInk;
         subLines.forEach((sl, i) => {
-          c.fillText(sl, 72, subY + i * 32);
+          c.fillText(sl, 72, subY + i * Math.round(subSz * 1.55));
         });
 
         // Bottom Editorial Tags Strip (clean Korean phrase boundary trimming — no dangling particles or mid-word cuts)
@@ -31335,7 +31360,7 @@ async function triggerRealPublish(payloadData = null) {
           if (seenTags.size >= 3) return;
           const compact = formatCoverHashtag(tg, 14, cleanTitle);
           if (!compact || compact.replace(/\s+/g, '').length < 3) return;
-          if (/(?:해야|봐야|써야|가야|와야|알아야|챙겨야|확인해야)$/.test(compact)) return;
+          if (/(?:아야|어야|여야)$/.test(compact)) return;
           const cleanT = '#' + compact;
           if (seenTags.has(cleanT)) return;
           seenTags.add(cleanT);
@@ -32387,14 +32412,31 @@ async function triggerRealPublish(payloadData = null) {
 
         const LX = 34, RX = 554, PW = 492;
 
+        // Helper: multi-line wrap with automatic font step-down so Korean sentences never truncate with '…'
+        const drawAutoWrapLines = (txt, x, y, maxW, maxLines, sizes, lineGap, weight = '600', color = '#334155') => {
+          const clean = String(txt || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+          if (!clean) return;
+          let chosenLines = [];
+          let chosenSz = sizes[sizes.length - 1];
+          for (const sz of sizes) {
+            chosenSz = sz;
+            c.font = `${weight} ${sz}px Pretendard, sans-serif`;
+            const lines = wrapLines(c, clean, maxW, maxLines);
+            chosenLines = lines;
+            if (!lines.length || !lines[lines.length - 1].endsWith('…')) break;
+          }
+          c.fillStyle = color;
+          c.font = `${weight} ${chosenSz}px Pretendard, sans-serif`;
+          chosenLines.forEach((ln, i) => c.fillText(ln, x, y + i * lineGap));
+        };
+
         // ============================================================
         // PANEL ① (Left Top): Concept + 3-Step Visual Icon Flow
         // ============================================================
         const P1Y = 528;
         drawPanelHeader(1, p.panel1?.title || '핵심 개념 한눈에 보기', LX, P1Y, PW);
-        c.fillStyle = '#334155'; c.font = '600 18.5px Pretendard, sans-serif'; c.textAlign = 'left';
-        const p1Lines = wrapLines(c, p.panel1?.desc || '', PW - 10, 2);
-        p1Lines.forEach((ln, i) => c.fillText(ln, LX + 4, P1Y + 80 + i * 28));
+        c.textAlign = 'left';
+        drawAutoWrapLines(p.panel1?.desc || '', LX + 4, P1Y + 80, PW - 10, 2, [18.5, 17, 15.5, 14], 27, '600', '#334155');
 
         const steps = (Array.isArray(p.panel1?.steps) && p.panel1.steps.length >= 3)
           ? p.panel1.steps.slice(0, 3)
@@ -32536,9 +32578,7 @@ async function triggerRealPublish(payloadData = null) {
           drawMiniIcon(c, it.icon || 'star', gx + 36, gy + 46, 42);
           c.fillStyle = pal.deep; c.textAlign = 'left';
           fitTextLine(c, it.title || '', gx + 68, gy + 36, gW - 78, 17.5, 13, '900');
-          c.fillStyle = '#475569'; c.font = '600 14px Pretendard, sans-serif';
-          const glines = wrapLines(c, it.desc || '', gW - 78, 2);
-          glines.forEach((gl, gi) => c.fillText(gl, gx + 68, gy + 58 + gi * 20));
+          drawAutoWrapLines(it.desc || '', gx + 68, gy + 58, gW - 78, 2, [14, 13, 12], 19, '600', '#475569');
         });
         // Bottom Tip Pill (auto-fit font so full Korean sentence never gets cut off!)
         rrect(c, RX, gStartY + 206, PW, 40, 12);
@@ -32601,9 +32641,8 @@ async function triggerRealPublish(payloadData = null) {
         // ============================================================
         const P6Y = 1190;
         drawPanelHeader(6, p.panel6?.title || '최종 핵심 기준 확인', RX, P6Y, PW);
-        c.fillStyle = '#334155'; c.font = '600 17px Pretendard, sans-serif'; c.textAlign = 'left';
-        const p6Lead = wrapLines(c, p.panel6?.lead || '', PW - 10, 2);
-        p6Lead.forEach((ln, i) => c.fillText(ln, RX + 4, P6Y + 76 + i * 24));
+        c.textAlign = 'left';
+        drawAutoWrapLines(p.panel6?.lead || '', RX + 4, P6Y + 76, PW - 10, 2, [17, 15.5, 14], 24, '600', '#334155');
 
         // Left Big Blue Glossy Shield
         c.save();
@@ -32665,9 +32704,8 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#1E293B'; c.textAlign = 'left';
           fitTextLine(c, bt || '', bX + 34, by, bW - 44, 16, 11.5, '800');
         });
-        c.fillStyle = '#475569'; c.font = '500 12.5px Pretendard, sans-serif'; c.textAlign = 'left';
-        const nLines = wrapLines(c, p.panel6?.note || '', bW - 28, 2);
-        nLines.forEach((nl, ni) => c.fillText(nl, bX + 14, bY + 184 + ni * 18));
+        c.textAlign = 'left';
+        drawAutoWrapLines(p.panel6?.note || '', bX + 14, bY + 184, bW - 28, 2, [12.5, 11.5, 10.5], 17, '500', '#475569');
 
         // ============================================================
         // 4. Bottom Takeaway Banner ("✔ 이것만 기억하세요!")
