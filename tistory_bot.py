@@ -593,6 +593,14 @@ class DatabaseManager:
                     "KTX 특실 서비스는 실제 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈, 요청 시 수면안대/귀마개 등 재고 범위 내 제공)만 안내하고 '눈 마사지기 대여' 등 존재하지 않는 대여 서비스를 절대 지어내지 않음",
                     "눈 마사지기 대여",
                     ""
+                ),
+                (
+                    "article_length_and_image_clip",
+                    "원고 문장 중간 끊김 · 미완결 HTML 종결",
+                    "finishReason이 STOP이더라도 원고 마지막 문단이 '...가까이에 두고'처럼 문장 중간이나 </div> 없이 뚝 끊겨 발행됨",
+                    "원고 생성 시 반드시 마지막 마무리 문단(종결어미/문장부호)과 최외곽 </div>까지 완전히 끝내고, </div> 누락·문장 미완결 응답은 즉시 다음 모델로 재시도",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1907,8 +1915,10 @@ class AgentLeeWriter:
 
         # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 미완성/분량 부족/503 시 즉시 다음 모델 폴백)
         models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
-        best_fallback_html = None
-        best_plain_len = 0
+        best_complete_html = None
+        best_complete_len = 0
+        best_truncated_html = None
+        best_truncated_len = 0
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -1923,29 +1933,32 @@ class AgentLeeWriter:
                     text = candidate.get("content", {}).get("parts", [{}])[0].get("text", "")
                     if text:
                         raw_clean = re.sub(r"```\s*$", "", re.sub(r"^```(?:html)?\s*", "", text.strip(), flags=re.I)).strip()
-                        is_truncated = (
-                            (finish_reason not in ("", "STOP"))
-                            or bool(re.search(r"<[a-zA-Z0-9/][^>]*$", raw_clean))
-                        )
-                        completed_html = self._ensure_html_complete(text, clean_topic)
+                        is_truncated, trunc_reason = self._is_html_truncated(raw_clean, finish_reason)
+                        completed_html = self._ensure_html_complete(text, clean_topic, trim_incomplete_tail=is_truncated)
                         h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
                         plain_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", completed_html)).strip()
                         plain_len = len(plain_text)
                         if not is_truncated and plain_len >= 1800 and h2_cnt >= 3:
                             print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 (순수 {plain_len:,}자, HTML {len(completed_html):,}자, H2 {h2_cnt}개)")
                             return completed_html
-                        if plain_len > best_plain_len and h2_cnt >= 2:
-                            best_plain_len = plain_len
-                            best_fallback_html = completed_html
-                        print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성/분량 부족 (순수 {plain_len}자, H2 {h2_cnt}개, finish={finish_reason or 'NONE'}, truncated={is_truncated}) → 다음 모델 재시도")
+                        if not is_truncated and plain_len > best_complete_len and h2_cnt >= 2:
+                            best_complete_len = plain_len
+                            best_complete_html = completed_html
+                        elif is_truncated and plain_len > best_truncated_len and h2_cnt >= 2:
+                            best_truncated_len = plain_len
+                            best_truncated_html = completed_html
+                        print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성/분량 부족 (순수 {plain_len}자, H2 {h2_cnt}개, finish={finish_reason or 'NONE'}, truncated={is_truncated}:{trunc_reason}) → 다음 모델 재시도")
                 else:
                     print(f"[이과장 (Gemini AI)] ⚠️ {model} HTTP {res.status_code}: {res.text[:140]}")
             except Exception as e:
                 print(f"[이과장 (Gemini AI)] ⚠️ {model} 호출 중 예외: {e}")
                 continue
-        if best_fallback_html:
-            print(f"[이과장 (Gemini AI)] ℹ️ 최장 완결 폴백 원고 채택 (순수 {best_plain_len:,}자)")
-            return best_fallback_html
+        if best_complete_html:
+            print(f"[이과장 (Gemini AI)] ℹ️ 최장 완결 폴백 원고 채택 (순수 {best_complete_len:,}자)")
+            return best_complete_html
+        if best_truncated_html:
+            print(f"[이과장 (Gemini AI)] ℹ️ 미완결 꼬리 정리 후 폴백 원고 채택 (순수 {best_truncated_len:,}자)")
+            return best_truncated_html
         return None
 
 
@@ -1984,7 +1997,28 @@ class AgentLeeWriter:
         return out
 
     @staticmethod
-    def _ensure_html_complete(html: str, clean_topic: str) -> str:
+    def _is_html_truncated(raw_clean: str, finish_reason: str = "") -> tuple:
+        """원고 HTML이 중간 태그·문장·래퍼에서 끊겼는지 정밀 판별"""
+        if finish_reason not in ("", "STOP"):
+            return True, f"finishReason={finish_reason}"
+        if not raw_clean:
+            return True, "empty"
+        if re.search(r"<[a-zA-Z0-9/][^>]*$", raw_clean):
+            return True, "incomplete_tag"
+        if not re.search(r"</(?:div|p|ul|ol|table|blockquote)>\s*$", raw_clean, flags=re.I):
+            return True, "no_closing_block_tag"
+        if "<div" in raw_clean.lower() and not re.search(r"</div>\s*$", raw_clean, flags=re.I):
+            return True, "missing_outer_div_close"
+        text_only = re.sub(r"<[^>]+>", "\n", raw_clean)
+        lines = [ln.strip() for ln in text_only.splitlines() if ln.strip()]
+        if lines:
+            last_line = lines[-1]
+            if not re.search(r'(?:[.!?…"”’\')~]|다|요|죠|까|네|군)\s*$', last_line):
+                return True, f"mid_sentence_end:{last_line[-18:]}"
+        return False, ""
+
+    @staticmethod
+    def _ensure_html_complete(html: str, clean_topic: str, trim_incomplete_tail: bool = False) -> str:
         if not html:
             return html
         html = html.strip()
@@ -2038,6 +2072,13 @@ class AgentLeeWriter:
             
         if not html.strip().endswith('</div>'):
             html = html.strip() + '\n</div>'
+        if trim_incomplete_tail:
+            m_tail = re.search(r'(<p\b[^>]*>)(.*?)(</p>\s*</div>\s*)$', html, flags=re.I | re.S)
+            if m_tail:
+                last_p_txt = re.sub(r'<[^>]+>', '', m_tail.group(2)).strip()
+                if last_p_txt and not re.search(r'(?:[.!?…"”’\')~]|다|요|죠|까|네|군)\s*$', last_p_txt):
+                    closing_p = f'<p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333; font-size: 15.5px;">오늘 정리해 드린 {clean_topic} 핵심 내용이 조금이나마 도움이 되셨길 바라요. 궁금한 점은 댓글로 편하게 남겨주세요!</p>'
+                    html = html[:m_tail.start()] + closing_p + '\n</div>'
         # 더미 외부 사진 태그가 섞여 있으면 깔끔히 제거 (프론트엔드 에디토리얼 PNG 스튜디오에서 고화질 매거진 PNG로 렌더링)
         html = re.sub(r'<figure[^>]*>.*?(?:unsplash\.com|pollinations\.ai|picsum\.photos).*?</figure>', '', html, flags=re.IGNORECASE | re.DOTALL)
         html = re.sub(r'<img[^>]*(?:unsplash\.com|pollinations\.ai|picsum\.photos)[^>]*>', '', html, flags=re.IGNORECASE | re.DOTALL)
@@ -3682,7 +3723,8 @@ class SeoScoreEvaluator:
 
         # 3. 키워드 밀도 점수 (25점)
         norm_topic = "".join(topic.split()[:2]) if topic else ""
-        kw_count = html.count(norm_topic) if norm_topic else 4
+        spaceless_plain = re.sub(r'\s+', '', clean_text)
+        kw_count = spaceless_plain.count(norm_topic) if norm_topic else 4
         density = round((kw_count * 5 / max(char_count, 1)) * 100, 1)
         if 1.5 <= density <= 3.5 or kw_count >= 4:
             kw_score = 25

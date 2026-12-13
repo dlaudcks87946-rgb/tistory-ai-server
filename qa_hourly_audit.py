@@ -132,11 +132,16 @@ def audit_image_content_alignment(topic: str, title: str, h2s: list, plain_excer
     if not api_key or not card_paths:
         return {"checked": False, "overall_score": None, "cards": []}
 
+    card_desc = (
+        "첨부된 2장의 블로그 인포그래픽 PNG 이미지(순서대로 카드 1: 16:9 대표 썸네일, 카드 2: 세로형 '한 장 요약' 6패널 포스터)"
+        if len(card_paths) == 2
+        else f"첨부된 {len(card_paths)}장의 블로그 인포그래픽 PNG 이미지(순서대로 카드 1: 대표 썸네일, 카드 2: 핵심/TOP 비교, 카드 3: 선택기준/요약/팁)"
+    )
     parts = [
         {
             "text": (
                 "당신은 한국 티스토리 블로그 편집장 겸 비주얼 QA 검수관입니다.\n"
-                "아래 원고 정보와 첨부된 3장의 블로그 인포그래픽 PNG 이미지(순서대로 카드 1: 대표 썸네일, 카드 2: 핵심/TOP 비교, 카드 3: 선택기준/요약/팁)를 대조해서 **이미지가 원고 내용과 정확히 맞는지** 엄격하게 평가하세요.\n\n"
+                f"아래 원고 정보와 {card_desc}를 대조해서 **첨부된 모든 이미지가 원고 내용과 정확히 맞는지** 엄격하게 평가하세요. (첨부되지 않은 추가 카드 번호는 만들지 마세요.)\n\n"
                 f"- 키워드: {topic}\n"
                 f"- 원고 제목: {title}\n"
                 f"- 소제목(H2): {', '.join(h2s)}\n"
@@ -296,9 +301,17 @@ def run_audit():
         if risk_words:
             report["issues_found"].append(f"저품질 위험어 발견: {risk_words}")
 
+        plain_lines = [ln.strip() for ln in plain.splitlines() if ln.strip()]
+        if plain_lines:
+            last_ln = plain_lines[-1]
+            if not re.search(r'(?:[.!?…"”’\')~]|다|요|죠|까|네|군)\s*$', last_ln):
+                report["issues_found"].append(f"원고 끝문장 미완결(중간 끊김 의심): '{last_ln[-25:]}'")
+
         # 3. SEO eval
         seo = post_json(f"{base_url}/api/seo/evaluate", {"html": html, "topic": topic, "title": title}, timeout=20)
         report["seo"] = seo.get("data") or {}
+        if report["seo"].get("light") == "red":
+            report["issues_found"].append(f"SEO 점수 미달(red): {report['seo'].get('total_score')}점 ({report['seo'].get('grade_desc', '')})")
 
         # 4. Fact-Check
         fc = post_json(f"{base_url}/api/article/factcheck", {"html": html, "topic": topic, "title": title}, timeout=40)
@@ -348,8 +361,8 @@ def run_audit():
                     html,
                 )
                 time.sleep(2.0)
-                # Wait up to 8s for async AI 6-panel One-Page Poster upgrade to finish
-                for _ in range(16):
+                # Wait up to 15s for async AI 6-panel One-Page Poster upgrade to finish
+                for _ in range(30):
                     upgraded = driver.execute_script(
                         "return !!document.querySelector('[data-poster-upgraded=\"1\"]') || document.querySelectorAll('#preview-body [data-media-injected]').length >= 3;"
                     )
@@ -382,6 +395,13 @@ def run_audit():
                     """
                 )
                 saved_cards = []
+                for stale_idx in range(1, 4):
+                    stale_p = os.path.join(OUT_DIR, f"latest_card_{stale_idx}.png")
+                    if stale_idx > len(pngs) and os.path.exists(stale_p):
+                        try:
+                            os.remove(stale_p)
+                        except Exception:
+                            pass
                 for idx, item in enumerate(pngs[:3]):
                     if item.get("src"):
                         out_png = os.path.join(OUT_DIR, f"latest_card_{idx+1}.png")
