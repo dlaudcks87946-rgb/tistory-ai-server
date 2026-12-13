@@ -537,6 +537,22 @@ class DatabaseManager:
                     "기후동행카드·K-패스·교통카드·내일배움카드·문화누리카드 등 정책·교통 패스 글은 썸네일과 포스터 모두 policy/policy_benefit(정책·교통할인/지원금) 도메인을 적용하고 '금리 · 혜택 비교'나 주식 차트 일러스트를 절대 사용하지 않음",
                     "금리 · 혜택 비교,금융 · 재테크,BENEFIT CARD",
                     "policy"
+                ),
+                (
+                    "image_mismatch",
+                    "생활 · 가전 · IT · 건강 · 비금융 아이콘 · 오탈자",
+                    "비금융 생활·가전·청소·IT·건강 글의 포스터 패널에 돈/₩ 지폐·금화 아이콘(money/bank/wallet)이 섞여 들어가거나, 글자 수 제한 때문에 '세탁기'가 '세기'처럼 음절이 누락된 오탈자로 출력됨",
+                    "비금융 주제의 포스터 패널(panel3/panel4)에는 돈·금화 아이콘(money/bank/wallet)을 절대 사용하지 말고 항목 의미에 맞는 생활·가전·관리 아이콘(sparkle/sun/gear/check)을 매칭하며, 글자 수 단축 시 한국어 단어 음절 누락 오탈자가 생기지 않도록 완결 단어로 작성",
+                    "방치된 세기,통돌이 세기,드럼 세기",
+                    ""
+                ),
+                (
+                    "image_mismatch",
+                    "기내 반입 · 비행기 · 공항 · 수하물 · 여행 보조배터리",
+                    "기내 반입 보조배터리·수하물·공항 여행 글이 '배터리' 단어 때문에 IT·스마트폰(phone/mobile_fix) 도메인으로 오분류되어 '스마트폰 실전 가이드'·'설정 가이드'·'설정 핵심 점검' 이미지가 출력됨",
+                    "기내·비행기·공항·수하물·여권·출국·여행 관련 글은 '배터리' 단어가 포함돼도 IT 스마트폰이 아닌 여행·이동(travel/travel_trip) 도메인 보딩패스·비행기 일러스트를 최우선 적용",
+                    "스마트폰 실전 가이드,설정 가이드,설정 핵심 점검",
+                    "travel"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -5807,6 +5823,8 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
+        if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스", "여권", "출국", "탑승"]):
+            return ("travel_trip", "여행 · 나들이")
         if (
             any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
             or re.search(r"(?:^|[^a-z가-힣])(?:앱|ai|pc|it)(?:[^a-z가-힣]|$)", low)
@@ -5814,8 +5832,6 @@ class InfographicPosterDataEngine:
             return ("mobile_fix", "IT · 디지털 꿀팁")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
             return ("health_wellness", "건강 · 생활습관")
-        if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스"]):
-            return ("travel_trip", "여행 · 나들이")
         if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
             return ("weather_daily", "날씨 · 데일리")
         return ("shopping_living", "생활 · 핵심정리")
@@ -5856,9 +5872,10 @@ class InfographicPosterDataEngine:
             (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
             (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
-            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗"], "sparkle", {"sparkle", "gear", "check"}),
+            (["건조", "습기", "환기", "햇빛", "일광", "말리"], "sun", {"sun", "sparkle", "check"}),
+            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼"], "sparkle", {"sparkle", "gear", "check", "sun"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone"}),
-            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리"], "gear", {"gear", "check", "phone"}),
+            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "phone", "clock"}),
             (["비용", "보험료", "수수료", "할인", "환급", "차액", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
             (["계좌", "입금", "금리", "이자", "통장", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "hand_money", "wallet", "chart"}),
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
@@ -5877,6 +5894,11 @@ class InfographicPosterDataEngine:
                 return cur
         if re.search(r"(?:^|\s)집(?:$|\s|을|에|에서)", t_clean):
             return cur if cur in {"home", "shield", "money"} else "home"
+        # 비금융·비정책 주제에서 항목 텍스트에 돈/금융/교통 키워드가 없으면 ₩ 금융 아이콘(money/bank/wallet/car_coin) 잔존 차단
+        finance_icons = {"money", "hand_money", "bank", "wallet", "car_coin"}
+        has_fin_kw = any(k in t_clean for k in ["비용", "금리", "이자", "통장", "예금", "적금", "대출", "환급", "할인", "요금", "가격", "원금", "만원", "금액", "지출", "절약", "수수료", "결제", "카드", "세금", "보험료", "차량", "자동차", "교통", "버스", "지하철"])
+        if cur in finance_icons and scene_type not in ("parking_finance", "finance_asset", "policy_benefit") and not has_fin_kw:
+            return "check" if scene_type != "social_issue" else "news"
         if cur in valid:
             return cur
         if scene_type == "social_issue":
@@ -5919,6 +5941,9 @@ class InfographicPosterDataEngine:
         ]
         for old, new in repls:
             s = s.replace(old, new)
+        # 음절 누락 오탈자 보정 (예: '방치된 세기라면' -> '방치된 세탁기라면', '21세기' 등은 보존)
+        s = re.sub(r"(방치된|오래된|통돌이|드럼|일반|가정용|우리\s*집)\s*세기(?=$|[\s,.)!?:]|라면|에서|의|를|가|는|에|도)", r"\1 세탁기", s)
+        s = re.sub(r"(?<![0-9A-Za-z가-힣])세기(?=\s*(?:내부|청소|통세척|통살균|기종|배수|고무|패킹))", "세탁기", s)
         return s
 
     @classmethod
@@ -6444,7 +6469,7 @@ class InfographicPosterDataEngine:
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
    - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
-3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요!
+3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하고, 글자 수를 줄이려다 단어 음절을 빼먹는 오탈자(예: `세탁기`를 `세기`로 오타)를 절대 내지 마세요!
 4. 마크다운 기호(`**`, `##`) 절대 금지!
 5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
@@ -6652,6 +6677,23 @@ class HourlySelfResearchEngine:
             if leaked_voice:
                 score -= 20
                 issues.append(f"일반 모바일·오류해결 포스터에 엉뚱한 음성녹음 문구 혼입: {', '.join(leaked_voice)}")
+
+        # 비금융 주제 포스터의 패널 아이콘에 ₩/금융 아이콘(money/hand_money/bank/wallet/car_coin)이 오매칭되었는지 검사
+        if expected_scene not in ("parking_finance", "finance_asset", "policy_benefit"):
+            fin_icons = {"money", "hand_money", "bank", "wallet", "car_coin"}
+            fin_items = []
+            for it in ((poster.get("panel3") or {}).get("cols") or []) + ((poster.get("panel4") or {}).get("grid") or []):
+                if isinstance(it, dict) and str(it.get("icon") or "").lower() in fin_icons:
+                    it_txt = f"{it.get('header', '')} {it.get('title', '')} {it.get('desc', '')}"
+                    if not any(k in it_txt for k in ["비용", "금리", "통장", "환급", "할인", "요금", "가격", "절약", "결제", "카드", "세금", "차량", "자동차", "교통"]):
+                        fin_items.append(f"{it.get('header') or it.get('title')}({it.get('icon')})")
+            if fin_items:
+                score -= 12
+                issues.append(f"비금융 주제 포스터 패널에 금융(₩) 아이콘 오매칭: {', '.join(fin_items[:3])}")
+
+        if re.search(r"(?:방치된|오래된|통돌이|드럼)\s*세기(?![가-힣])", poster_text_blob):
+            score -= 10
+            issues.append("포스터 텍스트 내 단어 음절 누락 오탈자('세탁기'→'세기')")
 
         if re.search(r"top\s*\d|best\s*\d|인기순위|추천", topic, flags=re.I) and "실천 가이드" in poster_text_blob:
             score -= 15

@@ -30314,6 +30314,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
+          if (truncated && /[가-힣]{2,}에$/.test(w) && !/(?:아틀리에)$/.test(w)) return true;
           return false;
         };
         while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
@@ -30413,7 +30414,7 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/\s+/g, ' ')
           .trim();
         if (s.length > maxChars) {
-          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
+          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             let tail = s.slice(m.index + m[0].length).trim();
@@ -30476,14 +30477,14 @@ async function triggerRealPublish(payloadData = null) {
             }
           }
         } catch (e) {}
+        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|운전|면허|출국|탑승/.test(t)) {
+          return DOMAIN_META.travel;
+        }
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|윈도우|안드로이드|ios|와이파이|유튜브|인스타|크롬|어플/.test(t)) {
           return DOMAIN_META.phone;
         }
         if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압/.test(t)) {
           return DOMAIN_META.health;
-        }
-        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|운전|면허/.test(t)) {
-          return DOMAIN_META.travel;
         }
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
           return DOMAIN_META.ai_blog;
@@ -32611,9 +32612,9 @@ async function triggerRealPublish(payloadData = null) {
           if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
           if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|미환급|통신비|과오납|스마트초이스|휴면예금|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
           if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
+          if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승/.test(safeTopic)) return 'travel_trip';
           if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|어플|유튜브|인스타/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
           if (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)) return 'health_wellness';
-          if (/여행|비행기|기내|드라이브|공항/.test(safeTopic)) return 'travel_trip';
           return 'shopping_living';
         })();
         const instantCatBadge = (() => {
@@ -32666,7 +32667,9 @@ async function triggerRealPublish(payloadData = null) {
               ? ['phone', 'gear', 'shield']
               : (instantScene === 'travel_trip'
                 ? ['plane', 'calendar', 'check']
-                : ['bank', 'star', 'shield'])));
+                : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')
+                  ? ['bank', 'star', 'shield']
+                  : (instantScene === 'weather_daily' ? ['sun', 'calendar', 'check'] : ['sparkle', 'star', 'check'])))));
         const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
         const instantP6Bullets = instantScene === 'social_issue'
           ? ['사건 발생 경위', '수사·진실 규명', '법원 선고 형량', '제도적 보완점']
