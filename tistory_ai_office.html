@@ -30396,7 +30396,7 @@ async function triggerRealPublish(payloadData = null) {
           if (commaParts.length >= 2) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
-            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까|할까|을까)\??$/.test(p1);
+            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까|할까|을까|해요|예요|이에요|네요|군요|거든요|잖아요|답니다)\??$/.test(p1);
             const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
             const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -30405,7 +30405,7 @@ async function triggerRealPublish(payloadData = null) {
             const topicToks = topicCleanTmp.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const p0Toks = p0.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const overlapCnt = p0Toks.filter(w => topicToks.some(tw => tw === w || (w.length >= 2 && tw.includes(w)) || (tw.length >= 2 && w.includes(tw)))).length;
-            const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.5);
+            const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.75);
             if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic || isQuestionHookHead || isOrdinalIntroHead) && p1.length >= 4) {
               raw = p1;
             } else if (p0.length >= 4) {
@@ -30468,6 +30468,9 @@ async function triggerRealPublish(payloadData = null) {
           return '핵심 주의사항';
         }
         if (/^(?:왜|지금|당장|꼭|바로|언제|어떻게|무엇을|어디서|\s)+$/.test(s) || /^(?:첫|두|세|네|다섯)\s*번째(?:로)?$/.test(s)) {
+          return '';
+        }
+        if (/^(?:생각보다|의외로|은근히|사실은|솔직히)\s+/.test(s) || /(?:간단해요|편해요|중요해요|달라져요|좋아요|쉬워요|어려워요|괜찮아요|충분해요|가능해요|심해요|많아요|적어요|달라요|같아요)$/.test(s)) {
           return '';
         }
         const adjEunStop = /^(?:좋은|많은|적은|높은|낮은|작은|큰|같은|다른|새로운|올바른|알맞은|괜찮은|어려운|쉬운|무거운|가벼운|깊은|넓은|좁은|짧은|빠른|느린|맑은|흐린|밝은|어두운|낡은|젊은|붉은|푸른|검은|하얀|노란|파란)$/;
@@ -32801,7 +32804,29 @@ async function triggerRealPublish(payloadData = null) {
 
       const rawSafeTopic = (topic || (state && state.topic) || "핵심 가이드").replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim();
       const safeTopic = BlogEditorialImageStudio.normalizeKoreanAcronyms ? BlogEditorialImageStudio.normalizeKoreanAcronyms(rawSafeTopic) : rawSafeTopic;
-      BlogEditorialImageStudio.setLastTopic(safeTopic);
+      const fullPreviewTitle = BlogEditorialImageStudio.normalizeKoreanAcronyms
+        ? BlogEditorialImageStudio.normalizeKoreanAcronyms((elements.previewTitle?.textContent || '').replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim())
+        : (elements.previewTitle?.textContent || '').trim();
+      const resolveCoverHeadline = (baseTopic, fullTitle) => {
+        const bt = String(baseTopic || '').trim();
+        const ft = String(fullTitle || '').trim();
+        if (!ft || ft === bt) return bt;
+        const endsWithModifier = /(?:안\s*되는|되는|하는|먹는|쓰는|있는|없는|좋은|높은|낮은|많은|적은|피해야\s*할|알아야\s*할|챙겨야\s*할|알아볼|살펴볼|고르는|찾는|받는|주는|오는|가는|뜨는|생기는|싶은|같은|다른)$/.test(bt);
+        if (!endsWithModifier) return bt;
+        const firstClause = ft.split(/[,:·|]/)[0].trim();
+        if (firstClause && firstClause.length >= bt.length && firstClause.length <= 28 && !/(?:안\s*되는|되는|하는|먹는|쓰는)$/.test(firstClause)) {
+          return firstClause;
+        }
+        const escapedBt = bt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+        const mNext = ft.match(new RegExp(escapedBt + '\\s+([가-힣A-Za-z0-9]{1,8})'));
+        if (mNext && mNext[1]) {
+          const completed = `${bt} ${mNext[1].replace(/[,!?:.]+$/, '')}`.trim();
+          if (completed.length <= 28) return completed;
+        }
+        return bt;
+      };
+      const coverHeadline = resolveCoverHeadline(safeTopic, fullPreviewTitle);
+      BlogEditorialImageStudio.setLastTopic(coverHeadline);
       const activeTheme = BlogEditorialImageStudio.getTheme();
 
       // 1. 기존 삽입된 미디어 블록, 구형 다크 SVG, 외부 더미 사진 완전 정리
@@ -32978,7 +33003,7 @@ async function triggerRealPublish(payloadData = null) {
       const card3Meta = BlogEditorialImageStudio.getAdaptiveCardMeta(safeTopic);
       const isRankTopic = /top\s*\d|best\s*\d|인기순위|순위|추천|비교|파킹통장/i.test(safeTopic);
       const coverH2Tags = rawH2Texts.filter(h => !hasDbAvoidWord(h) && !/faq|자주 묻는 질문|질의응답|궁금하셨나요|마치며/i.test(h));
-      const png1 = BlogEditorialImageStudio.renderCoverPng(safeTopic, firstP, coverH2Tags.length >= 2 ? coverH2Tags : rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
+      const png1 = BlogEditorialImageStudio.renderCoverPng(coverHeadline, firstP, coverH2Tags.length >= 2 ? coverH2Tags : rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
       const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, filteredSections.length >= 2 ? filteredSections : sections, activeTheme, filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems);
       const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, filteredChecklist.length >= 2 ? filteredChecklist : extractedChecklist, activeTheme, hasDbAvoidWord(checkpointH2Title) ? '' : checkpointH2Title);
 
@@ -33031,7 +33056,7 @@ async function triggerRealPublish(payloadData = null) {
         return fig;
       };
 
-      const fig1 = createFigure(1, png1, `▲ ${safeTopic} 대표 썸네일`, '01_대표썸네일', false);
+      const fig1 = createFigure(1, png1, `▲ ${coverHeadline} 대표 썸네일`, '01_대표썸네일', false);
       const h2List = body.querySelectorAll('h2');
 
       if (activeMode === 'onepage' && typeof BlogEditorialImageStudio.renderOnePageInfographicPng === 'function') {
@@ -33185,7 +33210,7 @@ async function triggerRealPublish(payloadData = null) {
           disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
         };
         const instantPosterPng = BlogEditorialImageStudio.renderOnePageInfographicPng(instantPoster, activeTheme);
-        const figPoster = createFigure(2, instantPosterPng, `▲ 한 장으로 끝내는 ${safeTopic} 핵심 요약 포스터 (저장 추천!)`, '02_한장요약포스터', true);
+        const figPoster = createFigure(2, instantPosterPng, `▲ 한 장으로 끝내는 ${coverHeadline} 핵심 요약 포스터 (저장 추천!)`, '02_한장요약포스터', true);
 
         if (h2List.length > 0) h2List[0].before(fig1);
         else studioBar.after(fig1);

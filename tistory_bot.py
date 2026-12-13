@@ -617,6 +617,14 @@ class DatabaseManager:
                     "썸네일 해시태그는 '-아야/어야/여야' 어미 잘림을 막고 '왜 ~쉬울까요' 질문은 '헷갈리는 이유' 등 완결 명사구로 정제하며, 포스터 설명문은 폰트 자동 축소로 '...' 잘림을 방지하고 '캐리어 부착'·'수하물 부착'은 '캐리어 위탁'·'수하물 위탁'으로 교정",
                     "캐리어 부착,수하물 부착",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "미완결 검색어 썸네일 제목 · 서술어 해시태그 · 분량 미달 지연",
+                    "대표 썸네일 제목이 '영양제 같이 먹으면 안되는'처럼 명사 없이 관형형 어미에서 끊기거나, 해시태그에 '#생각보다 간단해요' 같은 서술어 파편이 들어가고, 본문이 1,800자 미만이라 4개 모델을 순차 재시도하며 50초 이상 지연·SEO 점수 미달(red)이 발생함",
+                    "썸네일 제목은 미완결 검색어일 때 완성된 본문 제목의 핵심 명사구로 보완하고, 해시태그는 '~간단해요/~좋아요' 등 서술어 꼬리표를 배제한 명사구만 사용하며, 원고 본문은 첫 호출부터 소제목당 3~4문단(2,200~3,000자)으로 충실히 작성해 45초 이내 SEO 양호/최상 등급을 확보",
+                    "생각보다 간단해요",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1521,7 +1529,7 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
+            models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -1598,6 +1606,8 @@ class AgentKimPlanner:
             "category": category,
 
             "keywords": tags,
+
+            "rnd_keywords": rnd_keywords,
 
             "outline": [
 
@@ -1697,7 +1707,7 @@ class AgentLeeWriter:
 
     """Google Gemini + 선택적 Anthropic Claude 듀얼 AI 연동: 키워드 검색 의도를 100% 충족하는 고품질 티스토리 원고 집필"""
 
-    def generate_article_with_gemini(self, title: str, clean_topic: str, category: str, tags: List[str], engine: str = "gemini") -> Optional[str]:
+    def generate_article_with_gemini(self, title: str, clean_topic: str, category: str, tags: List[str], engine: str = "gemini", rnd_keywords: Optional[List[str]] = None) -> Optional[str]:
 
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
 
@@ -1708,11 +1718,12 @@ class AgentLeeWriter:
 
 
         # [블로그 R&D 연구소: 송연구원 & 한연구원] 실시간 포털 연관검색어 및 최신 뉴스 근거 연동
-        rnd_keywords = []
-        try:
-            rnd_keywords = RealtimeRndEngine.fetch_portal_suggestions(clean_topic)
-        except Exception:
-            pass
+        rnd_keywords = list(rnd_keywords) if rnd_keywords else []
+        if not rnd_keywords:
+            try:
+                rnd_keywords = RealtimeRndEngine.fetch_portal_suggestions(clean_topic)
+            except Exception:
+                pass
         if not rnd_keywords and tags:
             rnd_keywords = tags[:5]
 
@@ -1914,7 +1925,7 @@ class AgentLeeWriter:
    - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
-   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 2,100자~3,000자 이상 되도록 각 소제목 아래 2~3개 문단으로 충실하게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
+   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 **2,300자~3,000자**가 되도록 **4개의 각 소제목(`<h2>`) 아래마다 최소 3개 문단(`<p>`) 이상 + 구체적인 수치·실제 사례·비교표(`<table>`) 1개 이상·Q&A 2~3개**를 풍성하고 밀도 있게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
 
         # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
         if engine == "claude" and ClaudeApiBridge.is_configured():
@@ -1929,19 +1940,20 @@ class AgentLeeWriter:
         if not api_key:
             return None
 
-        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 미완성/분량 부족/503 시 즉시 다음 모델 폴백)
-        models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]
+        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 미완성/분량 부족/429 시 즉시 다음 모델 폴백)
+        models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
         best_complete_html = None
         best_complete_len = 0
         best_truncated_html = None
         best_truncated_len = 0
+        complete_retry_count = 0
         for model in models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                 res = requests.post(url, json={
                     "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"temperature": 0.82, "maxOutputTokens": 8192}
-                }, timeout=28)
+                }, timeout=24)
                 if res.status_code == 200:
                     data = res.json()
                     candidate = data.get("candidates", [{}])[0]
@@ -1963,6 +1975,11 @@ class AgentLeeWriter:
                         elif is_truncated and plain_len > best_truncated_len and h2_cnt >= 2:
                             best_truncated_len = plain_len
                             best_truncated_html = completed_html
+                        if not is_truncated and h2_cnt >= 3 and plain_len >= 1650:
+                            complete_retry_count += 1
+                            if complete_retry_count >= 2:
+                                print(f"[이과장 (Gemini AI)] ✅ {model} 완결 원고 채택 (순수 {best_complete_len:,}자, H2 {h2_cnt}개)")
+                                return best_complete_html
                         print(f"[이과장 (Gemini AI)] ⚠️ {model} 미완성/분량 부족 (순수 {plain_len}자, H2 {h2_cnt}개, finish={finish_reason or 'NONE'}, truncated={is_truncated}:{trunc_reason}) → 다음 모델 재시도")
                 else:
                     print(f"[이과장 (Gemini AI)] ⚠️ {model} HTTP {res.status_code}: {res.text[:140]}")
@@ -2482,7 +2499,7 @@ class AgentLeeWriter:
         use_claude = (engine == "claude" and ClaudeApiBridge.is_configured())
         print(f"\n[이과장 (작가)] ✍️ '{title}' 주제로 {'Anthropic Claude' if use_claude else 'Google Gemini'} AI 실전 고품질 원고 집필 시작...")
 
-        ai_html = self.generate_article_with_gemini(title, clean_topic, category, tags, engine=("claude" if use_claude else "gemini"))
+        ai_html = self.generate_article_with_gemini(title, clean_topic, category, tags, engine=("claude" if use_claude else "gemini"), rnd_keywords=plan.get("rnd_keywords"))
 
         if ai_html:
             plan["used_engine"] = "claude" if use_claude else "gemini"
