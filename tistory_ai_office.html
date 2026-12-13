@@ -30278,8 +30278,20 @@ async function triggerRealPublish(payloadData = null) {
         c.fillText(out, x, y);
       }
 
+      function normalizeKoreanAcronyms(text) {
+        const map = {
+          ktx: 'KTX', srt: 'SRT', itx: 'ITX', lg: 'LG', ai: 'AI', gpt: 'GPT',
+          ios: 'iOS', usb: 'USB', pdf: 'PDF', cma: 'CMA', etf: 'ETF', irp: 'IRP',
+          isa: 'ISA', sns: 'SNS', qr: 'QR', tv: 'TV', pc: 'PC'
+        };
+        return String(text || '').replace(
+          /(^|[^A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|ios|usb|pdf|cma|etf|irp|isa|sns|qr|tv|pc)(?=$|[\s,.)!?:·~]|[가-힣])/gi,
+          (_, p1, tok) => p1 + (map[tok.toLowerCase()] || tok)
+        );
+      }
+
       function trimKoreanPhrase(text, maxChars = 14) {
-        const cleaned = String(text || '')
+        const cleaned = normalizeKoreanAcronyms(String(text || ''))
           .replace(/^[0-9]+[\.\)]\s*/, '')
           .replace(/^\[[^\]]+\]\s*/, '')
           .replace(/^(?:왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한)|실패\s*없는|놓치기\s*쉬운)\s+/g, '')
@@ -30296,7 +30308,7 @@ async function triggerRealPublish(payloadData = null) {
         }
         const wasTruncated = picked.length < words.length;
         // Remove dangling Korean connectives/modifiers/particles if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|만에|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|덜|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|살짝|약간|은근히|유독|특히|훨씬|그냥|차라리|오히려|무작정|제대로|충분히|솔직히|확실히|많이|자주|이미|미리|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|거고|건지|건가|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|자연스럽게|깔끔하게|손쉽게|가볍게|빠르게|쉽게|매번|똑같이|덜컥)$/;
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|만에|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|전체|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|덜|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|살짝|약간|은근히|유독|특히|훨씬|그냥|차라리|오히려|무작정|제대로|충분히|솔직히|확실히|많이|자주|이미|미리|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|과연|줄|수|있을까|할까|될까|거고|건지|건가|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|자연스럽게|깔끔하게|손쉽게|가볍게|빠르게|쉽게|매번|똑같이|덜컥)$/;
         const genuineEulNouns = /^(?:마을|가을|고을|노을|거울|겨울|바늘|하늘|마늘|그늘|비늘|이슬|구슬|과일|.*(?:율|률|술|물))$/;
         const genuineHanNouns = /^(?:제한|기한|시한|권한|대한|북한|전환|반환|교환|소환|.*(?:한도|한국))$/;
         const genuineGoNouns = /^(?:선고|해고|사고|재고|참고|보고|경고|원고|피고|광고|공고|창고|고고)$/;
@@ -30316,6 +30328,8 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           if (truncated && /[가-힣]{2,}에$/.test(w) && !/(?:아틀리에)$/.test(w)) return true;
           if (truncated && /[가-힣]{2,}(?:소|간|방|법|점|쪽)로$/.test(w)) return true;
+          if (truncated && !/^(?:하나|누나|코로나|사우나|바나나|안테나)$/.test(w) && /[가-힣]+(?:이나|나)$/.test(w)) return true;
+          if (truncated && /^(?:가까운|새로운|어려운|비교적|공용|고민|발받침대|장거리|조용히|많이|자주)$/.test(w)) return true;
           return false;
         };
         while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
@@ -30330,13 +30344,19 @@ async function triggerRealPublish(payloadData = null) {
           }
           if (tailPicked.length) picked = tailPicked;
         }
-        if (picked.length > 1 && picked[picked.length - 1].length >= 3) {
+        if (picked.length > 0 && picked[picked.length - 1].length >= 3) {
           const genuineIGaNouns = /^(?:어린이|고양이|강아지|달팽이|거북이|개구리|호랑이|토끼|원숭이|나비|매미|제비|까치|기러기|부엉이|올빼미|송아지|망아지|병아리|도토리|개나리|진달래|무궁화|할머니|어머니|아버지|오빠|누나|언니|동생|아기|아이|남자|여자|차이|높이|길이|크기|넓이|깊이|두께|무게|먹이|놀이|구이|볶음|절임|다짐|쓰레기|찌꺼기|먼지|종이|가위|바위|더위|추위|취미|의미|예외|범위|부위|지위|권리|이유|나이|기계|시계|가게|어깨|모래|노래|미래|차례|국가|물가|휴가|허가|증가|평가|대가|단가|원가|추가|부가|전문가|작가|화가|음악가|사업가|정치가|피해자|가해자|소비자|사용자|초보자|관리자|신청자|대상자)$/;
-          picked[picked.length - 1] = picked[picked.length - 1]
-            .replace(/(의|에서|에게|으로|부터|까지|에는|에도|를)$/, '')
-            .replace(/^(?!.*(?:외과|내과|피부과|치과|안과|정신과|산부인과|소아과|이비인후과|비뇨기과|신경과|의학과|학과)$)(.+)(?:과|와)$/, '$1')
-            .replace(/^(?!마을$|가을$|고을$|노을$|거울$|겨울$|.*율$|.*률$|.*술$|.*물$)(.+)을$/, '$1');
-          if (wasTruncated && picked[picked.length - 1].length >= 3 && !genuineIGaNouns.test(picked[picked.length - 1])) {
+          const genuineNaNouns = /^(?:하나|누나|코로나|사우나|바나나|안테나|아레나|세미나|피아나|비엔나)$/;
+          if (picked.length > 1 || wasTruncated) {
+            picked[picked.length - 1] = picked[picked.length - 1]
+              .replace(/(의|에서|에게|으로|부터|까지|에는|에도|를)$/, '')
+              .replace(/^(?!.*(?:외과|내과|피부과|치과|안과|정신과|산부인과|소아과|이비인후과|비뇨기과|신경과|의학과|학과)$)(.+)(?:과|와)$/, '$1')
+              .replace(/^(?!마을$|가을$|고을$|노을$|거울$|겨울$|.*율$|.*률$|.*술$|.*물$)(.+)을$/, '$1');
+            if (wasTruncated && !genuineNaNouns.test(picked[picked.length - 1])) {
+              picked[picked.length - 1] = picked[picked.length - 1].replace(/(이나|나)$/, '');
+            }
+          }
+          if (wasTruncated && picked.length > 1 && picked[picked.length - 1].length >= 3 && !genuineIGaNouns.test(picked[picked.length - 1])) {
             picked[picked.length - 1] = picked[picked.length - 1].replace(/(이|가)$/, '');
           }
         }
@@ -30500,6 +30520,7 @@ async function triggerRealPublish(payloadData = null) {
         const isApplianceTopic = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|전기세|전기요금|소비전력|누진세|난방비|미닉스/.test(t);
         const DOMAIN_META = {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
+          public_brief: { key: 'public_brief', kicker: 'PUBLIC & LAW BRIEF', pill: '공공 · 사법 핵심 브리핑' },
           phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: isRailMobilityTopic ? 'RAIL & MOBILITY' : (isTrafficRuleTopic ? 'TRAFFIC & MOBILITY' : 'TRAVEL & MOBILITY'), pill: isRailMobilityTopic ? '실전 열차·교통 가이드' : (isTrafficRuleTopic ? '실전 교통·운전 가이드' : '실전 이동·여행 가이드') },
@@ -30508,9 +30529,12 @@ async function triggerRealPublish(payloadData = null) {
           finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
           living: { key: 'living', kicker: isApplianceTopic ? 'HOME APPLIANCE GUIDE' : 'SMART LIFE GUIDE', pill: isApplianceTopic ? '생활 · 가전 핵심 가이드' : '생활 밀착 핵심 요약' }
         };
-        // 0. 사회 이슈·사건·판결 주제는 '보험금' 등의 단어가 섞여 있어도 정책/금융으로 오분류하지 않고 최우선 브리핑 도메인 적용!
+        // 0. 사회 이슈·사건·판결 및 공공/사법 기관 브리핑 도메인 최우선 적용
         if (isSocialIssueTopic(t)) {
           return DOMAIN_META.social_issue;
+        }
+        if (/대법관|헌법재판관|사법부|국회의원|국회|청문회|국무총리|법무부|헌법재판소/.test(t)) {
+          return DOMAIN_META.public_brief;
         }
         // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙 적용 (과도하게 포괄적인 단어 제외)
         const genericStopToks = new Set(['추천', '비교', '순위', '인기', '인기순위', '최신', '포스터', '썸네일', '리뷰', '정리', '요약', '방법', '가이드']);
@@ -31067,7 +31091,7 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#059669'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('✓ 핵심 조건 확인', -50, 123);
 
-        } else if (domainKey === 'social_issue') {
+        } else if (domainKey === 'social_issue' || domainKey === 'public_brief') {
           // Editorial News Briefing Card + Timeline + Magnifying Glass Badge
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
@@ -31079,7 +31103,7 @@ async function triggerRealPublish(payloadData = null) {
           // Header badge
           rrect(c, -122, -104, 122, 24, 12); c.fillStyle = '#DBEAFE'; c.fill();
           c.fillStyle = '#1E40AF'; c.font = '800 11px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('핵심 경위 브리핑', -61, -88);
+          c.fillText(domainKey === 'public_brief' ? '공공 · 사법 브리핑' : '핵심 경위 브리핑', -61, -88);
 
           // Timeline nodes
           const tlColors = ['#3B82F6', '#F59E0B', '#DC2626'];
@@ -32229,7 +32253,7 @@ async function triggerRealPublish(payloadData = null) {
           });
           c.beginPath(); c.roundRect ? c.roundRect(504, 206, 190, 48, 24) : rrect(c, 504, 206, 190, 48, 24); c.fill();
           c.restore();
-        } else if (sceneType === 'social_issue') {
+        } else if (sceneType === 'social_issue' || sceneType === 'public_brief') {
           // News briefing board + gavel (placed at y=120 so speech bubble never overlaps header!)
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 120, 212, 168, 20); c.fill(); c.stroke();
           c.fillStyle = '#1E40AF'; rrect(c, 404, 120, 212, 40, 20); c.fill(); c.stroke();
@@ -32244,7 +32268,7 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#EFF6FF'; rrect(c, 638, 134, 182, 146, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'gavel', 729, 194, 72);
           c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('사건 · 판결 요약', 729, 256);
+          c.fillText(sceneType === 'public_brief' ? '사법 · 제도 요약' : '사건 · 판결 요약', 729, 256);
           drawMiniIcon(c, 'news', 368, 232, 54);
         } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(mainKeyword || '')) {
           // Home appliance care & management header scene
@@ -32719,6 +32743,7 @@ async function triggerRealPublish(payloadData = null) {
         getLayoutMode: () => currentLayoutMode,
         setLayoutMode,
         setLastTopic: (t) => { lastRenderedTopic = t; },
+        normalizeKoreanAcronyms,
         trimKoreanPhrase,
         getAdaptiveCardMeta,
         renderCoverPng,
@@ -32736,7 +32761,8 @@ async function triggerRealPublish(payloadData = null) {
       const body = elements.previewBody;
       if (!body) return;
 
-      const safeTopic = (topic || (state && state.topic) || "핵심 가이드").replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim();
+      const rawSafeTopic = (topic || (state && state.topic) || "핵심 가이드").replace(/에어\s+팟/g, '에어팟').replace(/다이\s+소/g, '다이소').trim();
+      const safeTopic = BlogEditorialImageStudio.normalizeKoreanAcronyms ? BlogEditorialImageStudio.normalizeKoreanAcronyms(rawSafeTopic) : rawSafeTopic;
       BlogEditorialImageStudio.setLastTopic(safeTopic);
       const activeTheme = BlogEditorialImageStudio.getTheme();
 
@@ -32979,6 +33005,7 @@ async function triggerRealPublish(payloadData = null) {
         const instantScene = (() => {
           const sLow = safeTopic.toLowerCase();
           if (isIssueTopic) return 'social_issue';
+          if (/대법관|헌법재판관|사법부|국회의원|국회|청문회|국무총리|법무부|헌법재판소/.test(safeTopic)) return 'public_brief';
           if (/파킹/.test(safeTopic)) return 'parking_finance';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드|내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(sLow)) return 'policy_benefit';
           if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
@@ -32992,6 +33019,7 @@ async function triggerRealPublish(payloadData = null) {
         })();
         const instantCatBadge = (() => {
           if (instantScene === 'social_issue') return '사회 · 이슈 브리핑';
+          if (instantScene === 'public_brief') return '공공 · 사법 브리핑';
           if (instantScene === 'parking_finance' || instantScene === 'finance_asset') {
             return /청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크';
           }
@@ -33004,17 +33032,36 @@ async function triggerRealPublish(payloadData = null) {
           if (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic)) return '정책 · 보험금융';
           return '정책 · 생활금융';
         })();
-        const instantShortKw = BlogEditorialImageStudio.trimKoreanPhrase
-          ? BlogEditorialImageStudio.trimKoreanPhrase(shortKw, 12)
-          : shortKw.slice(0, 12);
-        const trimSafe = (txt, maxLen) => BlogEditorialImageStudio.trimKoreanPhrase
-          ? (BlogEditorialImageStudio.trimKoreanPhrase(txt, maxLen) || String(txt || '').slice(0, maxLen))
-          : String(txt || '').slice(0, maxLen);
-        const firstCompleteSent = (txt, maxLen) => {
-          const clean = String(txt || '').replace(/\s+/g, ' ').trim();
+        const normAcr = (txt) => BlogEditorialImageStudio.normalizeKoreanAcronyms
+          ? BlogEditorialImageStudio.normalizeKoreanAcronyms(txt)
+          : String(txt || '');
+        const instantShortKw = normAcr(
+          BlogEditorialImageStudio.trimKoreanPhrase
+            ? BlogEditorialImageStudio.trimKoreanPhrase(shortKw, 12)
+            : shortKw.slice(0, 12)
+        );
+        const trimSafe = (txt, maxLen) => normAcr(
+          BlogEditorialImageStudio.trimKoreanPhrase
+            ? (BlogEditorialImageStudio.trimKoreanPhrase(txt, maxLen) || String(txt || '').slice(0, maxLen))
+            : String(txt || '').slice(0, maxLen)
+        );
+        const toCompactNoun = (txt, maxLen) => {
+          const s = normAcr(txt)
+            .replace(/\s*(?:인가요|하나요|하시나요|해야\s*하나요|중요하게\s*생각하시나요|선호하시나요|할까요|될까요|있을까요|좋을까요)\??$/g, '')
+            .replace(/\s+(?:중요하게|자주|항상|직접|미리|꼭)\s*$/g, '')
+            .trim();
+          return trimSafe(s, maxLen);
+        };
+        const firstCompleteSent = (txt, maxLen, fallbackTxt) => {
+          const clean = normAcr(String(txt || '').replace(/\s+/g, ' ').trim());
           const sents = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
-          if (sents[0] && sents[0].length <= maxLen + 8) return sents[0];
-          return trimSafe(clean, maxLen);
+          const fit = sents.find(s => s.length >= 14 && s.length <= maxLen + 14);
+          if (fit) return fit;
+          if (sents[0]) {
+            const clause = sents[0].split(/,\s*/).find(c => c.length >= 14 && c.length <= maxLen + 8);
+            if (clause) return clause.replace(/[,]+$/, '').trim();
+          }
+          return fallbackTxt || trimSafe(clean, maxLen);
         };
         const instantSteps = instantScene === 'social_issue'
           ? [{ icon: 'news', label: '사건 발단' }, { icon: 'alarm', label: '수사·쟁점' }, { icon: 'gavel', label: '판결 결과' }]
@@ -33060,21 +33107,43 @@ async function triggerRealPublish(payloadData = null) {
                   : (instantScene === 'travel_trip' && !isFlightTravel
                     ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
                     : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])))));
+        const isCompareIntent = /비교|차이|추천|순위|top|best/i.test(safeTopic);
+        const instantSubHeadRaw = normAcr(rawH2Texts[0] || safeTopic);
+        const instantSubHead = instantSubHeadRaw.length <= 32
+          ? instantSubHeadRaw
+          : (isCompareIntent ? `${instantShortKw} 핵심 비교 및 선택 기준` : trimSafe(instantSubHeadRaw, 28));
+        const instantSpeechBubble = instantScene === 'social_issue'
+          ? `${instantShortKw},\n무슨 사건일까?`
+          : (isCompareIntent ? `${instantShortKw},\n어떤 차이가 있을까?` : `${instantShortKw},\n핵심이 뭘까?`);
+        const instantTakeaway = instantScene === 'social_issue'
+          ? `${instantShortKw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.`
+          : (instantScene === 'policy_benefit'
+            ? `${instantShortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`
+            : (instantScene === 'travel_trip' && isRailTravel
+              ? `${instantShortKw}는 이동 시간과 예산, 좌석 편의성을 함께 비교해 내 여행 목적에 맞게 고르는 것이 가장 중요합니다.`
+              : `${instantShortKw}는 핵심 기준과 장단점을 꼼꼼히 비교해 내 상황에 맞게 선택하는 것이 가장 중요합니다.`));
+        const instantP5Checks = instantScene === 'social_issue'
+          ? instantChecklistSrc.map(x => toCompactNoun(x.title, 16))
+          : (instantScene === 'travel_trip' && isRailTravel
+            ? ['공식 예매처 요금 확인', '탑승 후 승급 불가 확인', '할인·특실 서비스 확인', '혼잡 시간대 사전 예매']
+            : (sections.length >= 3 && !instantChecklistSrc.every(x => !x.title)
+              ? instantP6Bullets.map(b => b)
+              : instantChecklistSrc.map(x => toCompactNoun(x.title, 16))));
         const instantPoster = {
           category_badge: instantCatBadge,
-          speech_bubble: instantScene === 'social_issue' ? `${instantShortKw},\n무슨 사건일까?` : `${instantShortKw},\n어떻게 활용할까?`,
+          speech_bubble: instantSpeechBubble,
           side_callout: `한눈에 정리하는\n${instantShortKw}\n핵심 요약!`,
           main_keyword: instantShortKw,
-          sub_headline: trimSafe(rawH2Texts[0] || safeTopic, 26),
-          subtitle: firstCompleteSent(firstP || `${safeTopic} 핵심 정보를 한 장으로 정리했습니다.`, 38),
+          sub_headline: instantSubHead,
+          subtitle: firstCompleteSent(firstP, 40, `${safeTopic}의 핵심 기준과 장단점을 한눈에 정리했습니다.`),
           scene_type: instantScene,
-          panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP || `${instantShortKw}의 핵심 포인트를 정리했습니다.`, 52), steps: instantSteps, footnote: '※ 본문 핵심 내용을 바탕으로 한눈에 정리했습니다.' },
+          panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP, 54, `${instantShortKw}의 핵심 포인트를 본문 기준으로 알기 쉽게 정리했습니다.`), steps: instantSteps, footnote: '※ 본문 핵심 내용을 바탕으로 한눈에 정리했습니다.' },
           panel2: { title: instantScene === 'social_issue' ? '사건 핵심 한눈에 정리' : '한눈에 보는 핵심 비교', headers: instantP2Headers, rows: instantP2Rows },
           panel3: { title: instantScene === 'social_issue' ? '핵심 쟁점 포인트 3가지' : '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: instantP3Icons[0], desc: '핵심 내용\n먼저 파악', tag: '핵심 확인', tone: 'gray' }, { header: '포인트 2', icon: instantP3Icons[1], desc: '주요 쟁점\n세부 정리', tag: '핵심 쟁점', tone: 'pink' }, { header: '포인트 3', icon: instantP3Icons[2], desc: '최종 결과\n핵심 요약', tag: isRankTopic ? '가장 추천' : '핵심 요약', tone: 'blue' }] },
-          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : '실전 체크포인트'), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i]), title: trimSafe(x.title, 12), desc: trimSafe(x.desc, 22) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 준비할 수 있습니다.' },
-          panel5: { title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : '꼭 확인할 주의사항!', lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantChecklistSrc.map(x => trimSafe(x.title, 16)), warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : '세부 조건·최신 기준 확인은 필수!', warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
+          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : '실전 체크포인트'), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i]), title: toCompactNoun(x.title, 14), desc: firstCompleteSent(x.desc, 22, trimSafe(x.desc, 20)) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 선택할 수 있습니다.' },
+          panel5: { title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : '꼭 확인할 주의사항!', lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantP5Checks, warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : '세부 조건·최신 기준 확인은 필수!', warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
           panel6: { title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : (isRailTravel || isFlightTravel ? '예매 전 마지막 체크' : '최종 핵심 기준 체크'), lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : '공식 기준과 세부 조건을 함께 확인하면 실수 없이 선택할 수 있습니다.', badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : '핵심 점검', badge_big: instantScene === 'social_issue' ? '사건 요약' : '필수 확인', badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : '(최신 기준)', list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : (isRailTravel ? '예매 전 확인' : '확인할 포인트'), bullets: instantP6Bullets, note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
-          takeaway: instantScene === 'social_issue' ? `${shortKw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.` : `${shortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`,
+          takeaway: instantTakeaway,
           disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
         };
         const instantPosterPng = BlogEditorialImageStudio.renderOnePageInfographicPng(instantPoster, activeTheme);
