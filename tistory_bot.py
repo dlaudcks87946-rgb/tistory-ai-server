@@ -577,6 +577,22 @@ class DatabaseManager:
                     "음식물처리기 등 주방·생활 가전 글은 '음식물'을 건강/음식으로 오분류하지 말고 생활·가전(shopping_living/living) 도메인과 가전·청소·배기 아이콘(gear/sparkle/droplet/alarm)을 적용",
                     "건강 · 생활습관",
                     "living"
+                ),
+                (
+                    "image_mismatch",
+                    "KTX · SRT · 기차 · 열차 · 고속버스 · 승차권",
+                    "KTX·SRT·기차·열차·승차권 글의 1번 썸네일에 '힐링·드라이브'/'당일치기 가이드' 문구가 나오거나, 2번 포스터가 '생활·핵심정리'로 오분류되고 panel6에 주제와 무관한 '안전·핵심 기준 확인' 및 panel4 중복 항목이 출력됨",
+                    "KTX·SRT·기차·열차·승차권 글은 1번 썸네일에 열차 좌석/요금 비교 일러스트(RAIL & MOBILITY)를, 2번 포스터에는 travel_trip(교통·이동 꿀팁) 테마를 적용하고 '힐링·드라이브'·'당일치기 가이드'·'안전·핵심 기준 확인' 문구와 panel4-panel6 항목 중복을 절대 허용하지 않음",
+                    "힐링 · 드라이브,코스 · 동선 추천,당일치기 가이드",
+                    "travel"
+                ),
+                (
+                    "fact_error",
+                    "KTX 특실 · 일반실 · 열차 · 편의 서비스",
+                    "KTX 특실 안내 시 '눈 마사지기 대여'처럼 공식적으로 제공되지 않는 허위 편의 서비스를 사실처럼 작성함",
+                    "KTX 특실 서비스는 실제 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈, 요청 시 수면안대/귀마개 등 재고 범위 내 제공)만 안내하고 '눈 마사지기 대여' 등 존재하지 않는 대여 서비스를 절대 지어내지 않음",
+                    "눈 마사지기 대여",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1398,12 +1414,13 @@ class AgentKimPlanner:
     }
 
     SOCIAL_ISSUE_KEYWORDS = (
-        "살인", "사망", "징역", "선고", "판결", "재판", "구속", "체포", "기소",
-        "혐의", "피고인", "피해자", "가해자", "범행", "사건", "수사", "경찰",
-        "검찰", "법원", "탈북민", "폭행", "횡령", "배임", "마약", "음주운전",
-        "논란", "속보", "특검", "탄핵", "참사", "실종", "유죄", "무죄",
-        "집행유예", "실형", "항소", "상고", "벌금형", "누명", "범죄",
-        "전세사기", "보이스피싱", "성범죄", "불구속", "송치"
+        "살인", "사망", "징역", "선고", "판결", "재판", "파기환송", "파기 환송", "환송심",
+        "대법원", "고등법원", "지방법원", "헌법재판소", "헌재", "내란", "계엄", "공판",
+        "영장", "재심", "압수수색", "구속", "체포", "기소", "혐의", "피고인", "피해자",
+        "가해자", "범행", "사건", "수사", "경찰", "검찰", "법원", "탈북민", "폭행",
+        "횡령", "배임", "마약", "음주운전", "논란", "속보", "특검", "탄핵", "참사",
+        "실종", "유죄", "무죄", "집행유예", "실형", "항소", "상고", "벌금형", "누명",
+        "범죄", "전세사기", "보이스피싱", "성범죄", "불구속", "송치"
     )
 
     @classmethod
@@ -1784,12 +1801,13 @@ class AgentLeeWriter:
   3) 잘못 알려진 팁이나 기기/데이터 손실을 유발하는 주의사항을 짚어주세요.
   4) [절대 금지]: 정부지원금, 대출, 보조금 신청 등 금융 용어를 일절 포함하지 마세요."""
 
-        elif category == "travel_flight" or any(w in low for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "기차", "캐리어", "면세점", "여행"]):
+        elif category == "travel_flight" or any(w in low for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "srt", "기차", "열차", "캐리어", "면세점", "여행"]):
             section_style_guide = """- [키워드 맞춤 구성 — 여행·교통·준비형]:
-  * 여행 코스/정보 글이면 '핵심 동선·이용 팁 요약', 공항/수하물/출국 준비 글이면 '출발 전 꼭 챙길 핵심 준비 포인트 4가지'로 키워드에 맞게 소제목을 정하세요."""
-            category_specific_guide = """- [여행/항공/출입국 전문 지침]:
-  1) 최신 규정이나 교통·이용 팁(기내 반입 vs 위탁 수하물, 예매 꿀팁, 규격 수치 등)을 표로 깔끔하게 정리하세요.
-  2) 현장에서 시간과 비용을 아끼는 실전 노하우와 흔한 실수 대처법을 상세히 안내하세요."""
+  * 열차/좌석/운임 비교 글이면 '주요 특징 비교표 → 상황별 선택 기준 → 예매 전 궁금한 점 Q&A', 여행 코스 글이면 '핵심 동선·이용 팁 요약', 공항/수하물/출국 준비 글이면 '출발 전 꼭 챙길 핵심 준비 포인트 4가지'로 키워드에 맞게 소제목을 정하세요."""
+            category_specific_guide = """- [여행/항공/철도·교통 전문 지침]:
+  1) 최신 규정이나 교통·이용 팁(기내 반입 vs 위탁 수하물, 열차 좌석 배열 1x2·2x2 및 요금·혜택 비교, 예매 꿀팁 등)을 표로 깔끔하게 정리하세요.
+  2) 현장에서 시간과 비용을 아끼는 실전 노하우와 흔한 실수 대처법을 상세히 안내하세요.
+  3) **[사실 정확성 엄수]**: KTX 특실 등의 제공 서비스는 실제로 존재하는 품목(생수, 견과류·쿠키 간식 키트, 물티슈, 일부 열차 요청 시 수면안대/귀마개 등)만 적고, '눈 마사지기 대여'처럼 공식 제공되지 않는 대여·편의 서비스를 절대 지어내지 마세요."""
 
         elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "미닉스"]):
             section_style_guide = """- [키워드 맞춤 구성 — 살림·생활 꿀팁형]:
@@ -1981,6 +1999,8 @@ class AgentLeeWriter:
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
         # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등) 자동 정화
         html = re.sub(r"([가-힣])\s+[Uu]se\s+([가-힣])", r"\1 사용 \2", html)
+        # style 속성 내 깨진 한글 토큰(예: 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
+        html = re.sub(r'style="([^"]*)"', lambda m: 'style="' + re.sub(r';\s*font-[가-힣\s]+', '', m.group(1)).replace('#e527eb', '#e5e7eb') + '"', html)
 
         # 저품질 위험어 자동 순화 (발행 안전 0건 유지)
         html = AgentLeeWriter.soften_risk_words(html)
@@ -5459,8 +5479,8 @@ class ArticleFactCheckEngine:
 {plain_text[:5500]}
 
 임무:
-1. 위 원고 본문에 실제로 등장하는 구체적인 수치(금액, 비율, 기한, 온도, 스펙), 제도/규정, 설정 경로, 공식 기관명, 단정적 주장을 4~6개 뽑아 하나씩 사실 여부를 엄격히 검증하세요.
-2. **오류("error") 판정 기준 (매우 엄격!)**: 100% 확신할 수 있는 명백히 틀린 수치·월·기관명·허위 사실·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요. 한국 특유의 세부 법령·행정 규정(예: 건강보험 피부양자 소득 기준 초과 시 부부 동반 탈락 규정, 지자체별 차등 기준 등)처럼 본인이 100% 확신하기 어렵거나 예외·시점 조건이 있는 내용은 절대 함부로 `"error"`로 단정하지 말고 `"verified"` 또는 `"caution"`으로 판정하세요.
+1. 위 원고 본문에 실제로 등장하는 구체적인 수치(금액, 비율, 기한, 온도, 스펙), 제도/규정, 설정 경로, 공식 기관명, 제공 서비스·대여 품목, 단정적 주장을 4~6개 뽑아 하나씩 사실 여부를 엄격히 검증하세요.
+2. **오류("error") 판정 기준 (매우 엄격!)**: 100% 확신할 수 있는 명백히 틀린 수치·월·기관명·허위 사실·존재하지 않는 대여/무료 서비스(예: KTX 특실에 '눈 마사지기 대여' 제공 등)·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요. 한국 특유의 세부 법령·행정 규정(예: 건강보험 피부양자 소득 기준 초과 시 부부 동반 탈락 규정, 지자체별 차등 기준 등)처럼 본인이 100% 확신하기 어렵거나 예외·시점 조건이 있는 내용은 절대 함부로 `"error"`로 단정하지 말고 `"verified"` 또는 `"caution"`으로 판정하세요.
 3. **무한 트집 금지 (중요!)**: 금리·가격·날씨·일정처럼 변동될 수 있는 항목이라도, 원고 본문이나 표 하단에 이미 `'내외'`, `'대'`, `'기준'`, `'가입/외출 전 공식 앱·홈페이지에서 최신 확인'` 같은 안내가 자연스럽게 포함되어 있다면 안전하게 작성된 것이므로 **`"verified"`**로 판정하세요! 그런 안내가 전혀 없이 변동 수치를 100% 확정된 것처럼 단정한 경우에만 `"caution"`으로 표시하세요.
 4. 사실과 부합하고 안전하게 작성된 핵심 항목은 `"verified"`(사실 확인됨)로 표시하세요.
 5. `error`가 0건이고 `caution`이 1건 이하라면 `overall_score`는 88~98점, `overall_verdict`는 `"발행 안전"`으로 판정하세요.
@@ -5850,6 +5870,8 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
+        if any(w in low for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실", "주정차", "면허"]):
+            return ("travel_trip", "교통 · 이동 꿀팁")
         if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스", "여권", "출국", "탑승"]):
             return ("travel_trip", "여행 · 나들이")
         if (
@@ -6010,6 +6032,7 @@ class InfographicPosterDataEngine:
         poster = _strip_md(poster)
 
         is_flight_topic = any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
+        is_rail_topic = (not is_flight_topic) and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
 
         # panel1 steps 아이콘 의미 교정
         p1 = poster.get("panel1")
@@ -6021,27 +6044,35 @@ class InfographicPosterDataEngine:
                         ic = "sun"
                     st["icon"] = ic
 
-        # panel2 rows 정리 (3열 보장, 미완결 문구 정리, 본문에 없는 왜곡 단어 교정)
+        # panel2 rows 정리 (3열 보장, 미완결 문구 및 '확인 필요' 빈 패딩 제거, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
         if isinstance(p2, dict) and isinstance(p2.get("rows"), list):
             cleaned_rows = []
+            issue_col3_fallbacks = ["사건 경위", "법리 판단", "재판 쟁점", "파장 전망"]
+            gen_col3_fallbacks = ["핵심 요약", "기준 확인", "실전 참고", "세부 점검"]
             for idx_r, row in enumerate(p2["rows"]):
                 if isinstance(row, list):
-                    norm = [cls._clean_short_phrase(c) for c in row[:3]]
+                    norm = [cls._clean_short_phrase(c) for c in row[:3] if cls._clean_short_phrase(c) and cls._clean_short_phrase(c) != "확인 필요"]
                     while len(norm) < 3:
-                        norm.append("확인 필요")
+                        if scene_type == "social_issue":
+                            norm.append(issue_col3_fallbacks[idx_r % len(issue_col3_fallbacks)])
+                        else:
+                            norm.append(gen_col3_fallbacks[idx_r % len(gen_col3_fallbacks)])
                     if plain_text and "백그라운드" in plain_text and "백업" not in plain_text:
                         if any("백업" in cell for cell in norm):
                             if html_rows and idx_r < len(html_rows) and len(html_rows[idx_r]) >= 3:
                                 norm = [cls._clean_short_phrase(c) for c in html_rows[idx_r][:3]]
                             else:
                                 norm = [c.replace("데이터 백업", "백그라운드").replace("백업", "백그라운드") for c in norm]
-                    cleaned_rows.append(norm)
+                    cleaned_rows.append(norm[:3])
             p2["rows"] = cleaned_rows
 
         # panel3 cols 아이콘 의미 교정 및 동일 아이콘 반복 방지 (2개 이상 중복 시에도 다양화)
         is_appliance_topic = any(w in (topic or "").lower() for w in ["음식물처리기", "음식물 처리기", "제습기", "세탁기", "건조기", "에어컨", "청소기", "로봇청소기", "공기청정기", "가습기", "냉장고", "식기세척기", "가전", "미닉스"])
         p3 = poster.get("panel3")
+        if isinstance(p3, dict):
+            if isinstance(p3.get("title"), str) and (scene_type == "social_issue" or not re.search(r"top\s*\d|best\s*\d|인기순위|순위|추천", topic or "", flags=re.I)):
+                p3["title"] = re.sub(r"\s*(?:TOP|BEST)\s*3", " 3가지", p3["title"], flags=re.I).strip()
         if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
             used_p3_icons = set()
             if scene_type == "social_issue":
@@ -6107,13 +6138,43 @@ class InfographicPosterDataEngine:
             if isinstance(p4.get("tip"), str):
                 p4["tip"] = re.sub(r"^하단\s*(?:\d+\s*[줄월]?\s*)?(?:꿀팁\s*[:\-]?\s*)?", "", p4["tip"]).strip()
 
-        # panel5 checks, panel6 bullets 정리
+        # panel5 checks, panel6 bullets 및 비안전 주제의 '안전·핵심 기준' / panel4 중복 교정
         p5 = poster.get("panel5")
         if isinstance(p5, dict) and isinstance(p5.get("checks"), list):
             p5["checks"] = [cls._clean_short_phrase(x) for x in p5["checks"]]
         p6 = poster.get("panel6")
-        if isinstance(p6, dict) and isinstance(p6.get("bullets"), list):
-            p6["bullets"] = [cls._clean_short_phrase(x) for x in p6["bullets"]]
+        if isinstance(p6, dict):
+            if isinstance(p6.get("bullets"), list):
+                p6["bullets"] = [cls._clean_short_phrase(x) for x in p6["bullets"]]
+            is_safety_topic = (
+                scene_type in ("health_wellness", "policy_benefit", "parking_finance", "finance_asset")
+                or any(w in (topic or "") for w in ["안전", "보장", "보험", "보호", "위험", "범죄", "피해", "사고", "예금자", "개인정보", "보안"])
+            )
+            p6_title = str(p6.get("title") or "").strip()
+            if not is_safety_topic and ("안전" in p6_title or not p6_title):
+                if scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
+                    p6["title"] = "예매 전 마지막 체크"
+                elif scene_type in ("mobile_fix", "smartphone_ai"):
+                    p6["title"] = "설정·권한 최종 확인"
+                else:
+                    p6["title"] = "실전 활용 최종 정리"
+
+            # panel4.grid 제목과 panel6.bullets가 2개 이상 그대로 겹치면 보완 항목으로 자동 대체
+            p4_titles = {str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict)}
+            p6_buls = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
+            overlap_cnt = sum(1 for b in p6_buls if b in p4_titles or any(pt and len(pt) >= 3 and pt in b for pt in p4_titles))
+            rail_drive_leak = is_rail_topic and any(w in " ".join(p6_buls) for w in ["드라이브", "나들이", "주차장", "당일치기"])
+            if overlap_cnt >= 2 or rail_drive_leak:
+                if is_rail_topic:
+                    p6["list_title"] = "예매 전 확인"
+                    p6["bullets"] = ["공식 예매 앱 확인", "할인·마일리지 적용", "좌석 위치 미리 지정", "변경·취소 수수료"]
+                elif is_flight_topic:
+                    p6["list_title"] = "출발 전 체크"
+                    p6["bullets"] = ["공식 운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"]
+                elif scene_type in ("mobile_fix", "smartphone_ai"):
+                    p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
+                else:
+                    p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "비용·할인 비교", "최신 변경사항 확인"]
 
         return poster
 
@@ -6326,15 +6387,39 @@ class InfographicPosterDataEngine:
                 "p6_bullets": ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·타이밍", "지속 시 전문의 상담"],
                 "p6_note": "※ 개인 체질과 컨디션에 맞춰 조절하세요."
             },
-            "travel_trip": {
-                "steps": [{"icon": "calendar", "label": "일정·규정"}, {"icon": "plane", "label": "사전 준비"}, {"icon": "check", "label": "현장 이용"}] if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else [{"icon": "calendar", "label": "코스 선택"}, {"icon": "clock", "label": "오전 출발"}, {"icon": "star", "label": "힐링 산책"}],
-                "p3_title": "핵심 준비 포인트 3가지" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "추천 코스 핵심 3가지",
-                "p6_title": "출발 전 공식 규정 확인" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "방문 전 알아둘 팁",
-                "p6_lead": "항공사·현지 운영 정책은 수시로 변경될 수 있으니 출발 전 최신 공지를 확인하세요." if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "주말 차량 정체와 주차장 혼잡 시간을 피하면 훨씬 여유로운 나들이가 됩니다.",
-                "p6_list_title": "출발 전 체크" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "나들이 체크",
-                "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"] if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else ["오전 이른 출발", "주차장 위치 확인", "실내 대체 코스", "운영·휴무일 확인"],
-                "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요." if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "※ 방문 전 현지 운영시간과 주차 안내를 확인하세요."
-            },
+            "travel_trip": (
+                {
+                    "steps": [{"icon": "calendar", "label": "일정·규정"}, {"icon": "plane", "label": "사전 준비"}, {"icon": "check", "label": "현장 이용"}],
+                    "p3_title": "핵심 준비 포인트 3가지",
+                    "p6_title": "출발 전 공식 규정 확인",
+                    "p6_lead": "항공사·현지 운영 정책은 수시로 변경될 수 있으니 출발 전 최신 공지를 확인하세요.",
+                    "p6_list_title": "출발 전 체크",
+                    "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"],
+                    "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요."
+                }
+                if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
+                else (
+                    {
+                        "steps": [{"icon": "money", "label": "요금·조건"}, {"icon": "clock", "label": "이동 시간"}, {"icon": "check", "label": "좌석 선택"}],
+                        "p3_title": "핵심 비교 포인트 3가지",
+                        "p6_title": "예매 전 마지막 체크",
+                        "p6_lead": "이동 시간과 예산, 할인 조건을 공식 예매처에서 확인하면 실패 없는 선택이 됩니다.",
+                        "p6_list_title": "예매 전 확인",
+                        "p6_bullets": ["공식 예매 앱 확인", "할인·마일리지 적용", "좌석 위치 미리 지정", "변경·취소 수수료"],
+                        "p6_note": "※ 운임과 서비스는 열차·시점별 달라질 수 있습니다."
+                    }
+                    if any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
+                    else {
+                        "steps": [{"icon": "calendar", "label": "코스 선택"}, {"icon": "clock", "label": "오전 출발"}, {"icon": "star", "label": "힐링 산책"}],
+                        "p3_title": "추천 코스 핵심 3가지",
+                        "p6_title": "방문 전 알아둘 팁",
+                        "p6_lead": "주말 차량 정체와 주차장 혼잡 시간을 피하면 훨씬 여유로운 나들이가 됩니다.",
+                        "p6_list_title": "나들이 체크",
+                        "p6_bullets": ["오전 이른 출발", "주차장 위치 확인", "실내 대체 코스", "운영·휴무일 확인"],
+                        "p6_note": "※ 방문 전 현지 운영시간과 주차 안내를 확인하세요."
+                    }
+                )
+            ),
             "weather_daily": {
                 "steps": [{"icon": "sun", "label": "기온 확인"}, {"icon": "clock", "label": "시간대 체크"}, {"icon": "check", "label": "옷차림 대비"}],
                 "p3_title": "오늘의 핵심 포인트 3가지",
@@ -6552,6 +6637,11 @@ class InfographicPosterDataEngine:
   * `panel4`: 사건 전개 또는 주요 팩트 4가지 (단, 본문 문장을 중간에서 자르지 말고 완결 명사구로!)
   * `panel5`: 꼭 짚어볼 핵심 쟁점 4가지 + 판결/경과 요약
   * `panel6`: 제도적 시사점·피해 예방 또는 사건 핵심 요약 (예: badge_top="핵심 브리핑", badge_big="사건 요약", badge_sub="(보도 기준)")"""
+        elif scene_type == "travel_trip" and any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"]):
+            scene_extra_guide = """
+- **[열차·교통·승차권 비교 전용 지침]**:
+  * 드라이브·당일치기 나들이 글이 아닌 기차·버스·승차권 이용/좌석/운임 비교 글입니다! **절대로** `힐링`, `드라이브`, `당일치기`, `주말 나들이`, `주차장`, `항공사` 문구를 넣지 마세요!
+  * `panel6`는 안전과 무관한 글이므로 `안전·핵심 기준 확인` 대신 `예매 전 마지막 체크` 같은 제목을 쓰고, `panel4`의 선택 기준을 그대로 복사하지 말고 `공식 예매 앱 확인`, `할인·마일리지`, `좌석 위치 지정`, `변경·취소 수수료` 등 예매 실전 팁으로 작성하세요."""
         elif scene_type == "travel_trip" and not any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]):
             scene_extra_guide = """
 - **[국내 여행·드라이브·나들이 전용 지침]**:
@@ -6569,12 +6659,13 @@ class InfographicPosterDataEngine:
 
 [엄격한 작성 규칙]
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
-   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
+   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요. **원고 표가 2열이더라도 `panel2.rows` 3번째 칸에 절대 `'확인 필요'`를 채우지 말고**, 의미·핵심 영향·체크포인트 등 실제 본문 내용으로 3열을 완성하세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
    - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
    - `panel4.grid`(활용 상황·실전 팁)와 `panel5.checks`(주의사항·사전 점검)는 서로 똑같은 문구를 그대로 반복하지 않도록 역할을 나누어, 본문에서 비중 있게 다룬 핵심 포인트·수치·우선순위를 균형 있게 반영하세요.
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
-   - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
+   - `panel6`의 `title`은 안전·보험·건강·예금자보호 주제가 아닌 한 절대로 `'안전·핵심 기준 확인'`을 그대로 복사하지 말고 주제에 맞는 제목(예: `'예매 전 마지막 체크'`, `'실전 활용 최종 정리'`)으로 작성하세요!
+   - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 공식 확인 채널·예매/적용 팁·주의할 예외·사후 확인 등 주제에 맞는 보완적인 확인 항목 4가지를 쓰세요!{scene_extra_guide}
 3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하고, 글자 수를 줄이려다 단어 음절을 빼먹는 오탈자(예: `세탁기`를 `세기`로 오타)를 절대 내지 마세요!
 4. 마크다운 기호(`**`, `##`) 절대 금지!
 5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
@@ -6607,7 +6698,7 @@ class InfographicPosterDataEngine:
     ]
   }},
   "panel3": {{
-    "title": "핵심 포인트·TOP3 제목 (14자 이내)",
+    "title": "핵심 포인트 3가지 제목 (14자 이내)",
     "cols": [
       {{"header": "항목1(7자)", "icon": "항목1 의미 아이콘", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "gray"}},
       {{"header": "항목2(7자)", "icon": "항목2 의미 아이콘", "desc": "핵심특징\\n2줄(각7자)", "tag": "핵심배지(8자)", "tone": "pink"}},
@@ -6637,13 +6728,13 @@ class InfographicPosterDataEngine:
     "warning_desc": "부연 설명 한 줄 (28자 이내)"
   }},
   "panel6": {{
-    "title": "안전·핵심 기준 확인 (14자 이내)",
+    "title": "최종 활용·확인 포인트 (14자 이내)",
     "lead": "기준 설명 1~2줄 (38자 이내)",
     "badge_top": "상단라벨(6자)",
     "badge_big": "핵심수치(6자)",
     "badge_sub": "보조표기(7자이내)",
-    "list_title": "핵심 대상·기준 (10자)",
-    "bullets": ["핵심1(11자)", "핵심2(11자)", "핵심3(11자)", "핵심4(11자)"],
+    "list_title": "최종 확인 항목 (10자)",
+    "bullets": ["확인1(11자)", "확인2(11자)", "확인3(11자)", "확인4(11자)"],
     "note": "※ 참고 한 줄 (26자 이내)"
   }},
   "takeaway": "이것만 기억하세요! 뒤에 붙을 최종 핵심 요약 2줄 (48~68자 이내 완결 문장)",
@@ -6783,6 +6874,20 @@ class HourlySelfResearchEngine:
             if leaked_voice:
                 score -= 20
                 issues.append(f"일반 모바일·오류해결 포스터에 엉뚱한 음성녹음 문구 혼입: {', '.join(leaked_voice)}")
+        if expected_scene == "travel_trip" and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "승차권", "특실", "일반실"]):
+            leaked_drive = [w for w in ["힐링 · 드라이브", "드라이브 코스", "당일치기 가이드", "주말 나들이"] if w in poster_text_blob]
+            if leaked_drive:
+                score -= 20
+                issues.append(f"열차·교통 비교 포스터에 엉뚱한 드라이브/나들이 문구 혼입: {', '.join(leaked_drive)}")
+        p6_obj = poster.get("panel6") or {}
+        if expected_scene not in ("health_wellness", "policy_benefit", "parking_finance", "finance_asset") and "안전" in str(p6_obj.get("title") or "") and not any(w in (topic or "") for w in ["안전", "보험", "보호", "사고", "범죄"]):
+            score -= 12
+            issues.append("비안전 주제 포스터 panel6 제목에 템플릿 '안전·핵심 기준 확인' 잔존")
+        p4_titles = {str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict)}
+        p6_buls = [str(b).strip() for b in (p6_obj.get("bullets") or []) if str(b).strip()]
+        if sum(1 for b in p6_buls if b in p4_titles) >= 3:
+            score -= 10
+            issues.append("포스터 panel6 확인 항목이 panel4 항목을 그대로 중복 복사함")
 
         # 비금융 주제 포스터의 패널 아이콘에 ₩/금융 아이콘(money/hand_money/bank/wallet/car_coin)이 오매칭되었는지 검사
         if expected_scene not in ("parking_finance", "finance_asset", "policy_benefit"):

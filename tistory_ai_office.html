@@ -30354,6 +30354,19 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/다이\s+소/g, '다이소')
           .replace(/\s+/g, ' ')
           .trim();
+        // 콜론(:)이 있으면 앞의 명사구와 뒤의 부연/질문절 중 더 완결된 핵심 절을 선택
+        if (raw.includes(':')) {
+          const colParts = raw.split(':').map(p => p.replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          if (colParts.length >= 2) {
+            const c0 = colParts[0], c1 = colParts.slice(1).join(' ');
+            const c1IsQuestion = /(?:할까|일까요|될까요|있을까|알아볼까|필요할까|좋을까)\??$/.test(c1);
+            if (c0.length >= 4 && (c1IsQuestion || c0.length <= 16)) {
+              raw = c0;
+            } else if (c1.length >= 4) {
+              raw = c1;
+            }
+          }
+        }
         // 쉼표(,)가 있으면 앞 절이 훅/주제 반복절인지, 뒷 절이 감탄/경고절인지 구분해 더 명사형에 가까운 핵심 절을 우선 선택
         if (raw.includes(',')) {
           const commaParts = raw.split(',').map(p => p.replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -30400,7 +30413,7 @@ async function triggerRealPublish(payloadData = null) {
           const withoutTopic = s.replace(topicFlexRe, ' ')
             .replace(/\s+/g, ' ')
             .trim()
-            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|방법과|방법|및)\s+/, '')
+            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|뜻과|뜻|이유와|배경과|방법과|방법|및)\s+/, '')
             .replace(/^(PC|모바일|아이폰|안드로이드|갤럭시)\s+(?:현상|문제|증상)(?:과|와|의)?\s+/i, '$1 ')
             .trim();
           if (withoutTopic.replace(/\s+/g, '').length >= 4) {
@@ -30448,6 +30461,13 @@ async function triggerRealPublish(payloadData = null) {
         }
         s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
         let out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars);
+        if (out.length < s.length) {
+          const outParts = out.split(/\s+/).filter(Boolean);
+          while (outParts.length >= 2 && /^(?:우리|내|이|그|저|찾는|보는|하는|되는|쓰는|만드는|고르는|갖는|알아보는)$/.test(outParts[outParts.length - 1])) {
+            outParts.pop();
+          }
+          out = outParts.join(' ').trim() || out;
+        }
         if (/^(?:[가-힣]{1,4}별로|[가-힣]+에서|[가-힣]+으로)$/.test(out)) {
           const words = s.split(/\s+/).filter(Boolean);
           if (words.length >= 2) {
@@ -30459,7 +30479,7 @@ async function triggerRealPublish(payloadData = null) {
 
       function isSocialIssueTopic(topic) {
         const t = (topic || '').toLowerCase();
-        return /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|피해자|가해자|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱|성범죄|불구속|송치/.test(t);
+        return /살인|사망|징역|선고|판결|재판|파기\s*환송|환송심|대법원|고등법원|지방법원|헌법재판소|헌재|내란|계엄|공판|영장|재심|압수수색|구속|체포|기소|혐의|피고인|피해자|가해자|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱|성범죄|불구속|송치/.test(t);
       }
 
       function detectVisualDomain(topic) {
@@ -30468,6 +30488,8 @@ async function triggerRealPublish(payloadData = null) {
         const isTaxTopic = /증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(t);
         const isRefundLifeTopic = !isTaxTopic && /미환급|환급금|환급액|통신비|과오납|스마트초이스|휴면예금/.test(t);
         const isTransitPolicyTopic = /기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/.test(t);
+        const isRailMobilityTopic = /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|운임/.test(t);
+        const isTrafficRuleTopic = !isRailMobilityTopic && /주정차|운전|면허|단속/.test(t);
         const isPolicyCardTopic = isTransitPolicyTopic || /내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
@@ -30476,7 +30498,7 @@ async function triggerRealPublish(payloadData = null) {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
           phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
-          travel: { key: 'travel', kicker: 'TRAVEL & MOBILITY', pill: '실전 이동·여행 가이드' },
+          travel: { key: 'travel', kicker: isRailMobilityTopic ? 'RAIL & MOBILITY' : (isTrafficRuleTopic ? 'TRAFFIC & MOBILITY' : 'TRAVEL & MOBILITY'), pill: isRailMobilityTopic ? '실전 열차·교통 가이드' : (isTrafficRuleTopic ? '실전 교통·운전 가이드' : '실전 이동·여행 가이드') },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
           policy: { key: 'policy', kicker: isTaxTopic ? 'TAX & POLICY' : 'POLICY & BENEFIT', pill: isTaxTopic ? '세무 · 절세 핵심 정리' : (isTransitPolicyTopic ? '정책 · 교통할인 핵심 정리' : (isRefundLifeTopic ? '정책 · 생활금융 핵심 정리' : (isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리'))) },
           finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
@@ -30499,7 +30521,7 @@ async function triggerRealPublish(payloadData = null) {
             }
           }
         } catch (e) {}
-        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|주정차|운전|면허|출국|탑승/.test(t)) {
+        if (/비행기|여권|기내|수하물|공항|여행|호텔|환전|단풍|ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|주정차|운전|면허|출국|탑승/.test(t)) {
           return DOMAIN_META.travel;
         }
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|윈도우|안드로이드|ios|와이파이|유튜브|인스타|크롬|어플/.test(t)) {
@@ -30794,7 +30816,10 @@ async function triggerRealPublish(payloadData = null) {
           c.stroke();
 
         } else if (domainKey === 'travel') {
-          const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(String(topic || '').toLowerCase());
+          const tLower = String(topic || '').toLowerCase();
+          const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(tLower);
+          const isRailMobility = !isFlightTravel && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|운임/.test(tLower);
+          const isTrafficRule = !isFlightTravel && !isRailMobility && /주정차|운전|면허|단속|과태료|교통/.test(tLower);
           if (isFlightTravel) {
             // Boarding Pass + Passport + Flight Path Arc
             c.save();
@@ -30820,6 +30845,86 @@ async function triggerRealPublish(payloadData = null) {
             c.fillText('SEL', -105, 52); c.fillText('GUIDE', 100, 52);
             c.font = '24px sans-serif'; c.fillText('✈️', 0, -4);
             c.restore();
+          } else if (isRailMobility) {
+            // High-Speed Rail Ticket & Seat/Fare Comparison Card (no scenic drive/day-trip!)
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+            rrect(c, -152, -132, 286, 254, 24);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+
+            // Header bar on ticket card
+            rrect(c, -134, -112, 250, 44, 14);
+            c.fillStyle = '#0284C7'; c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('RAIL TICKET · COMPARE', -9, -85);
+
+            // Two seat/grade comparison mini boxes inside ticket card
+            const isSeatCmp = /특실|일반실|좌석/.test(tLower);
+            rrect(c, -134, -52, 118, 76, 14); c.fillStyle = '#F1F5F9'; c.fill();
+            c.fillStyle = '#334155'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText(isSeatCmp ? '일반실' : '기본 옵션', -75, -24);
+            c.fillStyle = '#64748B'; c.font = '700 12px Pretendard, sans-serif';
+            c.fillText(isSeatCmp ? '2×2 · 실속' : '기본 운임', -75, -2);
+
+            rrect(c, -2, -52, 118, 76, 14); c.fillStyle = '#EFF6FF'; c.fill();
+            c.strokeStyle = '#3B82F6'; c.lineWidth = 1.5; c.stroke();
+            c.fillStyle = '#1D4ED8'; c.font = '900 13px Pretendard, sans-serif';
+            c.fillText(isSeatCmp ? '특실' : '우등·프리미엄', 57, -24);
+            c.fillStyle = '#2563EB'; c.font = '700 12px Pretendard, sans-serif';
+            c.fillText(isSeatCmp ? '1×2 · 여유' : '혜택 비교', 57, -2);
+
+            // Clean summary pill & skeleton bars below
+            rrect(c, -134, 42, 114, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText(isSeatCmp ? '좌석 · 요금 비교' : '열차 · 예매 비교', -77, 58);
+            rrect(c, -134, 80, 180, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -134, 98, 130, 8, 4); c.fillStyle = '#E2E8F0'; c.fill();
+
+            // Floating Rail Guide Badge bottom-right
+            c.save();
+            c.shadowColor = 'rgba(14, 165, 233, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 22, 50, 148, 66, 18);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            c.fillStyle = '#0EA5E9'; c.beginPath(); c.arc(48, 83, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 48, 88);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, '이용 기준 비교', 70, 79, 92, 12.5, 10, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '실전 선택 가이드', 70, 98, 92, 11, 9.5, '600');
+          } else if (isTrafficRule) {
+            // Traffic & Mobility Rule Card
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+            rrect(c, -152, -132, 286, 254, 24);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            rrect(c, -134, -112, 250, 44, 14); c.fillStyle = '#0369A1'; c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('MOBILITY · TRAFFIC RULE', -9, -85);
+            rrect(c, -134, -48, 250, 70, 14); c.fillStyle = '#F8FAFC'; c.fill();
+            c.fillStyle = '#0F172A'; c.font = '800 14px Pretendard, sans-serif';
+            c.fillText('교통 · 이용 규정 한눈에 확인', -9, -8);
+            rrect(c, -134, 42, 114, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif';
+            c.fillText('교통 · 이용 기준', -77, 58);
+            rrect(c, -134, 80, 180, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -134, 98, 130, 8, 4); c.fillStyle = '#E2E8F0'; c.fill();
+            c.save();
+            c.shadowColor = 'rgba(14, 165, 233, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 22, 50, 148, 66, 18); c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            c.fillStyle = '#0EA5E9'; c.beginPath(); c.arc(48, 83, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 48, 88);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, '핵심 규정 요약', 70, 79, 92, 12.5, 10, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '사전 확인 가이드', 70, 98, 92, 11, 9.5, '600');
           } else {
             // Scenic Domestic Travel & Drive Route Card (no boarding pass/plane!)
             c.save();
@@ -32046,6 +32151,8 @@ async function triggerRealPublish(payloadData = null) {
           drawMiniIcon(c, 'shield', 728, 206, 68);
         } else if (sceneType === 'travel_trip') {
           const isFlightScene = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(mainKeyword || '');
+          const isRailScene = !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(mainKeyword || '');
+          const isTrafficScene = !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(mainKeyword || '');
           if (isFlightScene) {
             // Airplane + suitcase + ticket
             c.fillStyle = '#FFFFFF';
@@ -32054,6 +32161,41 @@ async function triggerRealPublish(payloadData = null) {
             c.fillStyle = '#FACC15'; rrect(c, 620, 148, 118, 136, 18); c.fill(); c.stroke();
             c.fillStyle = '#64748B'; rrect(c, 656, 114, 46, 36, 8); c.stroke();
             c.fillStyle = '#EF4444'; rrect(c, 646, 184, 66, 28, 8); c.fill(); c.stroke();
+          } else if (isRailScene) {
+            // High-speed rail ticket + seat comparison card (positioned below y=118 to avoid speech bubble overlap!)
+            c.fillStyle = '#FFFFFF'; rrect(c, 376, 120, 236, 166, 20); c.fill(); c.stroke();
+            c.fillStyle = '#0284C7'; rrect(c, 376, 120, 236, 38, 20); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF'; c.font = '800 14.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('RAIL PASS · 좌석 비교', 494, 145);
+            rrect(c, 396, 170, 92, 66, 12); c.fillStyle = '#F1F5F9'; c.fill();
+            c.fillStyle = '#334155'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('일반실', 442, 198);
+            c.fillStyle = '#64748B'; c.font = '700 11.5px Pretendard, sans-serif';
+            c.fillText('실속 · 2×2', 442, 220);
+            rrect(c, 500, 170, 92, 66, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.strokeStyle = '#3B82F6'; c.lineWidth = 2; c.stroke();
+            c.fillStyle = '#1D4ED8'; c.font = '900 13px Pretendard, sans-serif';
+            c.fillText('특실', 546, 198);
+            c.fillStyle = '#2563EB'; c.font = '700 11.5px Pretendard, sans-serif';
+            c.fillText('여유 · 1×2', 546, 220);
+            c.fillStyle = '#1E40AF'; c.font = '800 12.5px Pretendard, sans-serif';
+            c.fillText('운임 · 혜택 한눈에', 494, 266);
+            c.fillStyle = '#EFF6FF'; rrect(c, 634, 134, 182, 146, 20); c.fill(); c.stroke();
+            drawMiniIcon(c, 'clock', 725, 192, 64);
+            c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('예매 · 좌석 가이드', 725, 254);
+          } else if (isTrafficScene) {
+            c.fillStyle = '#FFFFFF'; rrect(c, 378, 120, 232, 166, 20); c.fill(); c.stroke();
+            c.fillStyle = '#0369A1'; rrect(c, 378, 120, 232, 38, 20); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF'; c.font = '800 14.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('교통 · 이용 기준', 494, 145);
+            drawMiniIcon(c, 'car_coin', 494, 204, 62);
+            c.fillStyle = '#1E40AF'; c.font = '800 12.5px Pretendard, sans-serif';
+            c.fillText('운전 · 규정 핵심', 494, 266);
+            c.fillStyle = '#EFF6FF'; rrect(c, 634, 134, 182, 146, 20); c.fill(); c.stroke();
+            drawMiniIcon(c, 'check', 725, 192, 64);
+            c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('사전 확인 가이드', 725, 254);
           } else {
             // Domestic trip scenic hills + route pin + travel map card (no airplane!)
             c.fillStyle = '#FFFFFF'; rrect(c, 378, 92, 232, 188, 22); c.fill(); c.stroke();
@@ -32084,22 +32226,22 @@ async function triggerRealPublish(payloadData = null) {
           c.beginPath(); c.roundRect ? c.roundRect(504, 206, 190, 48, 24) : rrect(c, 504, 206, 190, 48, 24); c.fill();
           c.restore();
         } else if (sceneType === 'social_issue') {
-          // News briefing board + magnifying glass + gavel
-          c.fillStyle = '#FFFFFF'; rrect(c, 378, 88, 224, 198, 20); c.fill(); c.stroke();
-          c.fillStyle = '#1E40AF'; rrect(c, 378, 88, 224, 44, 20); c.fill(); c.stroke();
-          c.fillStyle = '#FFFFFF'; c.font = '800 16px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('핵심 브리핑', 490, 117);
+          // News briefing board + gavel (placed at y=120 so speech bubble never overlaps header!)
+          c.fillStyle = '#FFFFFF'; rrect(c, 404, 120, 212, 168, 20); c.fill(); c.stroke();
+          c.fillStyle = '#1E40AF'; rrect(c, 404, 120, 212, 40, 20); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.font = '800 15px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('핵심 브리핑', 510, 146);
           c.fillStyle = '#CBD5E1';
-          rrect(c, 404, 154, 172, 12, 6); c.fill();
-          rrect(c, 404, 180, 146, 12, 6); c.fill();
-          rrect(c, 404, 206, 158, 12, 6); c.fill();
-          rrect(c, 404, 232, 116, 12, 6); c.fill();
+          rrect(c, 428, 178, 164, 11, 5.5); c.fill();
+          rrect(c, 428, 202, 138, 11, 5.5); c.fill();
+          rrect(c, 428, 226, 150, 11, 5.5); c.fill();
+          rrect(c, 428, 250, 110, 11, 5.5); c.fill();
           // Gavel card on right
-          c.fillStyle = '#EFF6FF'; rrect(c, 632, 134, 182, 146, 20); c.fill(); c.stroke();
-          drawMiniIcon(c, 'gavel', 723, 194, 72);
+          c.fillStyle = '#EFF6FF'; rrect(c, 638, 134, 182, 146, 20); c.fill(); c.stroke();
+          drawMiniIcon(c, 'gavel', 729, 194, 72);
           c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('사건 · 판결 요약', 723, 256);
-          drawMiniIcon(c, 'news', 356, 224, 58);
+          c.fillText('사건 · 판결 요약', 729, 256);
+          drawMiniIcon(c, 'news', 368, 232, 54);
         } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(mainKeyword || '')) {
           // Home appliance care & management header scene
           c.fillStyle = '#FFFFFF'; rrect(c, 386, 94, 224, 192, 20); c.fill(); c.stroke();
@@ -32430,7 +32572,7 @@ async function triggerRealPublish(payloadData = null) {
         // PANEL ⑥ (Right Bottom): Big Glossy Shield Badge + Bullet Box
         // ============================================================
         const P6Y = 1190;
-        drawPanelHeader(6, p.panel6?.title || '안전·핵심 기준 확인', RX, P6Y, PW);
+        drawPanelHeader(6, p.panel6?.title || '최종 핵심 기준 확인', RX, P6Y, PW);
         c.fillStyle = '#334155'; c.font = '600 17px Pretendard, sans-serif'; c.textAlign = 'left';
         const p6Lead = wrapLines(c, p.panel6?.lead || '', PW - 10, 2);
         p6Lead.forEach((ln, i) => c.fillText(ln, RX + 4, P6Y + 76 + i * 24));
@@ -32828,7 +32970,7 @@ async function triggerRealPublish(payloadData = null) {
         // 1) 로컬 본문에서 즉시 1차 한 장 요약 포스터 생성 (깜빡임 제로!)
         const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
-        const isIssueTopic = /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
+        const isIssueTopic = /살인|사망|징역|선고|판결|재판|파기\s*환송|환송심|대법원|고등법원|지방법원|헌법재판소|헌재|내란|계엄|공판|영장|재심|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
         const isApplianceInstant = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(safeTopic);
         const instantScene = (() => {
           const sLow = safeTopic.toLowerCase();
@@ -32838,7 +32980,7 @@ async function triggerRealPublish(payloadData = null) {
           if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
           if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|미환급|통신비|과오납|스마트초이스|휴면예금|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
           if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
-          if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승/.test(safeTopic)) return 'travel_trip';
+          if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승|ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic)) return 'travel_trip';
           if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|어플|유튜브|인스타/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
           if (isApplianceInstant) return 'shopping_living';
           if (/식도염|수면|영양제|혈당|다이어트|건강|거북목|스트레칭|관절|디스크|체형|허리|통증|운동|교정/.test(safeTopic)) return 'health_wellness';
@@ -32851,7 +32993,7 @@ async function triggerRealPublish(payloadData = null) {
           }
           if (instantScene === 'smartphone_ai' || instantScene === 'mobile_fix') return 'IT · 디지털 꿀팁';
           if (instantScene === 'health_wellness') return '건강 · 생활습관';
-          if (instantScene === 'travel_trip') return '여행 · 나들이';
+          if (instantScene === 'travel_trip') return /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실|주정차|면허/i.test(safeTopic) ? '교통 · 이동 꿀팁' : '여행 · 나들이';
           if (instantScene === 'shopping_living') return isApplianceInstant ? '생활 · 가전' : '생활 · 핵심정리';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/i.test(safeTopic)) return '정책 · 교통할인';
           if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(safeTopic)) return '정책 · 세무금융';
@@ -32887,6 +33029,7 @@ async function triggerRealPublish(payloadData = null) {
             })
           : [['핵심 기준', '기본 조건', '세부 확인'], ['활용도', '일반 수준', '맞춤 적용'], ['유의점', '사전 점검', '공식 확인']];
         const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(safeTopic);
+        const isRailTravel = !isFlightTravel && /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic);
         const isAiToolTopic = /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b/i.test(safeTopic) && !/통화|녹음|음성|음질/.test(safeTopic);
         const instantP3Icons = instantScene === 'social_issue'
           ? ['news', 'alarm', 'gavel']
@@ -32895,7 +33038,7 @@ async function triggerRealPublish(payloadData = null) {
             : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
               ? (isAiToolTopic ? ['gear', 'sparkle', 'check'] : ['phone', 'gear', 'shield'])
               : (instantScene === 'travel_trip'
-                ? (isFlightTravel ? ['plane', 'calendar', 'check'] : ['sun', 'clock', 'star'])
+                ? (isFlightTravel ? ['plane', 'calendar', 'check'] : (isRailTravel ? ['money', 'star', 'check'] : ['sun', 'clock', 'star']))
                 : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')
                   ? ['bank', 'star', 'shield']
                   : (instantScene === 'weather_daily' ? ['sun', 'calendar', 'check'] : ['sparkle', 'star', 'check'])))));
@@ -32908,9 +33051,11 @@ async function triggerRealPublish(payloadData = null) {
               ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
               : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
                 ? (isAiToolTopic ? ['맞춤형 지침 설정', '구체적 프롬프트', '사실 여부 재검증', '기밀 입력 주의'] : ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인'])
-                : (instantScene === 'travel_trip' && !isFlightTravel
-                  ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
-                  : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인']))));
+                : (instantScene === 'travel_trip' && isRailTravel
+                  ? ['공식 예매 앱 확인', '할인·마일리지 적용', '좌석 위치 미리 지정', '변경·취소 수수료']
+                  : (instantScene === 'travel_trip' && !isFlightTravel
+                    ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
+                    : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])))));
         const instantPoster = {
           category_badge: instantCatBadge,
           speech_bubble: instantScene === 'social_issue' ? `${instantShortKw},\n무슨 사건일까?` : `${instantShortKw},\n어떻게 활용할까?`,
@@ -32924,7 +33069,7 @@ async function triggerRealPublish(payloadData = null) {
           panel3: { title: instantScene === 'social_issue' ? '핵심 쟁점 포인트 3가지' : '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: instantP3Icons[0], desc: '핵심 내용\n먼저 파악', tag: '핵심 확인', tone: 'gray' }, { header: '포인트 2', icon: instantP3Icons[1], desc: '주요 쟁점\n세부 정리', tag: '핵심 쟁점', tone: 'pink' }, { header: '포인트 3', icon: instantP3Icons[2], desc: '최종 결과\n핵심 요약', tag: isRankTopic ? '가장 추천' : '핵심 요약', tone: 'blue' }] },
           panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : '실전 체크포인트'), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i]), title: trimSafe(x.title, 12), desc: trimSafe(x.desc, 22) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 준비할 수 있습니다.' },
           panel5: { title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : '꼭 확인할 주의사항!', lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.', checks: instantChecklistSrc.map(x => trimSafe(x.title, 16)), warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : '세부 조건·최신 기준 확인은 필수!', warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.' },
-          panel6: { title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : '안전·핵심 기준 체크', lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : '공식 기준과 안전 조건을 함께 확인하면 안심할 수 있습니다.', badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : '핵심 점검', badge_big: instantScene === 'social_issue' ? '사건 요약' : '필수 확인', badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : '(최신 기준)', list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : '확인할 포인트', bullets: instantP6Bullets, note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
+          panel6: { title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : (isRailTravel || isFlightTravel ? '예매 전 마지막 체크' : '최종 핵심 기준 체크'), lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : '공식 기준과 세부 조건을 함께 확인하면 실수 없이 선택할 수 있습니다.', badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : '핵심 점검', badge_big: instantScene === 'social_issue' ? '사건 요약' : '필수 확인', badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : '(최신 기준)', list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : (isRailTravel ? '예매 전 확인' : '확인할 포인트'), bullets: instantP6Bullets, note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.' },
           takeaway: instantScene === 'social_issue' ? `${shortKw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.` : `${shortKw}는 핵심 기준과 세부 조건을 정확히 파악하고 기한과 절차를 꼼꼼히 챙기는 것이 가장 중요합니다.`,
           disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'
         };
