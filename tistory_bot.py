@@ -569,6 +569,14 @@ class DatabaseManager:
                     "비행기·공항·기내·수하물·여권 키워드가 없는 국내 여행·드라이브·나들이 글은 비행기·여권·항공 문구를 절대 사용하지 말고 국내 코스·이동·주차·맛집 중심 일러스트 및 문구만 사용하며, 표·체크 항목은 '&'/'및'/'장점:' 없이 완결 명사구로 작성",
                     "항공사,운항 안내,여권 확인,반입 제한,BOARDING PASS",
                     "travel"
+                ),
+                (
+                    "image_mismatch",
+                    "음식물처리기 · 가전 · 리빙 · 세탁기 · 냄새",
+                    "음식물처리기·식기세척기 등 생활 가전 글이 '음식' 부분 문자열 때문에 건강·생활습관(health_wellness) 배지·심장 일러스트로 오분류되거나 썸네일에 커피잔·별/집 아이콘이 출력됨",
+                    "음식물처리기 등 주방·생활 가전 글은 '음식물'을 건강/음식으로 오분류하지 말고 생활·가전(shopping_living/living) 도메인과 가전·청소·배기 아이콘(gear/sparkle/droplet/alarm)을 적용",
+                    "건강 · 생활습관",
+                    "living"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1758,7 +1766,7 @@ class AgentLeeWriter:
   2) 가격대, 핵심 특징, 추천 대상을 한눈에 비교할 수 있는 표(<table>)를 포함하세요.
   3) 내 상황에 맞는 선택 기준을 4가지 핵심 포인트로 정리하세요."""
 
-        elif category == "health_wellness" or any(w in low for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "레시피", "요리", "효능", "음식"]):
+        elif category == "health_wellness" or any(w in low for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "레시피", "요리", "효능"]) or bool(re.search(r"음식(?!물|점)", low)):
             section_style_guide = """- [키워드 맞춤 구성 — 건강·웰빙·생활실천형]:
   * 기계적인 '사전 체크리스트' 대신 '일상에서 바로 실천하는 관리 포인트' 또는 '오늘부터 바꾸는 핵심 습관 4가지' 같은 따뜻한 소제목을 사용하세요."""
             category_specific_guide = """- [건강/의학/웰빙 전문 지침]:
@@ -1783,7 +1791,7 @@ class AgentLeeWriter:
   1) 최신 규정이나 교통·이용 팁(기내 반입 vs 위탁 수하물, 예매 꿀팁, 규격 수치 등)을 표로 깔끔하게 정리하세요.
   2) 현장에서 시간과 비용을 아끼는 실전 노하우와 흔한 실수 대처법을 상세히 안내하세요."""
 
-        elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁"]):
+        elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "미닉스"]):
             section_style_guide = """- [키워드 맞춤 구성 — 살림·생활 꿀팁형]:
   * 기계적인 '체크리스트' 대신 '실패 줄이는 핵심 요약' 또는 '청소·정리 전 알아둘 주의사항 4가지'처럼 생활감 있는 소제목을 쓰세요."""
             category_specific_guide = """- [살림/생활 꿀팁/쇼핑 전문 지침]:
@@ -5849,7 +5857,15 @@ class InfographicPosterDataEngine:
             or re.search(r"(?:^|[^a-z가-힣])(?:앱|ai|pc|it)(?:[^a-z가-힣]|$)", low)
         ):
             return ("mobile_fix", "IT · 디지털 꿀팁")
-        if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "음식", "운동", "위산", "병원", "스트레칭"]):
+        is_appliance = any(w in low for w in [
+            "음식물처리기", "음식물 처리기", "제습기", "에어컨", "선풍기", "서큘레이터",
+            "세탁기", "건조기", "냉장고", "청소기", "로봇청소기", "공기청정기",
+            "가습기", "인덕션", "식기세척기", "전자레인지", "에어프라이어", "정수기",
+            "비데", "보일러", "커피머신", "가전", "미닉스"
+        ])
+        if is_appliance:
+            return ("shopping_living", "생활 · 가전")
+        if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "운동", "위산", "병원", "스트레칭"]) or bool(re.search(r"음식(?!물|점)", low)):
             return ("health_wellness", "건강 · 생활습관")
         if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
             return ("weather_daily", "날씨 · 데일리")
@@ -5896,8 +5912,9 @@ class InfographicPosterDataEngine:
             (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
             (["습도", "제습", "가습", "습기", "물방울", "수분", "결로", "눅눅", "물통", "배수"], "droplet", {"droplet", "sparkle", "check", "gear"}),
             (["건조", "환기", "햇빛", "일광", "일조", "자외선", "폭염", "맑음", "햇볕"], "sun", {"sun", "sparkle", "check"}),
-            (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
-            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼"], "sparkle", {"sparkle", "gear", "check", "sun"}),
+            (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기", "배기구", "공기 순환", "순환", "통풍", "환기", "열기", "온풍", "모터", "분쇄", "칼날"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
+            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼", "뚜껑", "패킹", "고무", "스테인리스", "커버"], "sparkle", {"sparkle", "gear", "check", "sun", "droplet"}),
+            (["악취", "탄내", "시큼", "냄새", "부패", "열판", "눌어붙"], "alarm", {"alarm", "sparkle", "droplet", "gear"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone"}),
             (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "phone", "clock"}),
             (["비용", "보험료", "수수료", "할인", "환급", "차액", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
@@ -6023,6 +6040,7 @@ class InfographicPosterDataEngine:
             p2["rows"] = cleaned_rows
 
         # panel3 cols 아이콘 의미 교정 및 동일 아이콘 반복 방지 (2개 이상 중복 시에도 다양화)
+        is_appliance_topic = any(w in (topic or "").lower() for w in ["음식물처리기", "음식물 처리기", "제습기", "세탁기", "건조기", "에어컨", "청소기", "로봇청소기", "공기청정기", "가습기", "냉장고", "식기세척기", "가전", "미닉스"])
         p3 = poster.get("panel3")
         if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
             used_p3_icons = set()
@@ -6036,6 +6054,8 @@ class InfographicPosterDataEngine:
                 p3_pool = ["plane", "calendar", "clock", "check", "shield"] if is_flight_topic else ["sun", "star", "clock", "calendar", "check", "heart"]
             elif scene_type == "weather_daily":
                 p3_pool = ["sun", "calendar", "clock", "check", "shield"]
+            elif is_appliance_topic:
+                p3_pool = ["gear", "sparkle", "droplet", "alarm", "check", "shield"]
             else:
                 p3_pool = ["book", "check", "shield", "star", "gear"]
             for col in p3["cols"]:
@@ -6074,6 +6094,8 @@ class InfographicPosterDataEngine:
                                 alt_pool = ["plane", "calendar", "clock", "check", "shield", "book", "star"] if is_flight_topic else ["clock", "calendar", "star", "sun", "check", "heart", "shield"]
                             elif scene_type == "weather_daily":
                                 alt_pool = ["sun", "calendar", "clock", "check", "shield", "book", "star"]
+                            elif is_appliance_topic:
+                                alt_pool = ["gear", "sparkle", "droplet", "alarm", "check", "shield", "clock"]
                             else:
                                 alt_pool = ["check", "book", "shield", "star", "calendar", "clock", "sparkle", "gear"]
                             for cand in alt_pool:

@@ -21829,7 +21829,7 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
         topicSectionRule = `- [정책·신청 절차 맞춤 구성]: 자격 요건과 서류 점검이 꼭 필요한 주제이므로 후반부에 '신청 전 꼭 챙길 필수 체크리스트' 소제목으로 4가지 점검 항목을 정리하세요.`;
       } else if (/설정|방법|사용법|오류|해결|아이폰|갤럭시|배터리|카톡|통화녹음|스마트폰|윈도우|맥북|ai|gpt|파이썬|엑셀/.test(tLow)) {
         topicSectionRule = `- [IT·설정·방법 맞춤 구성]: '체크리스트' 대신 '알아두면 훨씬 편한 활용 꿀팁' 또는 '설정 시 자주 막히는 핵심 포인트' 소제목으로 4가지를 정리하세요.`;
-      } else if (/식도염|역류|베개|혈당|영양제|비타민|수면|다이어트|건강|운동|레시피|요리|효능|음식/.test(tLow)) {
+      } else if (/식도염|역류|베개|혈당|영양제|비타민|수면|다이어트|건강|운동|레시피|요리|효능/.test(tLow) || /음식(?!물|점)/.test(tLow)) {
         topicSectionRule = `- [건강·음식·생활실천 맞춤 구성]: '체크리스트' 대신 '일상에서 바로 실천하는 관리 포인트' 소제목으로 4가지를 정리하세요.`;
       }
 
@@ -30331,9 +30331,13 @@ async function triggerRealPublish(payloadData = null) {
           if (tailPicked.length) picked = tailPicked;
         }
         if (picked.length > 1 && picked[picked.length - 1].length >= 3) {
+          const genuineIGaNouns = /^(?:어린이|고양이|강아지|달팽이|거북이|개구리|호랑이|토끼|원숭이|나비|매미|제비|까치|기러기|부엉이|올빼미|송아지|망아지|병아리|도토리|개나리|진달래|무궁화|할머니|어머니|아버지|오빠|누나|언니|동생|아기|아이|남자|여자|차이|높이|길이|크기|넓이|깊이|두께|무게|먹이|놀이|구이|볶음|절임|다짐|쓰레기|찌꺼기|먼지|종이|가위|바위|더위|추위|취미|의미|예외|범위|부위|지위|권리|이유|나이|기계|시계|가게|어깨|모래|노래|미래|차례|국가|물가|휴가|허가|증가|평가|대가|단가|원가|추가|부가|전문가|작가|화가|음악가|사업가|정치가|피해자|가해자|소비자|사용자|초보자|관리자|신청자|대상자)$/;
           picked[picked.length - 1] = picked[picked.length - 1]
             .replace(/(과|와|의|에서|에게|으로|부터|까지|에는|에도|를)$/, '')
             .replace(/^(?!마을$|가을$|고을$|노을$|거울$|겨울$|.*율$|.*률$|.*술$|.*물$)(.+)을$/, '$1');
+          if (wasTruncated && picked[picked.length - 1].length >= 3 && !genuineIGaNouns.test(picked[picked.length - 1])) {
+            picked[picked.length - 1] = picked[picked.length - 1].replace(/(이|가)$/, '');
+          }
         }
         let out = picked.join(' ').trim();
         if (out.length > maxChars + 2) {
@@ -30410,10 +30414,26 @@ async function triggerRealPublish(payloadData = null) {
         }
         s = s
           .replace(/\s*(?:체크해\s*보는|알아보는|살펴보는|확인해\s*보는|비교해\s*보는|정리해\s*보는)\s+/g, ' ')
-          .replace(/\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
+          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:해야|봐야|알아야|챙겨야|확인해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|인가요|건가요|나요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .replace(/\s+/g, ' ')
           .trim();
+        if (/^(?:이것만은|이건|이\s*점만은|여기만은)?\s*(?:꼭\s*)?(?:주의하세요|기억하세요|확인하세요|챙기세요)$/.test(s)) {
+          return '핵심 주의사항';
+        }
+        if (/^(?:왜|지금|당장|꼭|바로|언제|어떻게|무엇을|어디서|\s)+$/.test(s)) {
+          return '';
+        }
+        const adjEunStop = /^(?:좋은|많은|적은|높은|낮은|작은|큰|같은|다른|새로운|올바른|알맞은|괜찮은|어려운|쉬운|무거운|가벼운|깊은|넓은|좁은|짧은|빠른|느린|맑은|흐린|밝은|어두운|낡은|젊은|붉은|푸른|검은|하얀|노란|파란)$/;
+        const verbNeunStop = /(?:하는|되는|있는|없는|싶은|보는|만드는|줄이는|높이는|고르는|찾는|맞는|쓰는|남는|뜨는|오는|가는|주는|받는)$/;
+        const sParts = s.split(' ').filter(Boolean);
+        if (sParts.length >= 2) {
+          const lastW = sParts[sParts.length - 1];
+          if (/^[가-힣]{2,}(?:은|는)$/.test(lastW) && !adjEunStop.test(lastW) && !verbNeunStop.test(lastW)) {
+            sParts[sParts.length - 1] = lastW.replace(/(?:은|는)$/, '');
+            s = sParts.join(' ').trim();
+          }
+        }
         if (s.length > maxChars) {
           const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|알아야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와)?\s*/g;
           let m, bestTail = '';
@@ -30451,6 +30471,7 @@ async function triggerRealPublish(payloadData = null) {
         const isPolicyCardTopic = isTransitPolicyTopic || /내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
+        const isApplianceTopic = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|전기세|전기요금|소비전력|누진세|난방비|미닉스/.test(t);
         const DOMAIN_META = {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
           phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
@@ -30459,7 +30480,7 @@ async function triggerRealPublish(payloadData = null) {
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
           policy: { key: 'policy', kicker: isTaxTopic ? 'TAX & POLICY' : 'POLICY & BENEFIT', pill: isTaxTopic ? '세무 · 절세 핵심 정리' : (isTransitPolicyTopic ? '정책 · 교통할인 핵심 정리' : (isRefundLifeTopic ? '정책 · 생활금융 핵심 정리' : (isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리'))) },
           finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
-          living: { key: 'living', kicker: 'SMART LIFE GUIDE', pill: '생활 밀착 핵심 요약' }
+          living: { key: 'living', kicker: isApplianceTopic ? 'HOME APPLIANCE GUIDE' : 'SMART LIFE GUIDE', pill: isApplianceTopic ? '생활 · 가전 핵심 가이드' : '생활 밀착 핵심 요약' }
         };
         // 0. 사회 이슈·사건·판결 주제는 '보험금' 등의 단어가 섞여 있어도 정책/금융으로 오분류하지 않고 최우선 브리핑 도메인 적용!
         if (isSocialIssueTopic(t)) {
@@ -30484,7 +30505,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|윈도우|안드로이드|ios|와이파이|유튜브|인스타|크롬|어플/.test(t)) {
           return DOMAIN_META.phone;
         }
-        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압/.test(t)) {
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압|거북목|스트레칭|체형|디스크|허리|통증|근육|운동|교정/.test(t)) {
           return DOMAIN_META.health;
         }
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
@@ -30990,9 +31011,11 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#1E293B'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('사실 관계 요약', -50, 123);
 
-        } else if (/제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|공기청정기|가습기|인덕션|전기세|전기요금|소비전력|누진세|난방비|보일러|가전|습도/.test(String(topic || '').toLowerCase())) {
-          // Smart Home Appliance & Utility Efficiency Card (replaces coffee cup for appliance/energy topics!)
-          const isWaterTopic = /제습기|가습기|습도|세탁기|건조기/.test(String(topic || '').toLowerCase());
+        } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|전기세|전기요금|소비전력|누진세|난방비|가전|습도|미닉스/.test(String(topic || '').toLowerCase())) {
+          // Smart Home Appliance & Utility/Care Card (replaces coffee cup for appliance/energy/care topics!)
+          const tAppLow = String(topic || '').toLowerCase();
+          const isWaterTopic = /제습기|가습기|습도|세탁기|건조기|식기세척기|정수기/.test(tAppLow);
+          const isCareTopic = /냄새|탈취|필터|세척|청소|찌꺼기|패킹|곰팡이|관리/.test(tAppLow);
           c.save();
           c.shadowColor = 'rgba(37, 99, 235, 0.15)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
           rrect(c, -144, -138, 250, 272, 24);
@@ -31001,9 +31024,9 @@ async function triggerRealPublish(payloadData = null) {
           c.restore();
 
           // Top status pill
-          rrect(c, -118, -108, 124, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+          rrect(c, -118, -108, 128, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
           c.fillStyle = '#1D4ED8'; c.font = '800 11.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('생활 가전 · 효율 체크', -56, -92);
+          c.fillText(isCareTopic ? '생활 가전 · 케어 체크' : '생활 가전 · 효율 체크', -54, -92);
 
           // Central Eco/Efficiency Meter Gauge
           c.strokeStyle = '#E2E8F0'; c.lineWidth = 11; c.lineCap = 'round';
@@ -31020,6 +31043,19 @@ async function triggerRealPublish(payloadData = null) {
             c.bezierCurveTo(-4, -18, 0, -4, -20, 6);
             c.bezierCurveTo(-40, -4, -36, -18, -20, -40);
             c.fill();
+          } else if (isCareTopic) {
+            // Crisp clean 4-point sparkle inside gauge
+            c.fillStyle = '#0EA5E9';
+            c.beginPath();
+            for (let si = 0; si < 8; si++) {
+              const rad = (si * Math.PI) / 4 - Math.PI / 2;
+              const dist = si % 2 === 0 ? 24 : 8.5;
+              const px = -20 + Math.cos(rad) * dist;
+              const py = -16 + Math.sin(rad) * dist;
+              if (si === 0) c.moveTo(px, py);
+              else c.lineTo(px, py);
+            }
+            c.closePath(); c.fill();
           } else {
             // Crisp lightning/energy bolt inside gauge
             c.fillStyle = '#2563EB';
@@ -31036,7 +31072,7 @@ async function triggerRealPublish(payloadData = null) {
             rrect(c, -86, ry - 5, 146 - ri * 24, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
           });
 
-          // Floating Efficiency Badge bottom-right
+          // Floating Efficiency / Care Badge bottom-right
           c.save();
           c.shadowColor = 'rgba(16, 185, 129, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
           rrect(c, 26, 46, 146, 66, 18);
@@ -31046,9 +31082,9 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#10B981'; c.beginPath(); c.arc(52, 79, 14, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 52, 84);
           c.fillStyle = '#0F172A'; c.textAlign = 'left';
-          fitTextLine(c, '요금 · 효율 점검', 74, 75, 90, 12.5, 10, '800');
+          fitTextLine(c, isCareTopic ? '관리 · 필터 점검' : '요금 · 효율 점검', 74, 75, 90, 12.5, 10, '800');
           c.fillStyle = '#64748B';
-          fitTextLine(c, '절약 팁 가이드', 74, 94, 90, 11, 9.5, '600');
+          fitTextLine(c, isCareTopic ? '쾌적 사용 가이드' : '절약 팁 가이드', 74, 94, 90, 11, 9.5, '600');
 
         } else {
           // Warm Editorial Notebook + Ceramic Coffee Cup
@@ -31157,14 +31193,16 @@ async function triggerRealPublish(payloadData = null) {
         });
 
         // Bottom Editorial Tags Strip (clean Korean phrase boundary trimming — no dangling particles or mid-word cuts)
-        const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : ['핵심 요약', '단계별 가이드', '실전 체크']).slice(0, 3);
+        const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : ['핵심 요약', '단계별 가이드', '실전 체크']);
         let tx = 72;
         const ty = H - 88;
         const seenTags = new Set();
         c.font = '700 14.5px Pretendard, sans-serif';
         tagsToShow.forEach((tg) => {
+          if (seenTags.size >= 3) return;
           const compact = formatCoverHashtag(tg, 14, cleanTitle);
           if (!compact || compact.replace(/\s+/g, '').length < 3) return;
+          if (/(?:해야|봐야|써야|가야|와야|알아야|챙겨야|확인해야)$/.test(compact)) return;
           const cleanT = '#' + compact;
           if (seenTags.has(cleanT)) return;
           seenTags.add(cleanT);
@@ -31347,7 +31385,7 @@ async function triggerRealPublish(payloadData = null) {
             ]
           };
         }
-        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|스트레칭|혈압|레시피|요리|효능|음식|건강/.test(low)) {
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|스트레칭|혈압|레시피|요리|효능|건강/.test(low) || /음식(?!물|점)/.test(low)) {
           return {
             eyebrow: 'DAILY PRACTICE · 일상 실천 포인트',
             titleSuffix: '핵심 실천 팁',
@@ -32062,6 +32100,20 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('사건 · 판결 요약', 723, 256);
           drawMiniIcon(c, 'news', 356, 224, 58);
+        } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(mainKeyword || '')) {
+          // Home appliance care & management header scene
+          c.fillStyle = '#FFFFFF'; rrect(c, 386, 94, 224, 192, 20); c.fill(); c.stroke();
+          c.fillStyle = '#DBEAFE'; rrect(c, 412, 122, 118, 24, 12); c.fill();
+          c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('가전 · 관리 체크', 471, 138);
+          c.fillStyle = '#94A3B8';
+          rrect(c, 412, 164, 152, 12, 6); c.fill();
+          rrect(c, 412, 188, 124, 12, 6); c.fill();
+          drawMiniIcon(c, 'sparkle', 558, 236, 54);
+          c.fillStyle = '#EFF6FF'; rrect(c, 634, 136, 178, 144, 20); c.fill(); c.stroke();
+          drawMiniIcon(c, 'gear', 723, 194, 68);
+          c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('필터 · 세척 가이드', 723, 256);
         } else {
           // Policy / living smart desk scene
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();
@@ -32777,6 +32829,7 @@ async function triggerRealPublish(payloadData = null) {
         const shortKw = safeTopic.replace(/\s*(?:추천|총정리|비교|방법|설정|꿀팁|TOP\s*\d+|202\d).*$/i, '').trim() || safeTopic.slice(0, 12);
         const top3Cols = (filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems).slice(0, 3);
         const isIssueTopic = /살인|사망|징역|선고|판결|재판|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
+        const isApplianceInstant = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(safeTopic);
         const instantScene = (() => {
           const sLow = safeTopic.toLowerCase();
           if (isIssueTopic) return 'social_issue';
@@ -32787,7 +32840,8 @@ async function triggerRealPublish(payloadData = null) {
           if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
           if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승/.test(safeTopic)) return 'travel_trip';
           if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|어플|유튜브|인스타/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
-          if (/식도염|수면|영양제|혈당|다이어트|건강/.test(safeTopic)) return 'health_wellness';
+          if (isApplianceInstant) return 'shopping_living';
+          if (/식도염|수면|영양제|혈당|다이어트|건강|거북목|스트레칭|관절|디스크|체형|허리|통증|운동|교정/.test(safeTopic)) return 'health_wellness';
           return 'shopping_living';
         })();
         const instantCatBadge = (() => {
@@ -32798,7 +32852,7 @@ async function triggerRealPublish(payloadData = null) {
           if (instantScene === 'smartphone_ai' || instantScene === 'mobile_fix') return 'IT · 디지털 꿀팁';
           if (instantScene === 'health_wellness') return '건강 · 생활습관';
           if (instantScene === 'travel_trip') return '여행 · 나들이';
-          if (instantScene === 'shopping_living') return '생활 · 핵심정리';
+          if (instantScene === 'shopping_living') return isApplianceInstant ? '생활 · 가전' : '생활 · 핵심정리';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/i.test(safeTopic)) return '정책 · 교통할인';
           if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(safeTopic)) return '정책 · 세무금융';
           if (/보험|실손|실비|건보|건강보험|피부양자/.test(safeTopic)) return '정책 · 보험금융';
