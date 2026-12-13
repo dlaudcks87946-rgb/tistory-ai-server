@@ -553,6 +553,22 @@ class DatabaseManager:
                     "기내·비행기·공항·수하물·여권·출국·여행 관련 글은 '배터리' 단어가 포함돼도 IT 스마트폰이 아닌 여행·이동(travel/travel_trip) 도메인 보딩패스·비행기 일러스트를 최우선 적용",
                     "스마트폰 실전 가이드,설정 가이드,설정 핵심 점검",
                     "travel"
+                ),
+                (
+                    "image_mismatch",
+                    "제습기 · 가전 · 습도 · 전기세 · 생활",
+                    "제습기·습도·가전 글의 포스터 항목('적정 습도' 등)에 태양(sun)·집(home) 아이콘이 배치되거나 썸네일에 커피잔 일러스트가 출력되고, panel4와 panel5 체크 항목이 동일하게 중복되며 본문에 '전기 Use 효율' 같은 영단어 혼용이 발생함",
+                    "습도·제습·수분 항목은 물방울(droplet) 아이콘을, 가전·전기요금·압축기 항목은 기어(gear)·체크 아이콘을 사용하며, panel4(활용 팁)와 panel5(주의사항)는 중복 없이 본문 핵심 우선순위를 반영하고 한국어 문장 내 불필요한 영단어(Use 등) 혼용을 금지",
+                    "전기 Use 효율",
+                    "living"
+                ),
+                (
+                    "image_mismatch",
+                    "국내여행 · 당일치기 · 드라이브 · 나들이 · 코스",
+                    "국내 당일치기·드라이브·근교 여행 글의 썸네일·포스터에 보딩패스·비행기 아이콘이나 '항공사·운항·여권·반입 제한' 문구가 출력되고, 비교표·체크 항목이 '장점:'/'및'/'&' 등 미완결 단어로 잘림",
+                    "비행기·공항·기내·수하물·여권 키워드가 없는 국내 여행·드라이브·나들이 글은 비행기·여권·항공 문구를 절대 사용하지 말고 국내 코스·이동·주차·맛집 중심 일러스트 및 문구만 사용하며, 표·체크 항목은 '&'/'및'/'장점:' 없이 완결 명사구로 작성",
+                    "항공사,운항 안내,여권 확인,반입 제한,BOARDING PASS",
+                    "travel"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1829,6 +1845,7 @@ class AgentLeeWriter:
    - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 금융·상품 비교 글일 때는 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 표 바로 아래에 한 줄로만 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 부드럽게 안내하세요. (뉴스·이슈·일반 글이면 표 안에 실제 보도 사실과 구체적 항목을 자연스러운 띄어쓰기로 정리하세요!)
    - ❌ **저품질 위험어·단어붙임·추측 인용 금지**: `충격`, `경악`, `대박`, `무조건`, `100% 보장`, `확정 수익`, `원금 보장`, `초특급` 단어 사용 절대 금지! 표와 본문에서 띄어쓰기를 없앤 해시태그 나열(예: `탈북민살인, 보험금사기`) 금지! 뉴스·사건 글에 보도에 없는 방송 프로그램명(`그것이 알고 싶다` 등)을 추측해 넣지 마세요.
    - ❌ **주제와 안 어울리는 '체크리스트' 강제 금지**: 날씨·정보·리뷰·생활 글에 억지로 체크리스트를 넣지 말고 키워드에 자연스럽게 어울리는 소제목으로 구성하세요.
+   - ❌ **불필요한 영단어 혼용 금지**: '전기 Use 효율', '카드 Use 혜택'처럼 한국어 문장 중간에 영단어(`Use`, `Check`, `Help` 등)를 섞지 말고 반드시 자연스러운 한국어(`전기 사용 효율` 등)로만 작성하세요.
    - ❌ 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지.
 
 2. 술술 읽히는 따뜻한 티스토리 개인 블로거 스타일:
@@ -1954,6 +1971,8 @@ class AgentLeeWriter:
         html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)
         html = re.sub(r"__([^_<\n]{1,120}?)__", r"<strong>\1</strong>", html)
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
+        # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등) 자동 정화
+        html = re.sub(r"([가-힣])\s+[Uu]se\s+([가-힣])", r"\1 사용 \2", html)
 
         # 저품질 위험어 자동 순화 (발행 안전 0건 유지)
         html = AgentLeeWriter.soften_risk_words(html)
@@ -5858,7 +5877,7 @@ class InfographicPosterDataEngine:
         """항목 텍스트의 실제 의미에 맞춰 오매칭된 아이콘(예: 자동차상해→home, 사진→plane)을 자동 교정"""
         cur = (current_icon or "").strip().lower()
         t = (text or "").lower()
-        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "gear", "book", "check", "star", "gavel", "news"}
+        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "droplet", "gear", "book", "check", "star", "gavel", "news"}
 
         # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이' 오매칭 방지)
         t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥)", " ", t)
@@ -5869,10 +5888,15 @@ class InfographicPosterDataEngine:
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
             (["누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
-            (["여행", "항공", "비행", "공항", "수하물", "해외", "기내", "여권"], "plane", {"plane", "calendar", "clock"}),
+            (["항공", "비행", "공항", "수하물", "해외", "기내", "여권", "탑승", "출국", "면세"], "plane", {"plane", "calendar", "clock"}),
+            (["드라이브", "도로", "정체", "출발", "이동", "동선", "주차", "거리", "근교", "당일치기"], "clock", {"clock", "calendar", "check", "star"}),
+            (["산책", "풍경", "수목원", "잣나무", "숲", "호수", "강변", "자연", "힐링", "나들이", "꽃", "노을"], "sun", {"sun", "heart", "star", "sparkle", "check"}),
+            (["카페", "맛집", "음식", "간식", "핫도그", "예술", "전시", "미술관", "갤러리", "명소", "코스"], "star", {"star", "sparkle", "heart", "check", "book"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
             (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
-            (["건조", "습기", "환기", "햇빛", "일광", "말리"], "sun", {"sun", "sparkle", "check"}),
+            (["습도", "제습", "가습", "습기", "물방울", "수분", "결로", "눅눅", "물통", "배수"], "droplet", {"droplet", "sparkle", "check", "gear"}),
+            (["건조", "환기", "햇빛", "일광", "일조", "자외선", "폭염", "맑음", "햇볕"], "sun", {"sun", "sparkle", "check"}),
+            (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
             (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼"], "sparkle", {"sparkle", "gear", "check", "sun"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone"}),
             (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "phone", "clock"}),
@@ -5938,6 +5962,12 @@ class InfographicPosterDataEngine:
             ("청년할인", "청년 할인"),
             ("공식홈페이지", "공식 홈페이지"),
             ("이중납부", "이중 납부"),
+            ("걱정마세요", "걱정 마세요"),
+            ("제습모드", "제습 모드"),
+            ("전기 Use 효율", "전기 사용 효율"),
+            ("가벼운운전", "가벼운 운전"),
+            ("풍경감상", "풍경 감상"),
+            ("힐링충전", "힐링 충전"),
         ]
         for old, new in repls:
             s = s.replace(old, new)
@@ -5962,12 +5992,17 @@ class InfographicPosterDataEngine:
 
         poster = _strip_md(poster)
 
+        is_flight_topic = any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
+
         # panel1 steps 아이콘 의미 교정
         p1 = poster.get("panel1")
         if isinstance(p1, dict) and isinstance(p1.get("steps"), list):
             for st in p1["steps"]:
                 if isinstance(st, dict):
-                    st["icon"] = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
+                    ic = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
+                    if scene_type == "travel_trip" and not is_flight_topic and ic == "plane":
+                        ic = "sun"
+                    st["icon"] = ic
 
         # panel2 rows 정리 (3열 보장, 미완결 문구 정리, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
@@ -5997,14 +6032,18 @@ class InfographicPosterDataEngine:
                 p3_pool = ["phone", "gear", "shield", "check", "alarm"]
             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                 p3_pool = ["phone", "money", "check", "wallet", "shield", "calendar"]
-            elif scene_type in ("travel_trip", "weather_daily"):
-                p3_pool = ["plane", "calendar", "clock", "check", "shield"]
+            elif scene_type == "travel_trip":
+                p3_pool = ["plane", "calendar", "clock", "check", "shield"] if is_flight_topic else ["sun", "star", "clock", "calendar", "check", "heart"]
+            elif scene_type == "weather_daily":
+                p3_pool = ["sun", "calendar", "clock", "check", "shield"]
             else:
                 p3_pool = ["book", "check", "shield", "star", "gear"]
             for col in p3["cols"]:
                 if isinstance(col, dict):
                     blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
                     chosen = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
+                    if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
+                        chosen = "star"
                     if chosen in used_p3_icons:
                         for cand in p3_pool:
                             if cand not in used_p3_icons:
@@ -6022,6 +6061,8 @@ class InfographicPosterDataEngine:
                     if isinstance(it, dict):
                         blob = f"{it.get('title', '')} {it.get('desc', '')}"
                         chosen = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+                        if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
+                            chosen = "clock"
                         if chosen in used_p4_icons:
                             if scene_type == "social_issue":
                                 alt_pool = ["news", "alarm", "gavel", "shield", "book"]
@@ -6029,8 +6070,10 @@ class InfographicPosterDataEngine:
                                 alt_pool = ["phone", "gear", "shield", "check", "sparkle"]
                             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                                 alt_pool = ["check", "money", "wallet", "bank", "calendar", "shield", "phone", "star"]
-                            elif scene_type in ("travel_trip", "weather_daily"):
-                                alt_pool = ["plane", "calendar", "clock", "check", "shield", "phone", "book", "star"]
+                            elif scene_type == "travel_trip":
+                                alt_pool = ["plane", "calendar", "clock", "check", "shield", "book", "star"] if is_flight_topic else ["clock", "calendar", "star", "sun", "check", "heart", "shield"]
+                            elif scene_type == "weather_daily":
+                                alt_pool = ["sun", "calendar", "clock", "check", "shield", "book", "star"]
                             else:
                                 alt_pool = ["check", "book", "shield", "star", "calendar", "clock", "sparkle", "gear"]
                             for cand in alt_pool:
@@ -6053,12 +6096,14 @@ class InfographicPosterDataEngine:
         return poster
 
     @classmethod
-    def _has_generic_boilerplate(cls, poster: Dict, topic: str) -> bool:
-        """상품 판매형 템플릿 문구(기본형/실속형/맞춤형 등)가 비상품 주제에 혼입되었는지 검사"""
+    def _has_generic_boilerplate(cls, poster: Dict, topic: str, plain_text: str = "") -> bool:
+        """상품 판매형 템플릿 문구(기본형/실속형/맞춤형 등)가 원고 본문에 없는데 임의로 혼입되었는지 검사"""
         blob = json.dumps(poster or {}, ensure_ascii=False)
         is_tier_topic = bool(re.search(r"요금제|멤버십|트림|등급|옵션|구독|플랜", topic or ""))
-        if not is_tier_topic and any(w in blob for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"]):
-            return True
+        if not is_tier_topic:
+            for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"]:
+                if w in blob and w not in (plain_text or ""):
+                    return True
         return False
 
     @classmethod
@@ -6073,7 +6118,12 @@ class InfographicPosterDataEngine:
             return re.sub(r"\s+", " ", t).strip()
 
         def _clean_short_phrase_local(text: str) -> str:
-            return re.sub(r'["\'“”‘’]+', '', cls._clean_short_phrase(text)).strip()
+            t = re.sub(r'["\'“”‘’]+', '', cls._clean_short_phrase(text)).strip()
+            t = re.sub(r"^[0-9]+[\.\)]\s*", "", t).strip()
+            t = re.sub(r"^(?:장점|단점|아쉬운\s*점|핵심|특징|추천)\s*:\s*", "", t).strip()
+            t = re.sub(r"\s+(?:아쉬운\s*점|단점)\s*:.*$", "", t).strip()
+            t = re.sub(r"\s*[&·:/]+$", "", t).strip()
+            return t
 
         def _fit_words(text: str, max_len: int) -> str:
             s = _clean_short_phrase_local(text)
@@ -6096,14 +6146,20 @@ class InfographicPosterDataEngine:
                 was_cut = True
             # 끝이 조사(을/를/이/가/은/는/의/에/에게/로/와/과)나 미완결 어절·연결어미(-고/-워/-며/-서)로 끊겼으면 정리
             parts = out.split(" ")
-            dangling_mods = {"거액", "무려", "애꿎은", "결국", "매우", "정말", "큰", "주요", "각종", "치밀한", "억울한", "주범"}
+            dangling_mods = {"거액", "무려", "애꿎은", "결국", "매우", "정말", "큰", "주요", "각종", "치밀한", "억울한", "주범", "및", "또는", "등", "때", "중", "가장", "핫한", "벗어나", "가까워", "맑고", "많고", "장소로", "따른", "대한", "위한", "관련", "관한", "맞춘", "다양한", "복잡한", "내", "이", "그", "저", "모든", "소요", "예상", "가능", "필요"}
             keep_go_words = {"선고", "해고", "사고", "재고", "참고", "보고", "경고", "원고", "피고", "광고", "공고"}
             while len(parts) > 1 and (
                 parts[-1] in dangling_mods
+                or parts[-1] in {"&", "·", "/", ":"}
                 or (was_cut and parts[-1] not in keep_go_words and re.match(r"^(?!.*(?:율|률|술|물|마을|가을|거울|겨울|하늘|마늘)$)[가-힣0-9]+(?:을|를|이|가|은|는|의|에|에게|께|와|과|로|도|만|에서|으로|부터|까지|라면|이면|하는|되는|인지|되는지|하고|이고|노리고|살해하고|씌워|되며|되어)$", parts[-1]))
             ):
                 parts.pop()
-            if len(parts) == 1 and parts[0] in dangling_mods:
+            if len(parts) == 1 and (
+                parts[0] in dangling_mods
+                or len(parts[0]) <= 1
+                or re.match(r"^[0-9]+\.?$", parts[0])
+                or (was_cut and re.match(r"^[가-힣]+(?:한|된|은|는|을|를|이|가|의|에|로|에서|으로|부터|까지)$", parts[0]))
+            ):
                 return ""
             return _clean_short_phrase_local(" ".join(parts)) or out
 
@@ -6128,6 +6184,13 @@ class InfographicPosterDataEngine:
 
         lis = [_txt(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", html or "", flags=re.S | re.I)]
         lis = [x for x in lis if len(x) >= 8]
+        # <p><b>1. 제목</b><br>설명</p> 형식의 번호별 핵심 항목도 함께 추출 (panel4/5 품질 보강)
+        bold_items = []
+        for pm in re.findall(r"<p[^>]*>\s*(?:<b[^>]*>|<strong[^>]*>)(.*?)(?:</b>|</strong>)\s*(?:<br\s*/?>)?(.*?)</p>", html or "", flags=re.S | re.I):
+            b_title = _txt(pm[0])
+            b_desc = _txt(pm[1])
+            if b_title and not b_title.startswith("Q.") and not b_title.startswith("📌") and len(b_title) >= 4:
+                bold_items.append(f"{b_title}: {b_desc}" if b_desc else b_title)
 
         # 실제 <table> 헤더/행 추출
         tbl_headers = []
@@ -6242,13 +6305,13 @@ class InfographicPosterDataEngine:
                 "p6_note": "※ 개인 체질과 컨디션에 맞춰 조절하세요."
             },
             "travel_trip": {
-                "steps": [{"icon": "calendar", "label": "일정·규정"}, {"icon": "plane", "label": "사전 준비"}, {"icon": "check", "label": "현장 이용"}],
-                "p3_title": "핵심 준비 포인트 3가지",
-                "p6_title": "출발 전 공식 규정 확인",
-                "p6_lead": "항공사·현지 운영 정책은 수시로 변경될 수 있으니 출발 전 최신 공지를 확인하세요.",
-                "p6_list_title": "출발 전 체크",
-                "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"],
-                "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요."
+                "steps": [{"icon": "calendar", "label": "일정·규정"}, {"icon": "plane", "label": "사전 준비"}, {"icon": "check", "label": "현장 이용"}] if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else [{"icon": "calendar", "label": "코스 선택"}, {"icon": "clock", "label": "오전 출발"}, {"icon": "star", "label": "힐링 산책"}],
+                "p3_title": "핵심 준비 포인트 3가지" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "추천 코스 핵심 3가지",
+                "p6_title": "출발 전 공식 규정 확인" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "방문 전 알아둘 팁",
+                "p6_lead": "항공사·현지 운영 정책은 수시로 변경될 수 있으니 출발 전 최신 공지를 확인하세요." if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "주말 차량 정체와 주차장 혼잡 시간을 피하면 훨씬 여유로운 나들이가 됩니다.",
+                "p6_list_title": "출발 전 체크" if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "나들이 체크",
+                "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"] if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else ["오전 이른 출발", "주차장 위치 확인", "실내 대체 코스", "운영·휴무일 확인"],
+                "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요." if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) else "※ 방문 전 현지 운영시간과 주차 안내를 확인하세요."
             },
             "weather_daily": {
                 "steps": [{"icon": "sun", "label": "기온 확인"}, {"icon": "clock", "label": "시간대 체크"}, {"icon": "check", "label": "옷차림 대비"}],
@@ -6299,7 +6362,7 @@ class InfographicPosterDataEngine:
         def _extract_concise_pair(raw_item: str, idx: int) -> tuple:
             if ":" in raw_item:
                 t_part, d_part = raw_item.split(":", 1)
-                return (_fit_words(t_part, 9) or f"포인트 {idx+1}", _fit_words(d_part, 16) or "본문 핵심 요약")
+                return (_fit_words(t_part, 13) or f"포인트 {idx+1}", _fit_words(d_part, 18) or "본문 핵심 요약")
             # 콜론이 없는 긴 문장은 표 행이나 H2 소제목이 있으면 우선 활용, 없으면 문장 끝 핵심 명사구/어절 추출
             if idx < len(tbl_rows) and len(tbl_rows[idx]) >= 2:
                 return (_fit_words(tbl_rows[idx][0], 9) or f"핵심 {idx+1}", _fit_words(tbl_rows[idx][1], 16) or "본문 내용 참고")
@@ -6307,54 +6370,70 @@ class InfographicPosterDataEngine:
                 return (_fit_words(h2s[idx], 9) or f"핵심 {idx+1}", _fit_words(raw_item, 16) or "본문 핵심 요약")
             return (f"핵심 포인트 {idx+1}", _fit_words(raw_item, 16) or f"{short_kw} 주요 내용")
 
+        grid_src = bold_items if len(bold_items) >= 4 else lis
         grid_items = []
         for i in range(4):
-            if i < len(tbl_rows) and len(tbl_rows[i]) >= 2 and (scene_type == "social_issue" or not any(":" in x for x in lis[:4])):
+            if i < len(bold_items):
+                t_clean, d_clean = _extract_concise_pair(bold_items[i], i)
+            elif i < len(tbl_rows) and len(tbl_rows[i]) >= 2 and (scene_type == "social_issue" or not any(":" in x for x in lis[:4])):
                 t_clean = _fit_words(tbl_rows[i][0], 9) or f"핵심 {i+1}"
                 d_clean = _fit_words(tbl_rows[i][1], 16) or "본문 핵심 정리"
-            elif i < len(lis):
-                t_clean, d_clean = _extract_concise_pair(lis[i], i)
+            elif i < len(grid_src):
+                t_clean, d_clean = _extract_concise_pair(grid_src[i], i)
             elif i < len(h2s):
                 t_clean = _fit_words(h2s[i], 9) or f"핵심 {i+1}"
                 d_clean = "본문 핵심 내용 요약"
             else:
                 t_clean = f"핵심 포인트 {i+1}"
                 d_clean = f"{short_kw} 관련 주요 사항"
+            ic_picked = cls._pick_semantic_icon(f"{t_clean} {d_clean}", "", scene_type)
+            if scene_type == "travel_trip" and not any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]) and ic_picked == "plane":
+                ic_picked = "clock"
             grid_items.append({
-                "icon": cls._pick_semantic_icon(f"{t_clean} {d_clean}", "", scene_type),
+                "icon": ic_picked,
                 "title": t_clean,
                 "desc": d_clean
             })
 
         checks = []
+        for x in bold_items:
+            if len(checks) >= 4:
+                break
+            c_txt = _fit_words(x.split(":", 1)[0].strip() if ":" in x else x, 16)
+            if c_txt and len(c_txt) >= 4 and c_txt not in checks:
+                checks.append(c_txt)
         for r in tbl_rows:
             if len(checks) >= 4:
                 break
             c_txt = _fit_words(r[1] if len(r) > 1 and len(r[1]) >= 4 else r[0], 16)
-            if c_txt and c_txt not in checks:
+            if c_txt and len(c_txt) >= 4 and c_txt not in checks:
                 checks.append(c_txt)
         for x in lis[:4]:
             if len(checks) >= 4:
                 break
             if ":" in x:
                 c_txt = _fit_words(x.split(":", 1)[0].strip(), 16)
-            else:
+            elif len(x) <= 24:
                 c_txt = _fit_words(x, 16)
-            if c_txt and c_txt not in checks:
+            else:
+                c_txt = ""
+            if c_txt and len(c_txt) >= 4 and c_txt not in checks:
                 checks.append(c_txt)
         for h in h2s:
             if len(checks) >= 4:
                 break
             c_txt = _fit_words(h, 16)
-            if c_txt and c_txt not in checks:
+            if c_txt and len(c_txt) >= 4 and c_txt not in checks:
                 checks.append(c_txt)
         while len(checks) < 4:
             checks.append(f"{short_kw} 핵심 요약 {len(checks)+1}")
 
-        sub_head = _fit_words(h2s[0] if h2s else f"{short_kw} 핵심 정리", 24) or f"{short_kw} 핵심 정리"
+        sub_head = _fit_words(h2s[0] if h2s else f"{short_kw} 핵심 정리", 26) or f"{short_kw} 핵심 정리"
         first_sent = re.split(r"(?<=[.!?])\s+", first_p)[0] if first_p else ""
         subtitle_txt = first_sent if 12 <= len(first_sent) <= 42 else _fit_words(first_p, 38)
-        p1_desc = first_sent if 18 <= len(first_sent) <= 56 else _fit_words(first_p, 54)
+        second_p = ps[1] if len(ps) > 1 else first_p
+        second_sent = re.split(r"(?<=[.!?])\s+", second_p)[0] if second_p else ""
+        p1_desc = second_sent if 18 <= len(second_sent) <= 56 else _fit_words(second_p, 54)
 
         return {
             "category_badge": cat_badge,
@@ -6451,6 +6530,10 @@ class InfographicPosterDataEngine:
   * `panel4`: 사건 전개 또는 주요 팩트 4가지 (단, 본문 문장을 중간에서 자르지 말고 완결 명사구로!)
   * `panel5`: 꼭 짚어볼 핵심 쟁점 4가지 + 판결/경과 요약
   * `panel6`: 제도적 시사점·피해 예방 또는 사건 핵심 요약 (예: badge_top="핵심 브리핑", badge_big="사건 요약", badge_sub="(보도 기준)")"""
+        elif scene_type == "travel_trip" and not any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]):
+            scene_extra_guide = """
+- **[국내 여행·드라이브·나들이 전용 지침]**:
+  * 비행기·공항·기내·여권 관련 글이 아닌 국내 여행·당일치기·드라이브 글입니다! **절대로** `plane` 아이콘이나 `항공사`, `운항`, `여권`, `반입 제한` 같은 항공/해외여행 문구를 넣지 말고 `주말 나들이`, `차량 이동`, `주차장`, `산책·맛집`, `운영시간` 등 본문에 맞는 국내 여행 문구만 작성하세요!"""
 
         if api_key and len(plain) >= 120:
             prompt = f"""당신은 한국의 인기 지식 인포그래픽('사회한장' 스타일) 전문 편집 디자이너입니다.
@@ -6466,12 +6549,13 @@ class InfographicPosterDataEngine:
 1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
    - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
    - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
+   - `panel4.grid`(활용 상황·실전 팁)와 `panel5.checks`(주의사항·사전 점검)는 서로 똑같은 문구를 그대로 반복하지 않도록 역할을 나누어, 본문에서 비중 있게 다룬 핵심 포인트·수치·우선순위를 균형 있게 반영하세요.
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
    - `panel6`의 `bullets`도 주제에 전혀 안 맞는 `수수료·유의사항` 등을 쓰지 말고 원고 주제에 맞는 실제 확인 항목을 쓰세요!{scene_extra_guide}
 3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하고, 글자 수를 줄이려다 단어 음절을 빼먹는 오탈자(예: `세탁기`를 `세기`로 오타)를 절대 내지 마세요!
 4. 마크다운 기호(`**`, `##`) 절대 금지!
-5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
+5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
@@ -6544,7 +6628,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -6554,7 +6638,7 @@ class InfographicPosterDataEngine:
                             "maxOutputTokens": 4096,
                             "responseMimeType": "application/json"
                         }
-                    }, timeout=12)
+                    }, timeout=11)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -6566,7 +6650,7 @@ class InfographicPosterDataEngine:
                                 parsed["scene_type"] = scene_type
                                 parsed["category_badge"] = cat_badge
                                 parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type, plain, raw_tbl_rows)
-                                if not cls._has_generic_boilerplate(parsed, clean_topic):
+                                if not cls._has_generic_boilerplate(parsed, clean_topic, plain):
                                     return {"success": True, "source": m, "poster": parsed}
                 except Exception:
                     continue
@@ -6656,7 +6740,7 @@ class HourlySelfResearchEngine:
 
         bad_placeholders = [w for w in ["A저축은행", "B인터넷은행", "C증권사", "변동(특판 확인)", "상품별 상이"] if w in poster_text_blob]
         if not re.search(r"요금제|멤버십|트림|등급|옵션|구독|플랜", topic or ""):
-            bad_placeholders.extend([w for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"] if w in poster_text_blob])
+            bad_placeholders.extend([w for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"] if w in poster_text_blob and w not in (plain or "")])
         if bad_placeholders:
             score -= 15
             issues.append(f"포스터 이미지에 가명/상품템플릿 표현 혼입: {', '.join(bad_placeholders)}")

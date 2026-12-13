@@ -30315,6 +30315,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           if (truncated && /[가-힣]{2,}에$/.test(w) && !/(?:아틀리에)$/.test(w)) return true;
+          if (truncated && /[가-힣]{2,}(?:소|간|방|법|점|쪽)로$/.test(w)) return true;
           return false;
         };
         while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
@@ -30378,7 +30379,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|쓸모있는)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|살펴보는|보는|정리하는|확인하는)|알아두면\s*(?:좋은|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30772,30 +30773,81 @@ async function triggerRealPublish(payloadData = null) {
           c.stroke();
 
         } else if (domainKey === 'travel') {
-          // Boarding Pass + Passport + Flight Path Arc
-          c.save();
-          c.rotate(-0.06);
-          c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 28; c.shadowOffsetY = 14;
-          rrect(c, -155, -96, 310, 192, 22);
-          c.fillStyle = '#FFFFFF'; c.fill();
-          c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
-          c.restore();
+          const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(String(topic || '').toLowerCase());
+          if (isFlightTravel) {
+            // Boarding Pass + Passport + Flight Path Arc
+            c.save();
+            c.rotate(-0.06);
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 28; c.shadowOffsetY = 14;
+            rrect(c, -155, -96, 310, 192, 22);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            c.restore();
 
-          c.save();
-          c.rotate(-0.06);
-          rrect(c, -155, -96, 310, 48, 22);
-          c.fillStyle = '#0284C7'; c.fill();
-          c.fillRect(-155, -70, 310, 22);
-          c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText('BOARDING PASS · SMART GUIDE', -132, -66);
-          // Flight arc
-          c.strokeStyle = '#38BDF8'; c.lineWidth = 3; c.setLineDash([7, 7]);
-          c.beginPath(); c.moveTo(-110, 18); c.quadraticCurveTo(0, -34, 110, 18); c.stroke();
-          c.setLineDash([]);
-          c.fillStyle = '#0F172A'; c.font = '900 22px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('SEL', -105, 52); c.fillText('GUIDE', 100, 52);
-          c.font = '24px sans-serif'; c.fillText('✈️', 0, -4);
-          c.restore();
+            c.save();
+            c.rotate(-0.06);
+            rrect(c, -155, -96, 310, 48, 22);
+            c.fillStyle = '#0284C7'; c.fill();
+            c.fillRect(-155, -70, 310, 22);
+            c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'left';
+            c.fillText('BOARDING PASS · SMART GUIDE', -132, -66);
+            // Flight arc
+            c.strokeStyle = '#38BDF8'; c.lineWidth = 3; c.setLineDash([7, 7]);
+            c.beginPath(); c.moveTo(-110, 18); c.quadraticCurveTo(0, -34, 110, 18); c.stroke();
+            c.setLineDash([]);
+            c.fillStyle = '#0F172A'; c.font = '900 22px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('SEL', -105, 52); c.fillText('GUIDE', 100, 52);
+            c.font = '24px sans-serif'; c.fillText('✈️', 0, -4);
+            c.restore();
+          } else {
+            // Scenic Domestic Travel & Drive Route Card (no boarding pass/plane!)
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+            rrect(c, -152, -132, 286, 254, 24);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+
+            // Scenic sky & sunlit hills inside postcard frame
+            rrect(c, -134, -112, 250, 134, 16);
+            const skyG = c.createLinearGradient(-134, -112, 116, 22);
+            skyG.addColorStop(0, '#BAE6FD'); skyG.addColorStop(1, '#E0F2FE');
+            c.fillStyle = skyG; c.fill();
+            c.fillStyle = '#FDE047'; c.beginPath(); c.arc(72, -74, 16, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#34D399';
+            c.beginPath(); c.moveTo(-134, 22); c.quadraticCurveTo(-54, -46, 28, 22); c.closePath(); c.fill();
+            c.fillStyle = '#10B981';
+            c.beginPath(); c.moveTo(-26, 22); c.quadraticCurveTo(56, -54, 116, 22); c.closePath(); c.fill();
+            // Winding route dashed line + map pins
+            c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.setLineDash([6, 6]);
+            c.beginPath(); c.moveTo(-98, -12); c.quadraticCurveTo(-8, -58, 82, -14); c.stroke();
+            c.setLineDash([]);
+            [[-98, -12, '#2563EB'], [82, -14, '#EF4444']].forEach(([px, py, pcol]) => {
+              c.fillStyle = pcol; c.beginPath(); c.arc(px, py, 9, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(px, py, 3.5, 0, Math.PI * 2); c.fill();
+            });
+
+            // Clean route & course summary lines below postcard image
+            rrect(c, -134, 42, 110, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('힐링 · 드라이브', -79, 58);
+            rrect(c, -134, 80, 180, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -134, 98, 130, 8, 4); c.fillStyle = '#E2E8F0'; c.fill();
+
+            // Floating Route Badge bottom-right
+            c.save();
+            c.shadowColor = 'rgba(14, 165, 233, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 22, 50, 148, 66, 18);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            c.fillStyle = '#0EA5E9'; c.beginPath(); c.arc(48, 83, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 48, 88);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, '코스 · 동선 추천', 70, 79, 92, 12.5, 10, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '당일치기 가이드', 70, 98, 92, 11, 9.5, '600');
+          }
 
         } else if (domainKey === 'ai_blog') {
           // Modern macOS Frosted Window + Glowing AI Prism Orb
@@ -30937,6 +30989,66 @@ async function triggerRealPublish(payloadData = null) {
           c.restore();
           c.fillStyle = '#1E293B'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText('사실 관계 요약', -50, 123);
+
+        } else if (/제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|공기청정기|가습기|인덕션|전기세|전기요금|소비전력|누진세|난방비|보일러|가전|습도/.test(String(topic || '').toLowerCase())) {
+          // Smart Home Appliance & Utility Efficiency Card (replaces coffee cup for appliance/energy topics!)
+          const isWaterTopic = /제습기|가습기|습도|세탁기|건조기/.test(String(topic || '').toLowerCase());
+          c.save();
+          c.shadowColor = 'rgba(37, 99, 235, 0.15)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
+          rrect(c, -144, -138, 250, 272, 24);
+          c.fillStyle = '#FFFFFF'; c.fill();
+          c.strokeStyle = '#DBEAFE'; c.lineWidth = 2; c.stroke();
+          c.restore();
+
+          // Top status pill
+          rrect(c, -118, -108, 124, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+          c.fillStyle = '#1D4ED8'; c.font = '800 11.5px Pretendard, sans-serif'; c.textAlign = 'center';
+          c.fillText('생활 가전 · 효율 체크', -56, -92);
+
+          // Central Eco/Efficiency Meter Gauge
+          c.strokeStyle = '#E2E8F0'; c.lineWidth = 11; c.lineCap = 'round';
+          c.beginPath(); c.arc(-20, -14, 48, Math.PI * 0.85, Math.PI * 2.15); c.stroke();
+          const gaugeGrad = c.createLinearGradient(-68, -14, 28, -14);
+          gaugeGrad.addColorStop(0, '#38BDF8'); gaugeGrad.addColorStop(0.55, '#2563EB'); gaugeGrad.addColorStop(1, '#10B981');
+          c.strokeStyle = gaugeGrad; c.lineWidth = 11;
+          c.beginPath(); c.arc(-20, -14, 48, Math.PI * 0.85, Math.PI * 1.82); c.stroke();
+          if (isWaterTopic) {
+            // Crisp blue droplet icon inside gauge
+            c.fillStyle = '#0EA5E9';
+            c.beginPath();
+            c.moveTo(-20, -40);
+            c.bezierCurveTo(-4, -18, 0, -4, -20, 6);
+            c.bezierCurveTo(-40, -4, -36, -18, -20, -40);
+            c.fill();
+          } else {
+            // Crisp lightning/energy bolt inside gauge
+            c.fillStyle = '#2563EB';
+            c.beginPath();
+            c.moveTo(-16, -38); c.lineTo(-30, -12); c.lineTo(-19, -12); c.lineTo(-24, 10); c.lineTo(-8, -16); c.lineTo(-19, -16); c.closePath(); c.fill();
+          }
+
+          // Clean checklist bars below gauge
+          [56, 86].forEach((ry, ri) => {
+            c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
+            c.beginPath(); c.arc(-106, ry, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 10px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('✓', -106, ry + 3.5);
+            rrect(c, -86, ry - 5, 146 - ri * 24, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
+          });
+
+          // Floating Efficiency Badge bottom-right
+          c.save();
+          c.shadowColor = 'rgba(16, 185, 129, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+          rrect(c, 26, 46, 146, 66, 18);
+          c.fillStyle = '#FFFFFF'; c.fill();
+          c.strokeStyle = '#A7F3D0'; c.lineWidth = 2; c.stroke();
+          c.restore();
+          c.fillStyle = '#10B981'; c.beginPath(); c.arc(52, 79, 14, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 52, 84);
+          c.fillStyle = '#0F172A'; c.textAlign = 'left';
+          fitTextLine(c, '요금 · 효율 점검', 74, 75, 90, 12.5, 10, '800');
+          c.fillStyle = '#64748B';
+          fitTextLine(c, '절약 팁 가이드', 74, 94, 90, 11, 9.5, '600');
 
         } else {
           // Warm Editorial Notebook + Ceramic Coffee Cup
@@ -31603,6 +31715,18 @@ async function triggerRealPublish(payloadData = null) {
             c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.2;
             c.beginPath(); c.moveTo(-r * 0.34, 0); c.lineTo(-r * 0.08, r * 0.28); c.lineTo(r * 0.38, -r * 0.26); c.stroke();
             break;
+          case 'droplet':
+            // Crisp sky-blue water/humidity droplet with glossy shine
+            c.fillStyle = '#38BDF8';
+            c.beginPath();
+            c.moveTo(0, -r * 0.88);
+            c.bezierCurveTo(r * 0.72, -r * 0.14, r * 0.82, r * 0.56, 0, r * 0.84);
+            c.bezierCurveTo(-r * 0.82, r * 0.56, -r * 0.72, -r * 0.14, 0, -r * 0.88);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            c.beginPath(); c.ellipse(-r * 0.22, r * 0.16, r * 0.13, r * 0.26, -0.35, 0, Math.PI * 2); c.fill();
+            break;
           case 'sparkle':
             // Crisp 4-point clean/optimization sparkle + mini companion sparkle
             c.fillStyle = '#38BDF8';
@@ -31767,7 +31891,7 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText('금리 · 혜택 비교', 694, 173);
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
           drawMiniIcon(c, 'money', 760, 232, 66);
-        } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|텍스트\s*변환|ai|gpt|요약/i.test(mainKeyword || ''))) {
+        } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록|gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b/i.test(mainKeyword || ''))) {
           // Cute smartphone + notification/photo/settings troubleshooting card (for KakaoTalk, notification, photo transfer, battery, app/OS fix)
           const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(mainKeyword || '');
           const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(mainKeyword || '') || (/카톡|카카오톡|메시지|채팅/i.test(mainKeyword || '') && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(mainKeyword || '')));
@@ -31826,27 +31950,55 @@ async function triggerRealPublish(payloadData = null) {
           });
           drawMiniIcon(c, 'gear', 368, 210, 54);
         } else if (sceneType === 'smartphone_ai') {
-          // Cute big smartphone with AI waveform & floating speech summary card
-          c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
-          c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
-          // Waveform bars
-          const bars = [26, 48, 72, 42, 64, 34, 52];
-          bars.forEach((bh, i) => {
-            c.fillStyle = i % 2 === 0 ? '#2563EB' : '#60A5FA';
-            rrect(c, 450 + i * 15, 168 - bh / 2, 10, bh, 5); c.fill();
-          });
-          c.fillStyle = '#2563EB'; rrect(c, 456, 226, 88, 28, 14); c.fill();
-          c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('AI 요약 ON', 500, 245);
-          // Floating summary note on right
-          c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
-          c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 76, 22, 11); c.fill();
-          c.fillStyle = '#1D4ED8'; c.font = '800 13px Pretendard, sans-serif'; c.fillText('텍스트 변환', 666, 158);
-          c.fillStyle = '#94A3B8';
-          rrect(c, 628, 178, 148, 12, 6); c.fill();
-          rrect(c, 628, 202, 124, 12, 6); c.fill();
-          rrect(c, 628, 226, 136, 12, 6); c.fill();
-          drawMiniIcon(c, 'mic', 368, 210, 56);
+          const isVoiceRecScene = /통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록/.test(mainKeyword || '');
+          if (!isVoiceRecScene && /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b|노션|자동화/i.test(mainKeyword || '')) {
+            // AI Prompt & Productivity Window + Glowing AI Orb (no microphone/voice waveform!)
+            c.fillStyle = '#FFFFFF'; rrect(c, 376, 86, 250, 198, 20); c.fill(); c.stroke();
+            ['#FB7185', '#FBBF24', '#34D399'].forEach((col, i) => {
+              c.fillStyle = col; c.beginPath(); c.arc(402 + i * 16, 108, 5, 0, Math.PI * 2); c.fill();
+            });
+            c.fillStyle = '#F1F5F9'; c.fillRect(376, 124, 250, 1.5);
+            c.fillStyle = '#DBEAFE'; rrect(c, 398, 140, 108, 22, 11); c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('AI 프롬프트 활용', 452, 155);
+            c.fillStyle = '#E2E8F0';
+            rrect(c, 398, 176, 180, 10, 5); c.fill();
+            rrect(c, 398, 196, 152, 10, 5); c.fill();
+            c.fillStyle = '#F8FAFC'; rrect(c, 398, 218, 206, 48, 12); c.fill();
+            c.strokeStyle = '#6366F1'; c.lineWidth = 3;
+            c.beginPath(); c.moveTo(414, 252); c.lineTo(468, 236); c.lineTo(520, 244); c.lineTo(584, 224); c.stroke();
+            // Floating AI Sparkle card on right
+            c.fillStyle = '#EFF6FF'; rrect(c, 648, 134, 174, 146, 20); c.fill(); c.stroke();
+            const orb = c.createLinearGradient(702, 152, 768, 218);
+            orb.addColorStop(0, '#6366F1'); orb.addColorStop(1, '#EC4899');
+            c.fillStyle = orb; c.beginPath(); c.arc(735, 186, 34, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 17px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('AI ✨', 735, 192);
+            c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('업무 자동화 · 설정', 735, 256);
+          } else {
+            // Cute big smartphone with AI waveform & floating speech summary card
+            c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
+            c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
+            // Waveform bars
+            const bars = [26, 48, 72, 42, 64, 34, 52];
+            bars.forEach((bh, i) => {
+              c.fillStyle = i % 2 === 0 ? '#2563EB' : '#60A5FA';
+              rrect(c, 450 + i * 15, 168 - bh / 2, 10, bh, 5); c.fill();
+            });
+            c.fillStyle = '#2563EB'; rrect(c, 456, 226, 88, 28, 14); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('AI 요약 ON', 500, 245);
+            // Floating summary note on right
+            c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
+            c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 76, 22, 11); c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 13px Pretendard, sans-serif'; c.fillText('텍스트 변환', 666, 158);
+            c.fillStyle = '#94A3B8';
+            rrect(c, 628, 178, 148, 12, 6); c.fill();
+            rrect(c, 628, 202, 124, 12, 6); c.fill();
+            rrect(c, 628, 226, 136, 12, 6); c.fill();
+            drawMiniIcon(c, 'mic', 368, 210, 56);
+          }
         } else if (sceneType === 'health_wellness') {
           c.fillStyle = '#FFFFFF'; rrect(c, 390, 106, 230, 176, 24); c.fill(); c.stroke();
           drawMiniIcon(c, 'heart', 462, 194, 72);
@@ -31855,13 +32007,34 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#FFFFFF'; rrect(c, 646, 138, 164, 136, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'shield', 728, 206, 68);
         } else if (sceneType === 'travel_trip') {
-          // Airplane + suitcase + ticket
-          c.fillStyle = '#FFFFFF';
-          c.beginPath(); c.arc(460, 132, 36, 0, Math.PI * 2); c.arc(500, 122, 44, 0, Math.PI * 2); c.arc(544, 136, 32, 0, Math.PI * 2); c.fill();
-          drawMiniIcon(c, 'plane', 506, 130, 88);
-          c.fillStyle = '#FACC15'; rrect(c, 620, 148, 118, 136, 18); c.fill(); c.stroke();
-          c.fillStyle = '#64748B'; rrect(c, 656, 114, 46, 36, 8); c.stroke();
-          c.fillStyle = '#EF4444'; rrect(c, 646, 184, 66, 28, 8); c.fill(); c.stroke();
+          const isFlightScene = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(mainKeyword || '');
+          if (isFlightScene) {
+            // Airplane + suitcase + ticket
+            c.fillStyle = '#FFFFFF';
+            c.beginPath(); c.arc(460, 132, 36, 0, Math.PI * 2); c.arc(500, 122, 44, 0, Math.PI * 2); c.arc(544, 136, 32, 0, Math.PI * 2); c.fill();
+            drawMiniIcon(c, 'plane', 506, 130, 88);
+            c.fillStyle = '#FACC15'; rrect(c, 620, 148, 118, 136, 18); c.fill(); c.stroke();
+            c.fillStyle = '#64748B'; rrect(c, 656, 114, 46, 36, 8); c.stroke();
+            c.fillStyle = '#EF4444'; rrect(c, 646, 184, 66, 28, 8); c.fill(); c.stroke();
+          } else {
+            // Domestic trip scenic hills + route pin + travel map card (no airplane!)
+            c.fillStyle = '#FFFFFF'; rrect(c, 378, 92, 232, 188, 22); c.fill(); c.stroke();
+            rrect(c, 396, 110, 196, 108, 14);
+            const tsg = c.createLinearGradient(396, 110, 592, 218);
+            tsg.addColorStop(0, '#BAE6FD'); tsg.addColorStop(1, '#DCFCE7');
+            c.fillStyle = tsg; c.fill();
+            c.fillStyle = '#FDE047'; c.beginPath(); c.arc(556, 136, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#34D399';
+            c.beginPath(); c.moveTo(396, 218); c.quadraticCurveTo(462, 162, 528, 218); c.closePath(); c.fill();
+            c.fillStyle = '#10B981';
+            c.beginPath(); c.moveTo(476, 218); c.quadraticCurveTo(542, 152, 592, 218); c.closePath(); c.fill();
+            c.fillStyle = '#2563EB'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('힐링 · 드라이브 코스', 494, 254);
+            c.fillStyle = '#EFF6FF'; rrect(c, 634, 134, 182, 146, 20); c.fill(); c.stroke();
+            drawMiniIcon(c, 'sun', 725, 192, 66);
+            c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('주말 나들이 추천', 725, 254);
+          }
         } else if (sceneType === 'weather_daily') {
           drawMiniIcon(c, 'sun', 474, 152, 92);
           c.save();
@@ -32659,14 +32832,16 @@ async function triggerRealPublish(payloadData = null) {
               return [trimSafe(c0, 12), trimSafe(c1, 14), trimSafe(c2, 16)];
             })
           : [['핵심 기준', '기본 조건', '세부 확인'], ['활용도', '일반 수준', '맞춤 적용'], ['유의점', '사전 점검', '공식 확인']];
+        const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(safeTopic);
+        const isAiToolTopic = /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b/i.test(safeTopic) && !/통화|녹음|음성|음질/.test(safeTopic);
         const instantP3Icons = instantScene === 'social_issue'
           ? ['news', 'alarm', 'gavel']
           : ((instantScene === 'health_wellness')
             ? ['heart', 'shield', 'check']
             : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
-              ? ['phone', 'gear', 'shield']
+              ? (isAiToolTopic ? ['gear', 'sparkle', 'check'] : ['phone', 'gear', 'shield'])
               : (instantScene === 'travel_trip'
-                ? ['plane', 'calendar', 'check']
+                ? (isFlightTravel ? ['plane', 'calendar', 'check'] : ['sun', 'clock', 'star'])
                 : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')
                   ? ['bank', 'star', 'shield']
                   : (instantScene === 'weather_daily' ? ['sun', 'calendar', 'check'] : ['sparkle', 'star', 'check'])))));
@@ -32678,8 +32853,10 @@ async function triggerRealPublish(payloadData = null) {
             : (instantScene === 'health_wellness'
               ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
               : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
-                ? ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인']
-                : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])));
+                ? (isAiToolTopic ? ['맞춤형 지침 설정', '구체적 프롬프트', '사실 여부 재검증', '기밀 입력 주의'] : ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인'])
+                : (instantScene === 'travel_trip' && !isFlightTravel
+                  ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
+                  : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인']))));
         const instantPoster = {
           category_badge: instantCatBadge,
           speech_bubble: instantScene === 'social_issue' ? `${instantShortKw},\n무슨 사건일까?` : `${instantShortKw},\n어떻게 활용할까?`,
