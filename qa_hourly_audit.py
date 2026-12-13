@@ -199,6 +199,8 @@ def audit_image_content_alignment(topic: str, title: str, h2s: list, plain_excer
 def run_audit():
     env = os.environ.copy()
     env["PORT"] = str(PORT)
+    env["NO_BROWSER"] = "1"
+    env["DISABLE_HOURLY_RESEARCH_DAEMON"] = "1"
     base_url = f"http://127.0.0.1:{PORT}"
     srv = subprocess.Popen(
         [sys.executable, BOT_PATH, "--web"],
@@ -314,7 +316,7 @@ def run_audit():
             report["issues_found"].append(f"SEO 점수 미달(red): {report['seo'].get('total_score')}점 ({report['seo'].get('grade_desc', '')})")
 
         # 4. Fact-Check
-        fc = post_json(f"{base_url}/api/article/factcheck", {"html": html, "topic": topic, "title": title}, timeout=40)
+        fc = post_json(f"{base_url}/api/article/factcheck", {"html": html, "topic": topic, "title": title}, timeout=55)
         report["factcheck"] = {
             "score": fc.get("overall_score"),
             "verdict": fc.get("overall_verdict"),
@@ -361,14 +363,17 @@ def run_audit():
                     html,
                 )
                 time.sleep(2.0)
-                # Wait up to 15s for async AI 6-panel One-Page Poster upgrade to finish
-                for _ in range(30):
+                # Wait up to 22s for async AI 6-panel One-Page Poster upgrade to finish
+                poster_upgraded = False
+                for _ in range(44):
                     upgraded = driver.execute_script(
                         "return !!document.querySelector('[data-poster-upgraded=\"1\"]') || document.querySelectorAll('#preview-body [data-media-injected]').length >= 3;"
                     )
                     if upgraded:
+                        poster_upgraded = bool(driver.execute_script("return !!document.querySelector('[data-poster-upgraded=\"1\"]');"))
                         break
                     time.sleep(0.5)
+                report["poster_upgraded"] = poster_upgraded
                 time.sleep(0.6)
 
                 report["quality_bar"] = driver.execute_script(

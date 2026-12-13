@@ -601,6 +601,14 @@ class DatabaseManager:
                     "원고 생성 시 반드시 마지막 마무리 문단(종결어미/문장부호)과 최외곽 </div>까지 완전히 끝내고, </div> 누락·문장 미완결 응답은 즉시 다음 모델로 재시도",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 문구 잘림 · 약어 대문자 · 일반 상투어",
+                    "포스터 1차/폴백 렌더링에서 '예산과'·'업무나'·'이동 시간이 2시간'처럼 조사·수식어 끝 잘림이 남거나 'ktx'/'lg' 소문자 약어 및 비정책 주제에 '기한과 절차를' 상투어가 출력됨",
+                    "포스터 텍스트는 조사(과/와/나/이나)·관형형 끝 잘림 없이 완결 명사구로 정리하고, KTX·SRT·LG·AI 등 약어는 대문자로 정규화하며, 비정책 비교 글에 '어떻게 활용할까?'/'기한과 절차를' 상투어를 쓰지 않음",
+                    "기한과 절차를",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2031,8 +2039,18 @@ class AgentLeeWriter:
         html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)
         html = re.sub(r"__([^_<\n]{1,120}?)__", r"<strong>\1</strong>", html)
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
-        # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등) 자동 정화
+        # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등) 및 텍스트 노드 소문자 약어(lg/ktx/srt/ai) 정화
         html = re.sub(r"([가-힣])\s+[Uu]se\s+([가-힣])", r"\1 사용 \2", html)
+        _acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "ios": "iOS"}
+        def _fix_text_node(m_txt):
+            seg = m_txt.group(1)
+            return ">" + re.sub(
+                r"(?<![A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|cma|etf|irp|isa|ios)(?=$|[\s,.)!?:·~]|[가-힣])",
+                lambda mm: _acr_map.get(mm.group(1).lower(), mm.group(1)),
+                seg,
+                flags=re.I
+            ) + "<"
+        html = re.sub(r">([^<]+)<", _fix_text_node, html)
         # style 속성 내 깨진 한글 토큰(예: 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
         html = re.sub(r'style="([^"]*)"', lambda m: 'style="' + re.sub(r';\s*font-[가-힣\s]+', '', m.group(1)).replace('#e527eb', '#e5e7eb') + '"', html)
 
@@ -5542,13 +5560,13 @@ class ArticleFactCheckEngine:
   ]
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {"temperature": 0.25, "maxOutputTokens": 2500}
-                    }, timeout=20)
+                    }, timeout=12)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -5895,6 +5913,8 @@ class InfographicPosterDataEngine:
         low = (topic or "").lower()
         if AgentKimPlanner.is_social_issue_topic(low):
             return ("social_issue", "사회 · 이슈 브리핑")
+        if any(w in low for w in ["대법관", "헌법재판관", "사법부", "국회의원", "국회", "청문회", "국무총리", "법무부", "헌법재판소"]):
+            return ("public_brief", "공공 · 사법 브리핑")
         if any(w in low for w in ["파킹통장", "파킹"]):
             return ("parking_finance", "금융 · 재테크")
         if any(w in low for w in ["청년도약", "청년미래"]):
@@ -6049,12 +6069,21 @@ class InfographicPosterDataEngine:
             ("가벼운운전", "가벼운 운전"),
             ("풍경감상", "풍경 감상"),
             ("힐링충전", "힐링 충전"),
+            ("임기정년", "임기·정년"),
+            ("임용자격", "임용 자격"),
         ]
         for old, new in repls:
             s = s.replace(old, new)
         # 음절 누락 오탈자 보정 (예: '방치된 세기라면' -> '방치된 세탁기라면', '21세기' 등은 보존)
         s = re.sub(r"(방치된|오래된|통돌이|드럼|일반|가정용|우리\s*집)\s*세기(?=$|[\s,.)!?:]|라면|에서|의|를|가|는|에|도)", r"\1 세탁기", s)
         s = re.sub(r"(?<![0-9A-Za-z가-힣])세기(?=\s*(?:내부|청소|통세척|통살균|기종|배수|고무|패킹))", "세탁기", s)
+        acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "ios": "iOS", "usb": "USB", "pdf": "PDF", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "sns": "SNS", "qr": "QR", "tv": "TV", "pc": "PC"}
+        s = re.sub(
+            r"(?<![A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|ios|usb|pdf|cma|etf|irp|isa|sns|qr|tv|pc)(?=$|[\s,.)!?:·~]|[가-힣])",
+            lambda mm: acr_map.get(mm.group(1).lower(), mm.group(1)),
+            s,
+            flags=re.I
+        )
         return s
 
     @classmethod
@@ -6226,7 +6255,7 @@ class InfographicPosterDataEngine:
         blob = json.dumps(poster or {}, ensure_ascii=False)
         is_tier_topic = bool(re.search(r"요금제|멤버십|트림|등급|옵션|구독|플랜", topic or ""))
         if not is_tier_topic:
-            for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식", "가성비 우수"]:
+            for w in ["기본형", "실속형", "맞춤형", "기본 방식", "추천 방식"]:
                 if w in blob and w not in (plain_text or ""):
                     return True
         return False
@@ -6679,6 +6708,11 @@ class InfographicPosterDataEngine:
   * `panel4`: 사건 전개 또는 주요 팩트 4가지 (단, 본문 문장을 중간에서 자르지 말고 완결 명사구로!)
   * `panel5`: 꼭 짚어볼 핵심 쟁점 4가지 + 판결/경과 요약
   * `panel6`: 제도적 시사점·피해 예방 또는 사건 핵심 요약 (예: badge_top="핵심 브리핑", badge_big="사건 요약", badge_sub="(보도 기준)")"""
+        elif scene_type == "public_brief":
+            scene_extra_guide = """
+- **[공공·사법·헌법기관 브리핑 전용 지침]**:
+  * 대법관·헌법재판관·국회·제도 등 공공/사법 제도 정보 글입니다.
+  * **절대로** 범죄 사건 문구('사건 발단', '수사·쟁점')나 시험 문구('응시 연령', '원서 접수')를 쓰지 말고, '임용 자격'·'최소 연령'·'추천·임명 절차' 등 공식 제도 용어만 사용하세요!"""
         elif scene_type == "travel_trip" and any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"]):
             scene_extra_guide = """
 - **[열차·교통·승차권 비교 전용 지침]**:
@@ -6783,7 +6817,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.1-flash-lite-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -6793,7 +6827,7 @@ class InfographicPosterDataEngine:
                             "maxOutputTokens": 4096,
                             "responseMimeType": "application/json"
                         }
-                    }, timeout=11)
+                    }, timeout=10)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -8678,16 +8712,17 @@ def run_web_dashboard(port: int = 8080):
 
 
 
-    # 로컬 PC 환경에서만 브라우저 자동 실행 (Railway/리눅스 헤드리스 서버에서는 생략)
-
-    if not app.config.HEADLESS and not os.getenv("RAILWAY_ENVIRONMENT"):
-
+    # 로컬 PC 수동 기본 포트(8080) 실행 시에만 브라우저 자동 실행 (QA 테스트 포트·NO_BROWSER·Railway에서는 절대 팝업 안 띄움!)
+    no_browser = (
+        os.getenv("NO_BROWSER", "").strip().lower() in ("1", "true", "yes")
+        or os.getenv("DISABLE_BROWSER_OPEN", "").strip().lower() in ("1", "true", "yes")
+        or "--no-browser" in sys.argv
+        or active_port != 8080
+    )
+    if not no_browser and not app.config.HEADLESS and not os.getenv("RAILWAY_ENVIRONMENT"):
         try:
-
             webbrowser.open_new_tab(url)
-
         except Exception:
-
             pass
 
 
