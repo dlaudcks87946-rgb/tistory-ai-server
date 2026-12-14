@@ -30977,10 +30977,54 @@ async function triggerRealPublish(payloadData = null) {
 
         } else if (domainKey === 'travel') {
           const tLower = String(topic || '').toLowerCase();
-          const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(tLower);
-          const isRailMobility = !isFlightTravel && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|운임/.test(tLower);
-          const isTrafficRule = !isFlightTravel && !isRailMobility && /주정차|운전|면허|단속|과태료|교통/.test(tLower);
-          if (isFlightTravel) {
+          const isTravelSim = /이심|esim|유심|usim|로밍|와이파이\s*도시락|포켓와이파이/.test(tLower);
+          const isFlightTravel = !isTravelSim && /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|교토|삿포로|오키나와|베트남|다낭|나트랑|태국|방콕|대만|타이베이|유럽|미국|괌|사이판|발리|싱가포르|홍콩/.test(tLower);
+          const isRailMobility = !isTravelSim && !isFlightTravel && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|운임/.test(tLower);
+          const isTrafficRule = !isTravelSim && !isFlightTravel && !isRailMobility && /주정차|운전|면허|단속|과태료|교통/.test(tLower);
+          if (isTravelSim) {
+            // Travel eSIM / USIM / Roaming Comparison Card
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+            rrect(c, -152, -132, 286, 254, 24);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+
+            rrect(c, -134, -112, 250, 44, 14); c.fillStyle = '#0284C7'; c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('TRAVEL DATA · ROAMING', -9, -85);
+
+            [
+              { x: -134, lbl: 'eSIM', sub: 'QR 즉시설치', bg: '#EFF6FF', col: '#1D4ED8', bd: '#93C5FD' },
+              { x: -46, lbl: 'USIM', sub: '교체 · 가성비', bg: '#F8FAFC', col: '#334155', bd: '#CBD5E1' },
+              { x: 42, lbl: '로밍', sub: '번호유지', bg: '#F0FDF4', col: '#15803D', bd: '#86EFAC' }
+            ].forEach((bx) => {
+              rrect(c, bx.x, -52, 76, 76, 14); c.fillStyle = bx.bg; c.fill();
+              c.strokeStyle = bx.bd; c.lineWidth = 1.5; c.stroke();
+              c.fillStyle = bx.col; c.font = '900 13.5px Pretendard, sans-serif'; c.textAlign = 'center';
+              c.fillText(bx.lbl, bx.x + 38, -22);
+              c.fillStyle = '#64748B'; c.font = '700 10.5px Pretendard, sans-serif';
+              c.fillText(bx.sub, bx.x + 38, 2);
+            });
+
+            rrect(c, -134, 42, 118, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('해외 데이터 비교', -75, 58);
+            rrect(c, -134, 80, 180, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
+            rrect(c, -134, 98, 130, 8, 4); c.fillStyle = '#E2E8F0'; c.fill();
+
+            c.save();
+            c.shadowColor = 'rgba(14, 165, 233, 0.24)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 22, 50, 148, 66, 18); c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BAE6FD'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            c.fillStyle = '#0EA5E9'; c.beginPath(); c.arc(48, 83, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 48, 88);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, '이심·유심·로밍', 70, 79, 92, 12.5, 10, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '여행 데이터 선택', 70, 98, 92, 11, 9.5, '600');
+          } else if (isFlightTravel) {
             // Boarding Pass + Passport + Flight Path Arc
             c.save();
             c.rotate(-0.06);
@@ -31449,13 +31493,14 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText(line, 72, ly);
         });
 
-        // Clean real lead subtitle from article (pick a complete sentence, never cut mid-clause like '~는데')
+        // Clean real lead subtitle from article (pick a complete sentence, never cut mid-clause or greeting fragment)
         const subY = startY + titleLines.length * lineH + 22;
         const rawLead = (leadText || '핵심 기준부터 실전 체크포인트까지 한눈에 보기 쉽게 정리했습니다.').replace(/\s+/g, ' ').trim();
         const leadSents = rawLead.split(/(?<=[.!?])\s+/).filter(Boolean);
-        let subText = rawLead;
+        const nonGreetSents = leadSents.filter(s => !/^(?:안녕하세요|반갑습니다)/.test(s));
+        let subText = (nonGreetSents[0] && nonGreetSents[0].length >= 14) ? nonGreetSents[0] : rawLead;
         if (subText.length > 52) {
-          const bestSent = leadSents.find(s => s.length >= 16 && s.length <= 70);
+          const bestSent = nonGreetSents.find(s => s.length >= 16 && s.length <= 70) || leadSents.find(s => s.length >= 16 && s.length <= 70);
           if (bestSent) {
             subText = bestSent;
           }
@@ -31468,14 +31513,20 @@ async function triggerRealPublish(payloadData = null) {
           subLines = wrapLines(c, subText, 595, 2);
           if (!subLines.length || !subLines[subLines.length - 1].endsWith('…')) break;
         }
-        if (subLines.length && subLines[subLines.length - 1].endsWith('…')) {
+        if ((subLines.length && subLines[subLines.length - 1].endsWith('…')) || /^(?:안녕하세요|반갑습니다)/.test(subText)) {
           const incompleteClauseTail = /(?:는데|인데|지만|해서|하여|하며|하면|되면|거나|도록|므로|니까|거든|면서|다가|이고|하고|였고|으며|듯이|려고|러|고)$/;
           const clauseParts = subText.split(/,\s+/).map(p => p.trim()).filter(Boolean);
-          const cleanClause = clauseParts.find(p => p.length >= 14 && p.length <= 48 && !incompleteClauseTail.test(p));
+          const cleanClause = clauseParts.find(p =>
+            !/^(?:안녕하세요|반갑습니다)/.test(p)
+            && p.length >= 14
+            && p.length <= 48
+            && !incompleteClauseTail.test(p)
+            && /(?:[.!?]|요|다|죠|니다)$/.test(p)
+          );
           if (cleanClause) {
             subText = cleanClause;
           } else {
-            subText = '핵심 원인부터 해결 기준까지 한눈에 알기 쉽게 정리했습니다.';
+            subText = '핵심 기준부터 실전 관리 포인트까지 한눈에 알기 쉽게 정리했습니다.';
           }
           subSz = 18.5;
           c.font = `500 ${subSz}px Pretendard, -apple-system, sans-serif`;
@@ -32392,10 +32443,31 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#FFFFFF'; rrect(c, 646, 138, 164, 136, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'shield', 728, 206, 68);
         } else if (sceneType === 'travel_trip') {
-          const isFlightScene = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(sceneText);
-          const isRailScene = !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(sceneText);
-          const isTrafficScene = !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(sceneText);
-          if (isFlightScene) {
+          const isTravelSimScene = /이심|esim|유심|usim|로밍|와이파이\s*도시락|포켓와이파이/i.test(sceneText);
+          const isFlightScene = !isTravelSimScene && /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩/.test(sceneText);
+          const isRailScene = !isTravelSimScene && !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(sceneText);
+          const isTrafficScene = !isTravelSimScene && !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(sceneText);
+          if (isTravelSimScene) {
+            c.fillStyle = '#FFFFFF'; rrect(c, 376, 120, 236, 166, 20); c.fill(); c.stroke();
+            c.fillStyle = '#0284C7'; rrect(c, 376, 120, 236, 38, 20); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('eSIM · 유심 · 로밍', 494, 145);
+            [
+              { x: 392, t: 'eSIM', s: 'QR설치', bg: '#EFF6FF', col: '#1D4ED8' },
+              { x: 462, t: '유심', s: '가성비', bg: '#F1F5F9', col: '#334155' },
+              { x: 532, t: '로밍', s: '간편함', bg: '#F0FDF4', col: '#15803D' }
+            ].forEach((bx) => {
+              rrect(c, bx.x, 170, 62, 66, 12); c.fillStyle = bx.bg; c.fill();
+              c.fillStyle = bx.col; c.font = '900 13px Pretendard, sans-serif'; c.fillText(bx.t, bx.x + 31, 198);
+              c.fillStyle = '#64748B'; c.font = '700 11px Pretendard, sans-serif'; c.fillText(bx.s, bx.x + 31, 220);
+            });
+            c.fillStyle = '#1E40AF'; c.font = '800 12.5px Pretendard, sans-serif';
+            c.fillText('해외 데이터 한눈에 비교', 494, 266);
+            c.fillStyle = '#EFF6FF'; rrect(c, 634, 134, 182, 146, 20); c.fill(); c.stroke();
+            drawMiniIcon(c, 'phone', 725, 192, 64);
+            c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
+            c.fillText('해외여행 통신 가이드', 725, 254);
+          } else if (isFlightScene) {
             // Airplane + suitcase + ticket
             c.fillStyle = '#FFFFFF';
             c.beginPath(); c.arc(460, 132, 36, 0, Math.PI * 2); c.arc(500, 122, 44, 0, Math.PI * 2); c.arc(544, 136, 32, 0, Math.PI * 2); c.fill();
@@ -33275,7 +33347,12 @@ async function triggerRealPublish(payloadData = null) {
           }
           if (instantScene === 'smartphone_ai' || instantScene === 'mobile_fix') return 'IT · 디지털 꿀팁';
           if (instantScene === 'health_wellness') return '건강 · 생활습관';
-          if (instantScene === 'travel_trip') return /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실|주정차|면허/i.test(safeTopic) ? '교통 · 이동 꿀팁' : '여행 · 나들이';
+          if (instantScene === 'travel_trip') {
+            if (/이심|esim|유심|usim|로밍/i.test(safeTopic)) return '해외여행 · 통신 꿀팁';
+            if (/ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실|주정차|면허/i.test(safeTopic)) return '교통 · 이동 꿀팁';
+            if (/비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩/i.test(safeTopic)) return '항공 · 여행 꿀팁';
+            return '여행 · 나들이';
+          }
           if (instantScene === 'shopping_living') return isApplianceInstant ? '생활 · 가전' : '생활 · 핵심정리';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드/i.test(safeTopic)) return '정책 · 교통할인';
           if (/증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(safeTopic)) return '정책 · 세무금융';
@@ -33329,7 +33406,7 @@ async function triggerRealPublish(payloadData = null) {
               return [trimSafe(c0, 12), trimSafe(c1, 14), trimSafe(c2, 16)];
             })
           : [['핵심 기준', '기본 조건', '세부 확인'], ['활용도', '일반 수준', '맞춤 적용'], ['유의점', '사전 점검', '공식 확인']];
-        const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(safeTopic);
+        const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩|이심|esim|유심|usim|로밍/i.test(safeTopic);
         const isRailTravel = !isFlightTravel && /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic);
         const isAiToolTopic = /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b/i.test(safeTopic) && !/통화|녹음|음성|음질/.test(safeTopic);
         const isPcTopicInstant = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/i.test(safeTopic) || /(?:^|[^a-z])pc(?:[^a-z]|$)/i.test(safeTopic)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/i.test(safeTopic);
@@ -33357,7 +33434,9 @@ async function triggerRealPublish(payloadData = null) {
                   ? ['공식 예매 앱 확인', '할인·마일리지 적용', '좌석 위치 미리 지정', '변경·취소 수수료']
                   : (instantScene === 'travel_trip' && !isFlightTravel
                     ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
-                    : ['공식 포털·앱', '세부 기준 점검', '필요 서류·준비물', '최신 공지 확인'])))));
+                    : (isApplianceInstant
+                      ? ['정품·호환 부품 확인', '권장 교체·세척 주기', '전원 분리 후 관리', '공식 고객센터 안내']
+                      : ['정확한 사용 방법', '세부 기준 점검', '주의할 예외 상황', '공식 안내 확인']))))));
         const isCompareIntent = /비교|차이|추천|순위|top|best/i.test(safeTopic);
         const instantSubHeadRaw = normAcr(rawH2Texts[0] || safeTopic);
         const instantSubHead = instantSubHeadRaw.length <= 32

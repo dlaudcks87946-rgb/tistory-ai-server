@@ -1561,7 +1561,7 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
+            models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -1874,7 +1874,7 @@ class AgentLeeWriter:
             category_specific_guide = """- [여행/항공/철도·교통 전문 지침]:
   1) 최신 규정이나 교통·이용 팁(기내 반입 vs 위탁 수하물, 열차 좌석 배열 1x2·2x2 및 요금·혜택 비교, 예매 꿀팁 등)을 표로 깔끔하게 정리하세요.
   2) 현장에서 시간과 비용을 아끼는 실전 노하우와 흔한 실수 대처법을 상세히 안내하세요.
-  3) **[사실 정확성 엄수]**: KTX 특실 등의 제공 서비스는 실제로 존재하는 품목(생수, 견과류·쿠키 간식 키트, 물티슈, 일부 열차 요청 시 수면안대/귀마개 등)만 적고, '눈 마사지기 대여'처럼 공식 제공되지 않는 대여·편의 서비스를 절대 지어내지 마세요."""
+  3) **[사실 정확성 엄수]**: KTX 특실 등의 제공 서비스는 현재 공식 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈 등 — 열차·시점에 따라 구성 변동 가능)만 적고, '눈 마사지기 대여'나 '수면 안대·귀마개 제공'처럼 현재 공식 제공되지 않는 품목·대여 서비스를 절대 지어내지 마세요."""
 
         elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "미닉스"]):
             section_style_guide = """- [키워드 맞춤 구성 — 살림·생활 꿀팁형]:
@@ -1957,7 +1957,7 @@ class AgentLeeWriter:
    - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
-   - 마크다운 코드블록(```html)이나 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 **2,300자~3,000자**가 되도록 **4개의 각 소제목(`<h2>`) 아래마다 최소 3개 문단(`<p>`) 이상 + 구체적인 수치·실제 사례·비교표(`<table>`) 1개 이상·Q&A 2~3개**를 풍성하고 밀도 있게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
+   - 마크다운 코드블록(```html)이나 `<img>` 태그(외부 이미지·아이콘 URL 포함), 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 **2,300자~3,000자**가 되도록 **4개의 각 소제목(`<h2>`) 아래마다 최소 3개 문단(`<p>`) 이상 + 구체적인 수치·실제 사례·비교표(`<table>`) 1개 이상·Q&A 2~3개**를 풍성하고 밀도 있게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
 
         # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
         if engine == "claude" and ClaudeApiBridge.is_configured():
@@ -1972,8 +1972,8 @@ class AgentLeeWriter:
         if not api_key:
             return None
 
-        # 검증된 초고속 정상 응답 모델 순서 (lite 고속 생성 우선 + 미완성/분량 부족/429 시 즉시 다음 모델 폴백)
-        models = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
+        # 검증된 초고속 정상 응답 모델 순서 (3.1-flash-lite 우선 + 미완성/분량 부족/503 시 즉시 다음 모델 폴백)
+        models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
         best_complete_html = None
         best_complete_len = 0
         best_truncated_html = None
@@ -2182,9 +2182,9 @@ class AgentLeeWriter:
                 if last_p_txt and not re.search(r'(?:[.!?…"”’\')~]|다|요|죠|까|네|군)\s*$', last_p_txt):
                     closing_p = f'<p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333; font-size: 15.5px;">오늘 정리해 드린 {clean_topic} 핵심 내용이 조금이나마 도움이 되셨길 바라요. 궁금한 점은 댓글로 편하게 남겨주세요!</p>'
                     html = html[:m_tail.start()] + closing_p + '\n</div>'
-        # 더미 외부 사진 태그가 섞여 있으면 깔끔히 제거 (프론트엔드 에디토리얼 PNG 스튜디오에서 고화질 매거진 PNG로 렌더링)
-        html = re.sub(r'<figure[^>]*>.*?(?:unsplash\.com|pollinations\.ai|picsum\.photos).*?</figure>', '', html, flags=re.IGNORECASE | re.DOTALL)
-        html = re.sub(r'<img[^>]*(?:unsplash\.com|pollinations\.ai|picsum\.photos)[^>]*>', '', html, flags=re.IGNORECASE | re.DOTALL)
+        # 더미 외부 사진 및 임의 외부 아이콘 태그가 섞여 있으면 깔끔히 제거 (프론트엔드 에디토리얼 PNG 스튜디오에서 고화질 매거진 PNG로 렌더링)
+        html = re.sub(r'<figure[^>]*>.*?(?:unsplash\.com|pollinations\.ai|picsum\.photos|flaticon\.com).*?</figure>', '', html, flags=re.IGNORECASE | re.DOTALL)
+        html = re.sub(r'<img[^>]*src=["\']https?://[^>]*>', '', html, flags=re.IGNORECASE | re.DOTALL)
         return html
 
     @staticmethod
@@ -2572,220 +2572,147 @@ class AgentLeeWriter:
 
 
 
-        # 관련 접수처 자동 추정 (폴백용)
+        # 주제 맞춤형 안전한 폴백 집필 (가명/금리/서류 오삽입 및 딱딱한 문체 완전 방지)
+        def _josa_eul(word: str) -> str:
+            w = (word or "").strip()
+            if not w:
+                return "을"
+            ch = w[-1]
+            if "가" <= ch <= "힣":
+                return "을" if (ord(ch) - 0xAC00) % 28 != 0 else "를"
+            return "을"
 
-        portal_name = "공식 웹사이트 및 고객지원센터"
+        is_fin_fb = any(w in low_topic for w in ['금리', '통장', '적금', '예금', '대출', '연금', '재테크', '주식', '투자', 'cma', '청약', '세금', '연말정산', '환급', '지원금', '보조금', '보험', '건강보험', '피부양자', '복지', '월세'])
+        is_tech_fb = any(w in low_topic for w in ['아이폰', '갤럭시', '스마트폰', '배터리', '카톡', '카카오톡', '통화', '녹음', '윈도우', '맥북', '와이파이', '블루투스', 'ai', 'gpt', '설정', '오류'])
+        is_appliance_fb = any(w in low_topic for w in ['공기청정기', '필터', '제습기', '에어컨', '세탁기', '건조기', '냉장고', '청소기', '로봇청소기', '가습기', '식기세척기', '음식물처리기', '가전'])
 
+        portal_name = "제조사 공식 홈페이지 및 고객지원센터" if (is_appliance_fb or is_tech_fb) else "공식 홈페이지 및 안내 채널"
         if any(w in low_topic for w in ['취득세', '재산세', '자동차세', '양도세', '세금', '감면', '지방세']):
-
             portal_name = "위택스(wetax.go.kr) 또는 서울시 이택스(etax.seoul.go.kr)"
-
         elif any(w in low_topic for w in ['청년', '지원금', '도약계좌', '복지', '월세']):
-
             portal_name = "복지로(bokjiro.go.kr) 및 정부24(gov.kr)"
-
         elif any(w in low_topic for w in ['전기', '한전']):
-
             portal_name = "한전ON(online.kepco.co.kr)"
-
         elif any(w in low_topic for w in ['월세', '주택', '대출', '디딤돌', '버팀목']):
-
             portal_name = "기금e든든(enhuf.molit.go.kr) 또는 LH청약플러스"
 
-
+        topic_eul = f"{clean_topic}{_josa_eul(clean_topic)}"
+        if is_fin_fb:
+            criteria_hint = "금리·한도·우대조건 등 가장 중요하게 보는 기준"
+            prep_item = "본인 인증 수단 및 관련 증빙 서류"
+            prep_tip = "공식 앱 사전 기준 확인"
+            hidden_tip = "겉으로 보이는 숫자만 보지 말고 우대조건이나 적용 한도, 기간도 함께 살펴보세요."
+        elif is_appliance_fb:
+            criteria_hint = "사용 환경·교체 주기·관리 편의성 등 핵심 기준"
+            prep_item = "사용 중인 제품 모델명 및 정품 소모품 규격"
+            prep_tip = "전원 분리 후 안전한 관리"
+            hidden_tip = "제조사 권장 주기만 보지 말고 사용 시간과 실내 환경에 맞춰 함께 점검해 보세요."
+        elif is_tech_fb:
+            criteria_hint = "기기 OS 버전·권한 설정·저장공간 등 핵심 기준"
+            prep_item = "기기 OS 최신 업데이트 및 앱 권한 확인"
+            prep_tip = "설정 변경 전 백업 권장"
+            hidden_tip = "기본 메뉴만 보지 말고 백그라운드 제한이나 세부 권한 옵션도 함께 확인해 보세요."
+        else:
+            criteria_hint = "가격·편의성·사용 목적 등 나에게 맞는 핵심 기준"
+            prep_item = "사용 환경 및 모델·세부 규격 확인"
+            prep_tip = "공식 안내처 기준 확인"
+            hidden_tip = "겉으로 보이는 정보만 보지 말고 세부 조건이나 실제 사용 환경도 함께 살펴보세요."
 
         html_content = f"""
+<div class="tistory-content-wrapper" style="line-height: 1.95; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #222222; font-size: 16px;">
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;"><strong>{title}</strong> 때문에 어디서부터 살펴봐야 할지 막막하셨죠? 핵심 기준부터 실제 활용 시 꼭 확인해야 할 포인트까지 한눈에 보기 쉽게 정리해 드릴게요.</p>
 
-<div class="tistory-content-wrapper" style="line-height: 1.85; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #333;">
-
-    <p style="font-size: 16px;">안녕하세요! 오늘은 많은 분들이 궁금해하시는 <strong>{title}</strong>에 대해 실제 누구나 쉽게 따라 할 수 있도록 <strong>[핵심 요약 + 단계별 실천 가이드 + 필수 주의사항 + 자주 묻는 질문 FAQ]</strong>까지 실무 관점에서 꼼꼼하게 정리해 드립니다.</p>
-
-    
-
-    <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 18px; margin: 24px 0; border-radius: 8px;">
-
-        <p style="margin: 0 0 8px 0; font-weight: bold; color: #15803d; font-size: 16px;">📌 {clean_topic} 핵심 3줄 요약</p>
-
-        <ul style="margin: 0; padding-left: 20px; color: #166534; font-size: 14px;">
-
-            <li><strong>주요 핵심:</strong> <strong>{portal_name}</strong> 등을 활용하여 공식 정보와 최신 기준을 먼저 확인하는 것이 필수입니다.</li>
-
-            <li><strong>적용 혜택:</strong> 세부 조건 충족 시 실질적인 시간 절약과 비용 절감 혜택을 극대화할 수 있습니다.</li>
-
-            <li><strong>활용 팁:</strong> 핵심 요약과 주의할 점을 먼저 살펴두면 훨씬 수월하게 이해하고 활용할 수 있습니다.</li>
-
+    <div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">
+        <p style="margin: 0 0 8px 0; font-weight: bold; color: #c2410c; font-size: 16px;">📌 {clean_topic} 핵심 3줄 요약</p>
+        <ul style="margin: 0; padding-left: 20px; color: #431407; font-size: 14px; line-height: 1.85;">
+            <li><strong>공식 기준 확인:</strong> {portal_name}에서 최신 안내 기준을 먼저 살펴보면 시행착오를 크게 줄일 수 있어요.</li>
+            <li><strong>상황별 비교:</strong> 내 생활 패턴과 사용 환경에 맞는 기준을 우선 고르면 시간과 비용을 모두 아낄 수 있거든요.</li>
+            <li><strong>사전 점검:</strong> 아래 정리표와 주의사항을 먼저 가볍게 체크해 두면 훨씬 수월하게 적용할 수 있어요.</li>
         </ul>
-
     </div>
 
-
-
-    <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
-
-        1. {clean_topic} 핵심 개요 및 주요 포인트
-
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
+        막상 찾아보면 제일 헷갈리는 핵심 포인트부터 볼까요?
     </h2>
-
-    <p>{clean_topic}에 대해 처음 찾아보시거나 핵심만 빠르게 알고 싶다면 아래 3가지 흐름부터 살펴보시면 좋습니다.</p>
-
-    
-
-    <ul style="padding-left: 20px; margin-bottom: 20px;">
-
-        <li style="margin-bottom: 10px;"><strong>핵심 배경:</strong> 가장 최근 기준과 변화된 흐름을 먼저 파악해 두면 헷갈리지 않습니다.</li>
-
-        <li style="margin-bottom: 10px;"><strong>실생활 적용:</strong> 복잡한 설명보다 내 상황에 바로 써먹을 수 있는 핵심 기준을 우선 확인하세요.</li>
-
-        <li style="margin-bottom: 10px;"><strong>주의 포인트:</strong> 많은 분들이 자주 놓치거나 오해하는 예외 사항을 미리 알아두면 시행착오를 줄일 수 있습니다.</li>
-
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">{topic_eul} 처음 알아보시거나 핵심만 빠르게 파악하고 싶다면 아래 3가지 흐름부터 가볍게 살펴보시면 좋아요.</p>
+    <ul style="padding-left: 20px; margin-bottom: 20px; line-height: 1.9; color: #333333;">
+        <li style="margin-bottom: 10px;"><strong>기본 기준 먼저 잡기:</strong> 최근 안내된 기준과 달라진 흐름을 먼저 파악해 두면 중간에 헷갈리지 않아요.</li>
+        <li style="margin-bottom: 10px;"><strong>내 환경에 맞춰 보기:</strong> 복잡한 설명보다 내 실제 상황에 바로 적용할 수 있는 기준부터 확인해 보세요.</li>
+        <li style="margin-bottom: 10px;"><strong>자주 놓치는 예외 챙기기:</strong> 많은 분들이 무심코 지나치는 세부 조건을 미리 알아두면 시행착오를 줄일 수 있어요.</li>
     </ul>
 
-
-
-    <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
-
-        2. {clean_topic} 한눈에 보는 핵심 요약 4가지
-
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
+        한눈에 살펴보는 {clean_topic} 핵심 요약 4가지
     </h2>
-
-    <p>바쁜 일상 속에서도 {clean_topic}의 핵심을 놓치지 않도록 꼭 알아두면 좋은 4가지 포인트를 정리했습니다.</p>
-
-    
-
-    <div style="background: #f8fafc; border: 1.5px solid #0284c7; border-radius: 8px; padding: 18px; margin: 16px 0;">
-
-        <ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 14px; line-height: 1.85;">
-
-            <li><strong>① 최신 기준 확인:</strong> 공식 안내처나 최신 업데이트 정보를 기준으로 살펴보는 것이 가장 정확합니다.</li>
-
-            <li><strong>② 핵심 조건·특징 비교:</strong> 내 상황에 맞는 항목을 한눈에 비교해 보면 선택이 훨씬 쉬워집니다.</li>
-
-            <li><strong>③ 실전 활용 팁:</strong> 어렵게 느껴지는 부분도 핵심 순서만 알면 5분 안에 깔끔하게 정리할 수 있어요.</li>
-
-            <li><strong>④ 자주 놓치는 유의사항:</strong> 예외 조건이나 변동 가능성까지 함께 챙겨두면 실수를 줄일 수 있습니다.</li>
-
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">바쁜 일상 속에서도 핵심을 놓치지 않도록 꼭 기억해 두면 좋은 4가지 기준을 정리해 봤어요.</p>
+    <div style="background: #f8fafc; border: 1.5px solid #0284c7; border-radius: 10px; padding: 18px; margin: 16px 0;">
+        <ul style="margin: 0; padding-left: 18px; color: #334155; font-size: 14.5px; line-height: 1.9;">
+            <li><strong>① 최신 기준 확인:</strong> 공식 안내처나 최신 업데이트 정보를 기준으로 먼저 살펴보는 것이 가장 정확해요.</li>
+            <li><strong>② 핵심 조건·특징 비교:</strong> 내 상황에 맞는 항목을 나란히 비교해 보면 선택이 훨씬 쉬워져요.</li>
+            <li><strong>③ 실전 활용 팁:</strong> 어렵게 느껴지는 부분도 핵심 순서만 알면 10분 내외로 깔끔하게 정리할 수 있어요.</li>
+            <li><strong>④ 자주 놓치는 유의사항:</strong> 예외 상황이나 환경별 차이까지 함께 챙겨두면 실수를 막을 수 있어요.</li>
         </ul>
-
     </div>
 
-
-
-    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 38px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
-
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
         상황별로 알맞게 고르고 활용하는 팁
-
     </h2>
-
-    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">막상 {clean_topic}을(를) 고르거나 적용하려고 하면 선택지가 많아서 헷갈릴 때가 많잖아요. 아래 순서대로 가볍게 비교해 보시면 훨씬 쉽게 결정하실 수 있어요.</p>
-
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">막상 {topic_eul} 선택하거나 적용하려고 하면 기준이 다양해서 헷갈릴 때가 많잖아요. 아래 순서대로 비교해 보시면 훨씬 쉽게 결정하실 수 있어요.</p>
     <ul style="padding-left: 20px; margin-bottom: 24px; line-height: 1.9; color: #333333;">
-
-        <li style="margin-bottom: 10px;"><strong>내 조건부터 가볍게 정리하기:</strong> 내가 가장 중요하게 생각하는 기준(금리·가격·편의성 등) 1~2가지를 먼저 정해두면 비교가 빨라져요.</li>
-
-        <li style="margin-bottom: 10px;"><strong>숨은 조건과 한도 확인하기:</strong> 겉으로 보이는 숫자만 보지 말고 우대조건이나 적용 한도, 기간을 함께 살펴보세요.</li>
-
-        <li style="margin-bottom: 10px;"><strong>공식 앱·홈페이지에서 최신 기준 확인:</strong> 최종 선택 직전에 공식 채널에서 최근 변동된 사항이 없는지 한 번만 더 확인해 두시면 안심이에요.</li>
-
+        <li style="margin-bottom: 10px;"><strong>내 기준부터 가볍게 정리하기:</strong> {criteria_hint} 1~2가지를 먼저 정해두면 비교가 훨씬 빨라져요.</li>
+        <li style="margin-bottom: 10px;"><strong>숨은 조건과 세부 기준 확인하기:</strong> {hidden_tip}</li>
+        <li style="margin-bottom: 10px;"><strong>공식 채널에서 최신 안내 확인:</strong> 최종 적용 직전에 공식 안내 페이지에서 바뀐 내용이 없는지 한 번만 더 확인해 두시면 안심이에요.</li>
     </ul>
 
-    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 38px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
-
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
         혹시 이런 점도 궁금하셨나요?
-
     </h2>
+    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 처음 알아보는데 어떤 것부터 보는 게 좋을까요?</strong><br>A. 아래 정리된 핵심 비교표에서 내 상황에 가장 가까운 항목 2~3개만 먼저 추려보시면 훨씬 수월해요.</p>
+    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 기준이나 조건이 시기에 따라 바뀌기도 하나요?</strong><br>A. 네, 사용 환경이나 시점에 따라 세부 기준이 달라질 수 있어서 최종 결정 전 공식 안내 페이지에서 최신 내용을 확인하시는 걸 추천해요.</p>
 
-    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 처음 알아보는데 어떤 것부터 보는 게 좋을까요?</strong><br>A. 위에 정리된 핵심 기준과 비교표에서 내 상황에 가장 가까운 항목 2~3개만 먼저 추려보시면 훨씬 수월해요.</p>
-
-    <p style="margin: 0 0 14px 0; line-height: 1.9;"><strong>Q. 조건이 자주 바뀌기도 하나요?</strong><br>A. 네, 시기에 따라 혜택이나 기준이 조금씩 달라질 수 있어서 최종 결정 전 공식 안내 페이지에서 최신 내용을 꼭 확인하시는 걸 추천드려요.</p>
-
-
-
-    <h2 style="font-size: 20px; font-weight: bold; border-bottom: 2px solid #22c55e; padding-bottom: 8px; margin-top: 36px; color: #15803d;">
-
-        5. [총정리] {clean_topic} 핵심 요약 및 실무자 최종 당부
-
+    <h2 style="font-size: 20px; font-weight: 800; color: #111827; margin: 40px 0 16px 0; padding: 0 0 8px 10px; border-left: 4px solid #f97316;">
+        {clean_topic} 핵심 비교 한눈에 정리
     </h2>
+    <p style="margin: 0 0 16px 0; line-height: 1.95; color: #333333;">오늘 다룬 <strong>{clean_topic}</strong>의 핵심 포인트를 한눈에 비교할 수 있도록 표로 정리해 드릴게요.</p>
 
-    <p>오늘 다룬 <strong>{clean_topic}</strong>의 핵심 정보를 한눈에 비교할 수 있도록 정리해 드립니다.</p>
-
-
-
-    <table style="width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden;">
-
+    <table style="width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">
         <thead>
-
-            <tr style="background-color: #f1f5f9; border-bottom: 2px solid #94a3b8; text-align: left;">
-
-                <th style="padding: 10px 12px; font-weight: bold; color: #1e293b; width: 25%;">구분</th>
-
-                <th style="padding: 10px 12px; font-weight: bold; color: #1e293b; width: 45%;">핵심 내용</th>
-
-                <th style="padding: 10px 12px; font-weight: bold; color: #1e293b; width: 30%;">실전 팁</th>
-
+            <tr style="background-color: #fff7ed; border-bottom: 2px solid #fdba74; text-align: left;">
+                <th style="padding: 11px 13px; font-weight: bold; color: #1f2937; width: 25%;">구분</th>
+                <th style="padding: 11px 13px; font-weight: bold; color: #1f2937; width: 45%;">핵심 내용</th>
+                <th style="padding: 11px 13px; font-weight: bold; color: #1f2937; width: 30%;">실전 팁</th>
             </tr>
-
         </thead>
-
         <tbody>
-
-            <tr style="border-bottom: 1px solid #e2e8f0;">
-
-                <td style="padding: 10px 12px; font-weight: bold; color: #0369a1;">공식 채널</td>
-
-                <td style="padding: 10px 12px; color: #334155;"><strong>{portal_name}</strong></td>
-
-                <td style="padding: 10px 12px; color: #16a34a;">최신 공지 수시 확인</td>
-
+            <tr style="border-bottom: 1px solid #e5e7eb;">
+                <td style="padding: 11px 13px; font-weight: bold; color: #0369a1;">공식 채널</td>
+                <td style="padding: 11px 13px; color: #334155;"><strong>{portal_name}</strong></td>
+                <td style="padding: 11px 13px; color: #16a34a;">최신 안내 수시 확인</td>
             </tr>
-
-            <tr style="border-bottom: 1px solid #e2e8f0; background-color: #f8fafc;">
-
-                <td style="padding: 10px 12px; font-weight: bold; color: #0369a1;">필수 준비물</td>
-
-                <td style="padding: 10px 12px; color: #334155;">본인 인증 수단 및 증빙 서류</td>
-
-                <td style="padding: 10px 12px; color: #16a34a;">사전 파일 규격 확인</td>
-
+            <tr style="border-bottom: 1px solid #e5e7eb; background-color: #f8fafc;">
+                <td style="padding: 11px 13px; font-weight: bold; color: #0369a1;">사전 확인</td>
+                <td style="padding: 11px 13px; color: #334155;">{prep_item}</td>
+                <td style="padding: 11px 13px; color: #16a34a;">{prep_tip}</td>
             </tr>
-
-            <tr style="border-bottom: 1px solid #e2e8f0;">
-
-                <td style="padding: 10px 12px; font-weight: bold; color: #0369a1;">소요 시간</td>
-
-                <td style="padding: 10px 12px; color: #334155;">10분 내외 완료</td>
-
-                <td style="padding: 10px 12px; color: #16a34a;">여유 있는 시간대 진행</td>
-
+            <tr style="border-bottom: 1px solid #e5e7eb;">
+                <td style="padding: 11px 13px; font-weight: bold; color: #0369a1;">소요 시간</td>
+                <td style="padding: 11px 13px; color: #334155;">10분 내외 간편 점검</td>
+                <td style="padding: 11px 13px; color: #16a34a;">여유 있는 시간대 진행</td>
             </tr>
-
         </tbody>
-
     </table>
 
-
-
     <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 16px 20px; margin: 20px 0; border-radius: 8px;">
-
         <p style="margin: 0 0 6px 0; font-weight: bold; color: #15803d; font-size: 15px;">✨ 핵심 한 줄 정리</p>
-
         <p style="margin: 0; font-size: 14px; color: #166534; line-height: 1.8;">
-
-            오늘 정리해 드린 {clean_topic} 핵심 포인트 중에서 지금 당장 내 상황에 필요한 내용부터 가볍게 적용해 보세요!
-
+            오늘 정리해 드린 {clean_topic} 기준 중에서 지금 당장 내 상황에 필요한 내용부터 가볍게 체크해 보세요!
         </p>
-
     </div>
 
-
-
-    <p style="margin-top: 20px; line-height: 1.85; color: #333;">
-
-        오늘 정리해 드린 <strong>{clean_topic}</strong> 가이드가 여러분께 실질적인 도움이 되었기를 바랍니다. 궁금한 점이 있으시다면 언제든 댓글로 남겨주시면 정성껏 답변드리겠습니다. 도움이 되셨다면 공감과 구독 부탁드립니다. 감사합니다!
-
+    <p style="margin-top: 20px; line-height: 1.95; color: #333333;">
+        오늘 정리해 드린 <strong>{clean_topic}</strong> 가이드가 조금이나마 도움이 되셨으면 좋겠어요. 궁금한 점이 있으시면 언제든 댓글로 편하게 남겨주세요!
     </p>
-
 </div>
-
 """
 
         return self.inject_ai_images(html_content, clean_topic)
@@ -5313,7 +5240,7 @@ class MediaAndVoiceStudio:
                         "message": f"✨ Claude({c_model}) 고퀄리티 리라이팅 완료! (문장 {changed_pct}% 자연스럽게 교체 · 이미지 유지)"
                     }
 
-        for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5388,7 +5315,7 @@ class MediaAndVoiceStudio:
             api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
             if not mapped and api_key:
                 try:
-                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={api_key}"
+                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent?key={api_key}"
                     r = requests.post(u, json={
                         "contents": [{"parts": [{"text": f"Translate this Korean blog topic into 2 to 4 simple English words for stock photo search. Reply with ONLY the English words: {en_query}"}]}],
                         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 24}
@@ -5645,7 +5572,7 @@ class ArticleFactCheckEngine:
   ]
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]:
+            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5751,7 +5678,7 @@ class ArticleFactCheckEngine:
 원본 HTML:
 {stripped_html[:12000]}"""
 
-        for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
+        for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5886,7 +5813,7 @@ class LiveSiteCustomizerEngine:
   "custom_html": ""
 }}"""
 
-            for m in ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite"]:
+            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -6017,7 +5944,9 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
-        if any(w in low for w in ["비행기", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "면세"]):
+        if any(w in low for w in ["이심", "esim", "유심", "usim", "로밍", "포켓와이파이", "와이파이 도시락"]):
+            return ("travel_trip", "해외여행 · 통신 꿀팁")
+        if any(w in low for w in ["비행기", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "면세", "해외", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"]):
             return ("travel_trip", "항공 · 여행 꿀팁")
         if any(w in low for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실", "주정차", "면허"]):
             return ("travel_trip", "교통 · 이동 꿀팁")
@@ -6099,11 +6028,12 @@ class InfographicPosterDataEngine:
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone", "desktop"}),
             (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook"], "desktop", {"desktop", "gear", "check", "sparkle"}),
             (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "숨기기", "레지스트리", "합치기", "결합", "위젯", "검색창", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "desktop", "phone", "clock"}),
-            (["비용", "보험료", "수수료", "할인", "환급", "차액", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
+            (["시간 절약", "시간절약", "시간 단축", "시간을 절약", "소요 시간", "분 만에", "분 안에", "만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm", "check"}),
+            (["비용", "보험료", "수수료", "할인", "환급", "차액", "금액", "원금", "현금", "지출", "가격", "가성비", "비용 절감", "비용 절약", "요금 절약", "요금 절감"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
             (["계좌", "입금", "금리", "이자", "통장", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "hand_money", "wallet", "chart"}),
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "휴대폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
-            (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
+            (["만기", "기한", "일주일", "한달", "한 달", "일시", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone", "desktop"}),
             (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop"}),
@@ -6213,10 +6143,13 @@ class InfographicPosterDataEngine:
         poster = _strip_md(poster)
 
         is_pc_topic = cls._is_pc_desktop_topic(topic)
-        is_flight_topic = any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
+        is_travel_sim = any(w in (topic or "").lower() for w in ["이심", "esim", "유심", "usim", "로밍", "포켓와이파이", "와이파이 도시락"])
+        is_flight_topic = is_travel_sim or any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"])
         is_rail_topic = (not is_flight_topic) and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
         if scene_type == "travel_trip":
-            if is_flight_topic:
+            if is_travel_sim:
+                poster["category_badge"] = "해외여행 · 통신 꿀팁"
+            elif is_flight_topic:
                 poster["category_badge"] = "항공 · 여행 꿀팁"
             elif is_rail_topic:
                 poster["category_badge"] = "교통 · 이동 꿀팁"
@@ -6388,8 +6321,10 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["OS 최신 업데이트", "기본 설정 경로 확인", "외부 프로그램 주의", "업데이트 후 재확인"]
                 elif scene_type in ("mobile_fix", "smartphone_ai"):
                     p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
+                elif is_appliance_topic:
+                    p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
                 else:
-                    p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "비용·할인 비교", "최신 변경사항 확인"]
+                    p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인"]
 
         return poster
 
@@ -6612,7 +6547,7 @@ class InfographicPosterDataEngine:
                     "p6_bullets": ["공식 운영·운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"],
                     "p6_note": "※ 이용 전 공식 사이트 최신 공지를 확인하세요."
                 }
-                if any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
+                if any(w in clean_topic.lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩", "이심", "esim", "유심", "usim", "로밍"])
                 else (
                     {
                         "steps": [{"icon": "money", "label": "요금·조건"}, {"icon": "clock", "label": "이동 시간"}, {"icon": "check", "label": "좌석 선택"}],
@@ -6962,7 +6897,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]:
+            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -7473,7 +7408,7 @@ class CompetitorReverseAnalyzer:
   ]
 }}"""
 
-            models = ["gemini-3-flash-preview", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]
+            models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -8738,7 +8673,7 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
   {{"style": "실전 경험형", "badge": "✨ 실전후기", "title": "...", "reason": "한 줄 추천 이유"}},
   {{"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": "...", "reason": "한 줄 추천 이유"}}
 ]"""
-                for model in ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview"]:
+                for model in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                         req_body = {
