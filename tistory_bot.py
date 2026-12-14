@@ -1487,16 +1487,35 @@ class AgentKimPlanner:
         "범죄", "전세사기", "보이스피싱", "성범죄", "불구속", "송치"
     )
 
+    SPORTS_KEYWORDS = (
+        "야구", "축구", "농구", "배구", "골프", "테니스", "타율", "홈런", "타격", "투구",
+        "방어율", "득점", "어시스트", "승률", "출루율", "장타율", "kbo", "mlb", "epl", "nba",
+        "k리그", "wbc", "프로야구", "프로축구", "정규시즌", "포스트시즌", "한국시리즈", "시범경기",
+        "ssg", "랜더스", "기아 타이거즈", "lg 트윈스", "두산 베어스", "삼성 라이온즈", "롯데 자이언츠",
+        "한화 이글스", "nc 다이노스", "키움 히어로즈", "kt 위즈", "손흥민", "이강인", "김하성",
+        "이정후", "오타니", "에레디아", "외인 타자", "외국인 타자", "외국인 투수", "선발 투수",
+        "fa 계약", "드래프트", "올스타전", "mvp", "골든글러브"
+    )
+
     @classmethod
     def is_social_issue_topic(cls, topic: str) -> bool:
         t = (topic or "").lower()
         return any(w in t for w in cls.SOCIAL_ISSUE_KEYWORDS)
+
+    @classmethod
+    def is_sports_topic(cls, topic: str) -> bool:
+        t = (topic or "").lower()
+        t_compact = re.sub(r"\s+", "", t)
+        return any(w in t or w.replace(" ", "") in t_compact for w in cls.SPORTS_KEYWORDS)
 
     def detect_category(self, topic: str) -> str:
         t = topic.lower()
         # 0. 사회 이슈 / 사건 / 재판 / 판결 (보험금 살인, 전세사기 등 금융·정책 오분류 최우선 차단)
         if self.is_social_issue_topic(t):
             return "social_issue"
+        # 0-1. 스포츠 / 선수 기록 / 경기 통계
+        if self.is_sports_topic(t):
+            return "sports"
         # 1. 건강 / 웰빙 / 의학 / 식습관 (역류성 식도염, 영양제 등)
         if any(w in t for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "건강", "탈모", "두통", "통증", "소화", "마그네슘"]):
             return "health_wellness"
@@ -1561,7 +1580,7 @@ class AgentKimPlanner:
 
 
 
-            models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
+            models = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -1763,7 +1782,7 @@ class AgentLeeWriter:
         try:
             news_items = ArticleFactCheckEngine.fetch_live_evidence(clean_topic)
             if news_items:
-                live_news_block = "\n[실시간 최신 한국 뉴스·시장 동향 참고 (실제 상품명·최신 흐름 반영용)]:\n" + "\n".join([
+                live_news_block = "\n[실시간 최신 한국 뉴스·시장 동향 참고 (반드시 보도된 사실만 정확히 반영, 과장·왜곡 금지)]:\n" + "\n".join([
                     f"- [{n.get('date','')}] {n.get('title','')}"
                     for n in news_items[:4]
                 ])
@@ -1898,6 +1917,15 @@ class AgentLeeWriter:
   2) 2026년 기준 실제 자격 요건(나이, 소득·재산 기준 등)과 구체적인 금액/혜택을 숫자로 기재하세요.
   3) 구비서류와 반려를 막는 핵심 점검 포인트를 표와 목록으로 명확히 정리하세요."""
 
+        elif category == "sports" or AgentKimPlanner.is_sports_topic(low):
+            section_style_guide = """- [키워드 맞춤 구성 — 스포츠·선수 기록·통계 분석형]:
+  * 이 글은 선수 기록·경기 통계·시즌 활약을 분석하는 스포츠 콘텐츠입니다.
+  * ❌ **절대 금지**: '체크리스트', '가입 전', '이용 전', '세부 조건 점검', '공식 안내 확인', '정부지원금' 같은 서비스·금융 문구를 절대 쓰지 마세요!
+  * ✅ **자연스러운 소제목 흐름**: ① 시즌 활약과 핵심 기록 요약 → ② 주요 기록·지표 비교표(`<table>`) → ③ 커리어 흐름과 데이터 변화 분석 → ④ 팬들이 궁금해하는 Q&A"""
+            category_specific_guide = """- [스포츠/선수 통계/기록 전문 지침]:
+  1) 위 `[실시간 최신 한국 뉴스·시장 동향 참고]`에 나온 보도 사실(소속팀, 시즌 연수, 부상·대체 영입 사유, 홈런/징계 기록 등)을 정확히 반영하되, 보도에 없는 '교체설', '방출설'이나 확인되지 않은 세부 타율/OPS 수치를 임의로 지어내지 마세요. (예: 뉴스에 '부상 대체 외인 영입'이라 나와 있으면 '교체설'이 아니라 '부상 공백에 따른 대체 선수 영입 이슈'로 정확히 서술!)
+  2) 독자가 기록 흐름을 한눈에 이해할 수 있는 정리 표(<table>)와 시즌별 맥락 설명을 함께 제공하세요."""
+
         elif category == "blog_adsense" or any(w in low for w in ["애드센스", "블로그", "수익", "cpc"]):
             section_style_guide = """- [키워드 맞춤 구성 — 블로그·수익화 전략형]:
   * '체크리스트'를 억지로 붙이기보다 '수익을 끌어올리는 실전 핵심 전략 4가지' 또는 '발행 전 핵심 요약'으로 자연스럽게 구성하세요."""
@@ -1973,7 +2001,7 @@ class AgentLeeWriter:
             return None
 
         # 검증된 초고속 정상 응답 모델 순서 (3.1-flash-lite 우선 + 미완성/분량 부족/503 시 즉시 다음 모델 폴백)
-        models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
+        models = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]
         best_complete_html = None
         best_complete_len = 0
         best_truncated_html = None
@@ -5240,7 +5268,7 @@ class MediaAndVoiceStudio:
                         "message": f"✨ Claude({c_model}) 고퀄리티 리라이팅 완료! (문장 {changed_pct}% 자연스럽게 교체 · 이미지 유지)"
                     }
 
-        for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+        for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5315,7 +5343,7 @@ class MediaAndVoiceStudio:
             api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
             if not mapped and api_key:
                 try:
-                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent?key={api_key}"
+                    u = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={api_key}"
                     r = requests.post(u, json={
                         "contents": [{"parts": [{"text": f"Translate this Korean blog topic into 2 to 4 simple English words for stock photo search. Reply with ONLY the English words: {en_query}"}]}],
                         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 24}
@@ -5552,7 +5580,10 @@ class ArticleFactCheckEngine:
 
 임무:
 1. 위 원고 본문에 실제로 등장하는 구체적인 수치(금액, 비율, 기한, 온도, 스펙), 제도/규정, 설정 경로, 공식 기관명, 제공 서비스·대여 품목, 단정적 주장을 4~6개 뽑아 하나씩 사실 여부를 엄격히 검증하세요.
-2. **오류("error") 판정 기준 (매우 엄격!)**: 100% 확신할 수 있는 명백히 틀린 수치·월·기관명·허위 사실·존재하지 않는 대여/무료 서비스(예: KTX 특실에 '눈 마사지기 대여' 제공 등)·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요. 한국 특유의 세부 법령·행정 규정(예: 건강보험 피부양자 소득 기준 초과 시 부부 동반 탈락 규정, 지자체별 차등 기준 등)처럼 본인이 100% 확신하기 어렵거나 예외·시점 조건이 있는 내용은 절대 함부로 `"error"`로 단정하지 말고 `"verified"` 또는 `"caution"`으로 판정하세요.
+2. **오류("error") 판정 기준 (매우 엄격!)**: 100% 확신할 수 있는 명백히 틀린 수치·월·기관명·허위 사실·존재하지 않는 대여/무료 서비스(예: KTX 특실에 '눈 마사지기 대여' 제공 등)·주제와 무관한 엉뚱한 내용만 `"error"`로 표시하세요.
+   - **[실시간 웹/뉴스 참고 근거] 우선 원칙**: 위 `[실시간 웹/뉴스 참고 근거]` 헤드라인에 명시된 사실(예: `'4년 동행'`, `'부상 대체 외인 영입'`, `'전 구단 상대 홈런'`, `'벌금 50만원 징계'`)과 부합하는 서술은 절대로 부정하거나 `"error"`로 판정하지 말고 반드시 `"verified"`로 판정하세요!
+   - **개별 claim 독립 판정**: 특정 문장이 사실에 맞다면, 본문의 다른 문장과의 표현 차이 때문에 사실인 문장까지 `"error"`로 판정하지 마세요. 또한 보도된 사실('부상 대체 선수 영입')을 본문이 다소 뭉뚱그려 표현('교체설')한 것처럼 핵심 맥락은 맞지만 표현만 부정확한 경우는 `"error"`가 아니라 `"caution"`으로 판정하세요.
+   - 한국 특유의 세부 법령·행정 규정(예: 건강보험 피부양자 소득 기준 초과 시 부부 동반 탈락 규정, 지자체별 차등 기준 등)처럼 본인이 100% 확신하기 어렵거나 예외·시점 조건이 있는 내용은 절대 함부로 `"error"`로 단정하지 말고 `"verified"` 또는 `"caution"`으로 판정하세요.
 3. **무한 트집 금지 (중요!)**: 금리·가격·날씨·일정처럼 변동될 수 있는 항목이라도, 원고 본문이나 표 하단에 이미 `'내외'`, `'대'`, `'기준'`, `'가입/외출 전 공식 앱·홈페이지에서 최신 확인'` 같은 안내가 자연스럽게 포함되어 있다면 안전하게 작성된 것이므로 **`"verified"`**로 판정하세요! 그런 안내가 전혀 없이 변동 수치를 100% 확정된 것처럼 단정한 경우에만 `"caution"`으로 표시하세요.
 4. 사실과 부합하고 안전하게 작성된 핵심 항목은 `"verified"`(사실 확인됨)로 표시하세요.
 5. `error`가 0건이고 `caution`이 1건 이하라면 `overall_score`는 88~98점, `overall_verdict`는 `"발행 안전"`으로 판정하세요.
@@ -5572,7 +5603,7 @@ class ArticleFactCheckEngine:
   ]
 }}"""
 
-            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5678,7 +5709,7 @@ class ArticleFactCheckEngine:
 원본 HTML:
 {stripped_html[:12000]}"""
 
-        for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+        for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                 res = requests.post(url, json={
@@ -5813,7 +5844,7 @@ class LiveSiteCustomizerEngine:
   "custom_html": ""
 }}"""
 
-            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -5925,6 +5956,8 @@ class InfographicPosterDataEngine:
         low = (topic or "").lower()
         if AgentKimPlanner.is_social_issue_topic(low):
             return ("social_issue", "사회 · 이슈 브리핑")
+        if AgentKimPlanner.is_sports_topic(low):
+            return ("sports_player", "스포츠 · 기록 분석")
         if any(w in low for w in ["대법관", "헌법재판관", "사법부", "국회의원", "국회", "청문회", "국무총리", "법무부", "헌법재판소"]):
             return ("public_brief", "공공 · 사법 브리핑")
         if any(w in low for w in ["파킹통장", "파킹"]):
@@ -5944,7 +5977,11 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
-        if any(w in low for w in ["이심", "esim", "유심", "usim", "로밍", "포켓와이파이", "와이파이 도시락"]):
+        is_domestic_telecom = any(w in low for w in ["알뜰폰", "번호이동", "번호 이동", "자급제", "셀프개통", "셀프 개통", "통신비 절약", "휴대폰 개통", "유심 재사용"])
+        is_travel_keyword = any(w in low for w in ["해외", "여행", "로밍", "포켓와이파이", "와이파이 도시락", "공항", "출국", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"])
+        if is_domestic_telecom and not is_travel_keyword:
+            return ("mobile_fix", "생활 · 통신 꿀팁")
+        if any(w in low for w in ["로밍", "포켓와이파이", "와이파이 도시락"]) or (any(w in low for w in ["이심", "esim", "유심", "usim"]) and is_travel_keyword):
             return ("travel_trip", "해외여행 · 통신 꿀팁")
         if any(w in low for w in ["비행기", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "면세", "해외", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"]):
             return ("travel_trip", "항공 · 여행 꿀팁")
@@ -5953,10 +5990,10 @@ class InfographicPosterDataEngine:
         if any(w in low for w in ["여행", "호텔", "드라이브", "맛집", "카페", "코스"]):
             return ("travel_trip", "여행 · 나들이")
         if (
-            any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
+            any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬", "알뜰폰", "번호이동", "자급제", "셀프개통", "유심"])
             or re.search(r"(?:^|[^a-z가-힣])(?:앱|ai|pc|it)(?:[^a-z가-힣]|$)", low)
         ):
-            return ("mobile_fix", "IT · 디지털 꿀팁")
+            return ("mobile_fix", "생활 · 통신 꿀팁" if any(w in low for w in ["알뜰폰", "번호이동", "자급제", "셀프개통", "통신사", "유심"]) else "IT · 디지털 꿀팁")
         is_appliance = any(w in low for w in [
             "음식물처리기", "음식물 처리기", "제습기", "에어컨", "선풍기", "서큘레이터",
             "세탁기", "건조기", "냉장고", "청소기", "로봇청소기", "공기청정기",
@@ -6012,7 +6049,8 @@ class InfographicPosterDataEngine:
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
-            (["누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
+            (["부상", "징계", "퇴장", "결장", "교체", "이탈", "누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
+            (["타율", "홈런", "타격", "투구", "성적", "기록", "지표", "득점", "승률", "출루", "장타", "선발", "스탯", "컨택", "야구", "축구", "농구", "배구"], "chart", {"chart", "star", "check", "calendar"}),
             (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["항공", "비행", "공항", "수하물", "해외", "기내", "여권", "탑승", "출국", "면세"], "plane", {"plane", "calendar", "clock"}),
             (["드라이브", "도로", "정체", "출발", "동선", "주차", "거리", "근교", "당일치기"] + (["이동"] if scene_type == "travel_trip" else []), "clock", {"clock", "calendar", "check", "star"}),
@@ -6023,7 +6061,7 @@ class InfographicPosterDataEngine:
             (["습도", "제습", "가습", "습기", "물방울", "수분", "결로", "눅눅", "물통", "배수"], "droplet", {"droplet", "sparkle", "check", "gear"}),
             (["건조", "환기", "햇빛", "일광", "일조", "자외선", "폭염", "맑음", "햇볕"], "sun", {"sun", "sparkle", "check"}),
             (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기", "배기구", "공기 순환", "순환", "통풍", "환기", "열기", "온풍", "모터", "분쇄", "칼날"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
-            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼", "뚜껑", "패킹", "고무", "스테인리스", "커버"], "sparkle", {"sparkle", "gear", "check", "sun", "droplet"}),
+            (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼", "뚜껑", "패킹", "고무", "스테인리스", "커버", "거품", "오염", "찌든", "통세척", "통살균", "베이킹소다", "과탄산소다", "중화"], "sparkle", {"sparkle", "gear", "check", "sun", "droplet"}),
             (["악취", "탄내", "시큼", "냄새", "부패", "열판", "눌어붙"], "alarm", {"alarm", "sparkle", "droplet", "gear"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone", "desktop"}),
             (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook"], "desktop", {"desktop", "gear", "check", "sparkle"}),
@@ -6034,10 +6072,10 @@ class InfographicPosterDataEngine:
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "휴대폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "일시", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
-            (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
-            (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone", "desktop"}),
-            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop"}),
-            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년"], "heart", {"heart", "shield", "book", "check"}),
+            (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일", "시즌", "여정", "커리어", "동행", "4년", "연도"], "calendar", {"calendar", "clock", "chart"}),
+            (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터", "분석"], "chart", {"chart", "star", "check", "phone", "desktop"}),
+            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림", "수비", "멘탈"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop"}),
+            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년", "팬", "헌신", "리더십", "팀워크", "혈당", "식단", "음식", "채소", "과일", "사과", "견과류", "오트밀", "브로콜리", "귀리", "영양", "섭취", "공복", "식초", "인슐린"], "heart", {"heart", "shield", "sun", "clock", "check", "sparkle"}),
             (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "desktop", "shield", "wallet"}),
         ]
         for kws, preferred, ok_set in semantic_rules:
@@ -6056,6 +6094,11 @@ class InfographicPosterDataEngine:
         has_fin_kw = any(k in t_clean for k in ["비용", "금리", "이자", "통장", "예금", "적금", "대출", "환급", "할인", "요금", "가격", "원금", "만원", "금액", "지출", "절약", "수수료", "결제", "카드", "세금", "보험료", "차량", "자동차", "교통", "버스", "지하철"])
         if cur in finance_icons and scene_type not in ("parking_finance", "finance_asset", "policy_benefit") and not has_fin_kw:
             return "check" if scene_type != "social_issue" else "news"
+        # 건강/생활·가전 주제에서 엉뚱한 아이콘(mic/phone/desktop/plane/car_coin/gavel/news) 오매칭 차단
+        if scene_type == "health_wellness" and cur in {"phone", "desktop", "plane", "car_coin", "gavel", "news", "mic"}:
+            return "heart"
+        if scene_type == "shopping_living" and cur in {"mic", "plane", "gavel", "news"}:
+            return "sparkle"
         if is_pc_topic and cur == "phone":
             return "gear" if any(w in t_clean for w in ["채팅", "위젯", "검색", "알림", "옵션", "메뉴"]) else "desktop"
         if cur in valid:
@@ -6143,7 +6186,12 @@ class InfographicPosterDataEngine:
         poster = _strip_md(poster)
 
         is_pc_topic = cls._is_pc_desktop_topic(topic)
-        is_travel_sim = any(w in (topic or "").lower() for w in ["이심", "esim", "유심", "usim", "로밍", "포켓와이파이", "와이파이 도시락"])
+        is_domestic_telecom = any(w in (topic or "").lower() for w in ["알뜰폰", "번호이동", "번호 이동", "자급제", "셀프개통", "셀프 개통", "유심 재사용"])
+        is_travel_kw = any(w in (topic or "").lower() for w in ["해외", "여행", "로밍", "포켓와이파이", "와이파이 도시락", "공항", "출국", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"])
+        is_travel_sim = (not is_domestic_telecom or is_travel_kw) and (
+            any(w in (topic or "").lower() for w in ["로밍", "포켓와이파이", "와이파이 도시락"])
+            or (any(w in (topic or "").lower() for w in ["이심", "esim", "유심", "usim"]) and is_travel_kw)
+        )
         is_flight_topic = is_travel_sim or any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세", "일본", "오사카", "도쿄", "후쿠오카", "베트남", "태국", "대만", "유럽", "미국", "괌", "발리", "싱가포르", "홍콩"])
         is_rail_topic = (not is_flight_topic) and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
         if scene_type == "travel_trip":
@@ -6200,6 +6248,10 @@ class InfographicPosterDataEngine:
             used_p3_icons = set()
             if scene_type == "social_issue":
                 p3_pool = ["news", "alarm", "gavel", "shield", "book"]
+            elif scene_type == "sports_player":
+                p3_pool = ["chart", "star", "calendar", "shield", "heart", "check"]
+            elif scene_type == "health_wellness":
+                p3_pool = ["heart", "sun", "shield", "clock", "check", "sparkle"]
             elif scene_type in ("mobile_fix", "smartphone_ai"):
                 p3_pool = ["desktop", "gear", "check", "shield", "sparkle"] if is_pc_topic else ["phone", "gear", "shield", "check", "alarm"]
             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
@@ -6240,6 +6292,10 @@ class InfographicPosterDataEngine:
                         if chosen in used_p4_icons:
                             if scene_type == "social_issue":
                                 alt_pool = ["news", "alarm", "gavel", "shield", "book"]
+                            elif scene_type == "sports_player":
+                                alt_pool = ["chart", "star", "calendar", "shield", "heart", "alarm", "check"]
+                            elif scene_type == "health_wellness":
+                                alt_pool = ["heart", "sun", "shield", "clock", "check", "sparkle", "star"]
                             elif scene_type in ("mobile_fix", "smartphone_ai"):
                                 alt_pool = ["gear", "desktop", "shield", "check", "sparkle"] if is_pc_topic else ["phone", "gear", "shield", "check", "sparkle"]
                             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
@@ -6290,28 +6346,70 @@ class InfographicPosterDataEngine:
                 p6["title"] = "설정·적용 최종 확인" if scene_type in ("mobile_fix", "smartphone_ai") else "최종 핵심 기준 확인"
                 p6_title = p6["title"]
             if not is_safety_topic and ("안전" in p6_title or not p6_title):
-                if scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
+                if scene_type == "sports_player":
+                    p6["title"] = "기록 해석 핵심 정리"
+                elif scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
                     p6["title"] = "예매 전 마지막 체크"
                 elif scene_type in ("mobile_fix", "smartphone_ai"):
                     p6["title"] = "설정·권한 최종 확인"
                 else:
                     p6["title"] = "실전 활용 최종 정리"
 
-            # panel3/panel4 핵심 항목과 panel6.bullets가 2개 이상 겹치면 보완 확인 항목으로 자동 대체
-            p3_headers = {str(c.get("header") or "").strip() for c in ((poster.get("panel3") or {}).get("cols") or []) if isinstance(c, dict)}
-            p4_titles = {str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict)}
-            prior_items = [x for x in (p4_titles | p3_headers) if len(x) >= 2]
-            prior_toks = {w for item in prior_items for w in re.split(r"[\s·,/]+", item) if len(w) >= 2}
+            if scene_type == "health_wellness":
+                if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
+                    poster["disclaimer"] = "※ 본 요약은 건강 관리 참고 정보이며, 증상이 지속되면 전문의와 상담하세요."
+                bad_health_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인", "공식 안내 확인", "세부 조건 점검")
+                p6_cur_h = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
+                if not p6_cur_h or sum(1 for b in p6_cur_h if any(bw in b for bw in bad_health_buls)) >= 2:
+                    p6["list_title"] = p6.get("list_title") or "건강 관리 기준"
+                    p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
+            # 스포츠·이슈 글에서는 금융/서비스 문구(공식 안내 확인·세부 조건·이용 전 등) 잔존 방지
+            if scene_type == "sports_player":
+                if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
+                    poster["disclaimer"] = "※ 본 요약은 공식 리그 기록과 공개된 보도 내용을 바탕으로 정리했습니다."
+                if "공식 안내" in str(p6.get("note") or "") or "세부 조건" in str(p6.get("note") or ""):
+                    p6["note"] = "※ KBO·공식 리그 기록 기준입니다."
+                bad_svc_buls = ("공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인", "정확한 사용 방법")
+                p6_cur_buls = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
+                if not p6_cur_buls or sum(1 for b in p6_cur_buls if any(bw in b for bw in bad_svc_buls)) >= 2:
+                    p6["list_title"] = p6.get("list_title") or "핵심 관전 포인트"
+                    p6["bullets"] = ["시즌별 성적 추이", "주요 타격·수비 지표", "부상·컨디션 변수", "공식 리그 기록 확인"]
+
+            # panel3/panel4 핵심 항목과 panel6.bullets가 2개 이상 실제로 겹치면 보완 확인 항목으로 자동 대체 (단순 2글자 공통 단어 오탐 방지)
+            p3_headers = [str(c.get("header") or "").strip() for c in ((poster.get("panel3") or {}).get("cols") or []) if isinstance(c, dict) and str(c.get("header") or "").strip()]
+            p4_titles = [str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict) and str(it.get("title") or "").strip()]
+            prior_items = [x for x in (p4_titles + p3_headers) if len(x) >= 2]
+            prior_item_toks = [
+                {w for w in re.split(r"[\s·,/]+", item) if len(w) >= 2}
+                for item in prior_items
+            ]
             p6_buls = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
-            overlap_cnt = sum(
-                1 for b in p6_buls
-                if b in prior_items
-                or any(pt and len(pt) >= 3 and pt in b for pt in prior_items)
-                or any(tok in b for tok in prior_toks)
-            )
+            def _is_bullet_dup(b_str: str) -> bool:
+                if b_str in prior_items:
+                    return True
+                if any(len(pt) >= 4 and (pt in b_str or b_str in pt) for pt in prior_items):
+                    return True
+                b_toks = {w for w in re.split(r"[\s·,/]+", b_str) if len(w) >= 2}
+                for ptoks in prior_item_toks:
+                    if len(ptoks) >= 2 and len(b_toks & ptoks) >= 2:
+                        return True
+                return False
+            overlap_cnt = sum(1 for b in p6_buls if _is_bullet_dup(b))
             rail_drive_leak = is_rail_topic and any(w in " ".join(p6_buls) for w in ["드라이브", "나들이", "주차장", "당일치기"])
             if overlap_cnt >= 2 or rail_drive_leak:
-                if is_rail_topic:
+                if scene_type == "sports_player":
+                    p6["list_title"] = "핵심 관전 포인트"
+                    p6["bullets"] = ["시즌별 성적 추이", "주요 타격·수비 지표", "부상·컨디션 변수", "공식 리그 기록 확인"]
+                elif scene_type == "social_issue":
+                    p6["list_title"] = "주요 확인 포인트"
+                    p6["bullets"] = ["사건 발생 경위", "수사·진실 규명", "법원 선고 형량", "제도적 개선 과제"]
+                elif scene_type == "public_brief":
+                    p6["list_title"] = "주요 확인 포인트"
+                    p6["bullets"] = ["임명·선출 절차", "법정 자격 요건", "공식 기관 발표", "향후 일정 확인"]
+                elif scene_type == "health_wellness":
+                    p6["list_title"] = "건강 관리 기준"
+                    p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
+                elif is_rail_topic:
                     p6["list_title"] = "예매 전 확인"
                     p6["bullets"] = ["공식 예매 앱 확인", "할인·마일리지 적용", "좌석 위치 미리 지정", "변경·취소 수수료"]
                 elif is_flight_topic:
@@ -6323,8 +6421,10 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
                 elif is_appliance_topic:
                     p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
-                else:
+                elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                     p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인"]
+                else:
+                    p6["bullets"] = ["핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인"]
 
         return poster
 
@@ -6459,6 +6559,30 @@ class InfographicPosterDataEngine:
             tbl_rows.append([_fit_words(head_part, 10), _fit_words(body_part, 14), "필수 확인"])
 
         scene_defaults = {
+            "sports_player": {
+                "steps": [{"icon": "news", "label": "활약 배경"}, {"icon": "chart", "label": "주요 지표"}, {"icon": "star", "label": "기록 가치"}],
+                "p1_title": f"{short_kw}, 핵심 기록",
+                "p2_title": "주요 지표 한눈에 비교",
+                "p3_title": "핵심 강점 3가지",
+                "p4_title": "기록으로 본 변화 흐름",
+                "p4_tip": f"{short_kw}의 시즌별 활약과 주요 지표를 중심으로 정리했습니다.",
+                "p5_title": "기록 해석 시 주의사항!",
+                "p5_lead": "데이터를 살펴볼 때 함께 고려해야 할 포인트입니다.",
+                "p5_warn_title": "단순 수치 너머 맥락 확인",
+                "p5_warn_desc": "부상·일정·팀 사정 등 시즌 변수를 함께 살펴야 정확합니다.",
+                "p6_title": "기록 해석 핵심 정리",
+                "p6_lead": "누적 기록과 결정적 활약 장면을 함께 보면 선수의 가치가 뚜렷해집니다.",
+                "p6_badge_top": "핵심 분석",
+                "p6_badge_big": "기록 요약",
+                "p6_badge_sub": "(통계 기준)",
+                "p6_list_title": "핵심 관전 포인트",
+                "p6_bullets": ["시즌별 성적 추이", "주요 타격·수비 지표", "부상·컨디션 변수", "공식 리그 기록 확인"],
+                "p6_note": "※ 공식 리그 통계 기준입니다.",
+                "bubble": f"{short_kw},\n어떤 기록일까?",
+                "callout": f"한눈에 보는\n{short_kw}\n기록 핵심 요약!",
+                "takeaway": f"{short_kw}의 주요 시즌 지표와 기록 변화, 그리고 팬들이 주목하는 핵심 포인트를 한 장으로 정리했습니다.",
+                "disclaimer": "※ 본 요약은 공식 리그 기록과 공개된 언론 보도를 바탕으로 정리했습니다."
+            },
             "social_issue": {
                 "steps": [{"icon": "news", "label": "사건 발단"}, {"icon": "alarm", "label": "수사·쟁점"}, {"icon": "gavel", "label": "판결 결과"}],
                 "p1_title": f"{short_kw}, 사건 개요",
@@ -6774,11 +6898,17 @@ class InfographicPosterDataEngine:
             table_hint_block = "\n- 원고 비교표 원문:\n" + "\n".join(tbl_lines)
 
         is_pc_topic = cls._is_pc_desktop_topic(clean_topic + " " + clean_title)
-        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else ("desktop" if is_pc_topic else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book")))
-        step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else ("gear" if scene_type == "mobile_fix" else ("mic" if scene_type == "smartphone_ai" else "calendar"))))
-        step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else ("sparkle" if scene_type == "smartphone_ai" else "check"))
+        step1_icon = "news" if scene_type in ("social_issue", "sports_player") else ("money" if scene_type in ("parking_finance", "finance_asset") else ("desktop" if is_pc_topic else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book")))
+        step2_icon = "alarm" if scene_type == "social_issue" else ("chart" if scene_type == "sports_player" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else ("gear" if scene_type == "mobile_fix" else ("mic" if scene_type == "smartphone_ai" else "calendar")))))
+        step3_icon = "gavel" if scene_type == "social_issue" else ("star" if scene_type == "sports_player" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else ("sparkle" if scene_type == "smartphone_ai" else "check")))
         scene_extra_guide = ""
-        if scene_type == "social_issue":
+        if scene_type == "sports_player":
+            scene_extra_guide = """
+- **[🚨 최우선: 스포츠·선수 기록·통계 분석 전용 지침]**:
+  * 이 주제는 스포츠 선수 기록·경기 통계·활약 분석 글입니다! **절대로** `'공식 안내 확인'`, `'세부 조건 점검'`, `'핵심 기준 비교'`, `'최신 변경사항 확인'`, `'가입 전'`, `'이용 전'`, `'자격 확인'` 같은 금융·서비스·행정 문구를 넣지 마세요!
+  * `panel1.steps`: 반드시 스포츠 분석 흐름 3단계(예: `활약 배경` -> `주요 지표` -> `기록 가치`)로 작성!
+  * `panel6`: `title`은 `'기록 해석 핵심 정리'`, `list_title`은 `'핵심 관전 포인트'`, `bullets`는 반드시 야구/스포츠 기록 분석에 맞는 4개 항목(예: `'시즌별 성적 추이'`, `'주요 타격·수비 지표'`, `'부상·컨디션 변수'`, `'공식 리그 기록 확인'`)으로 작성하고, `disclaimer`는 `'※ 본 요약은 공식 리그 기록과 공개된 보도 내용을 바탕으로 정리했습니다.'`로 작성하세요!"""
+        elif scene_type == "social_issue":
             scene_extra_guide = """
 - **[🚨 최우선: 사회 이슈·사건·판결 브리핑 전용 지침]**:
   * 이 주제는 사건·범죄·재판 브리핑입니다! **절대로** '자격 확인', '온라인 신청', '결과 조회', '어떻게 준비할까', '가입 전 확인', '공식 포털 신청', '소득·재산 기준', '상품 추천' 같은 행정/금융 문구를 넣지 마세요!
@@ -6897,7 +7027,7 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
                     res = requests.post(url, json={
@@ -7020,6 +7150,11 @@ class HourlySelfResearchEngine:
             if leaked_fin:
                 score -= 25
                 issues.append(f"비금융 주제 포스터에 엉뚱한 금융 문구 혼입: {', '.join(leaked_fin)}")
+        if expected_scene == "sports_player":
+            leaked_svc = [w for w in ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "가입 전", "이용 전 공식 안내"] if w in poster_text_blob]
+            if leaked_svc:
+                score -= 30
+                issues.append(f"스포츠 기록 포스터에 엉뚱한 서비스·금융 문구 혼입: {', '.join(leaked_svc)}")
         if expected_scene == "social_issue":
             leaked_admin = [w for w in ["자격 확인", "온라인 신청", "결과 조회", "소득·재산 기준", "공공데이터 동의", "어떻게 준비할까"] if w in poster_text_blob]
             if leaked_admin:
@@ -7408,7 +7543,7 @@ class CompetitorReverseAnalyzer:
   ]
 }}"""
 
-            models = ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]
+            models = ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]
             for m in models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
@@ -8673,7 +8808,7 @@ class LocalDashboardHandler(http.server.SimpleHTTPRequestHandler):
   {{"style": "실전 경험형", "badge": "✨ 실전후기", "title": "...", "reason": "한 줄 추천 이유"}},
   {{"style": "검색 최적화형", "badge": "🎯 SEO정석", "title": "...", "reason": "한 줄 추천 이유"}}
 ]"""
-                for model in ["gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"]:
+                for model in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
                         req_body = {
