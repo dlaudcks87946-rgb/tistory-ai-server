@@ -30314,6 +30314,7 @@ async function triggerRealPublish(payloadData = null) {
         const genuineGoNouns = /^(?:선고|해고|사고|재고|참고|보고|경고|원고|피고|광고|공고|창고|고고)$/;
         const isDanglingTail = (w, truncated = false) => {
           if (!w) return false;
+          if (/^vs$/i.test(w)) return true;
           if (danglingSet.test(w)) return true;
           if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w) || /(?:알아둘|챙겨둘|기억해둘|메모해둘|적어둘|넣어둘|켜둘|꺼둘|해둘)$/.test(w)) return true;
           if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|고르는|찾는|맞는|부르는|부러지는|안뜨는|뜨는|안오는|오는|생기는|걸리는|모르는|나오는|사라지는|떨어지는|끊기는|막히는|꺼지는|켜지는|남는|쓰는)$/.test(w)) return true;
@@ -30419,7 +30420,7 @@ async function triggerRealPublish(payloadData = null) {
           if (commaParts.length >= 2) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
-            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까|할까|을까|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
+            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까요?|할까요?|을까요?|있을까요?|없을까요?|좋을까요?|필요할까요?|중요할까요?|맞을까요?|괜찮을까요?|쉬울까요?|어려울까요?|다를까요?|알아볼까요?|살펴볼까요?|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
             const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
             const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -30429,7 +30430,9 @@ async function triggerRealPublish(payloadData = null) {
             const p0Toks = p0.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const overlapCnt = p0Toks.filter(w => topicToks.some(tw => tw === w || (w.length >= 2 && tw.includes(w)) || (tw.length >= 2 && w.includes(tw)))).length;
             const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.75);
-            if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic || isQuestionHookHead || isOrdinalIntroHead) && p1.length >= 4) {
+            if (p0.length >= 4 && (isWeakTail || !p0RepeatsTopic)) {
+              raw = p0;
+            } else if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic || isQuestionHookHead || isOrdinalIntroHead) && p1.length >= 4) {
               raw = p1;
             } else if (p0.length >= 4) {
               raw = p0;
@@ -30472,6 +30475,25 @@ async function triggerRealPublish(payloadData = null) {
             }
           } else if (/^(?:활용법|사용법|관리법|청소법|신청법|해결법|비교|원리|특징|주의사항|체크포인트|실전팁)$/.test(withoutTopic)) {
             s = `핵심 ${withoutTopic}`;
+          } else if (s.length > maxChars) {
+            // 부분 토큰 중복(예: topic='윈도우11 작업표시줄 윈도우10처럼', s='윈도우11 작업표시줄 합치기')이면 선행 중복 토큰 정리
+            const topicSet = new Set(topicClean.toLowerCase().split(/\s+/).filter(w => w.length >= 2));
+            const sToks = s.split(/\s+/).filter(Boolean);
+            if (sToks.length >= 3 && topicSet.has(sToks[0].toLowerCase())) {
+              const trimmedToks = sToks.slice(1);
+              if (trimmedToks.join(' ').replace(/\s+/g, '').length >= 5) {
+                s = trimmedToks.join(' ');
+              }
+            }
+          }
+        }
+        // 'A vs B' 비교형 제목이 maxChars를 넘기면 '... vs'로 잘리지 않도록 'A 비교' 또는 '핵심 차이 비교'로 정제
+        if (s.length > maxChars && /\s+vs\s+/i.test(s)) {
+          const vsParts = s.split(/\s+vs\s+/i).map(p => p.trim()).filter(Boolean);
+          if (vsParts.length >= 2) {
+            const leftCmp = `${vsParts[0]} 비교`;
+            if (leftCmp.length <= maxChars) s = leftCmp;
+            else s = '핵심 차이 비교';
           }
         }
         if (/^(?:왜|도대체\s*왜|대체\s*왜)\s+/.test(s) && /(?:쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|그럴까요|중요할까요|필요할까요|다를까요|생길까요|될까요|할까요|일까요|걸까요)\??$/.test(s)) {
@@ -30524,6 +30546,7 @@ async function triggerRealPublish(payloadData = null) {
         s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
         let out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars)
           .replace(/^꼭\s+(?=[가-힣]{2,}(?:하는|되는|알아야|확인|점검|설치|선택))/, '')
+          .replace(/\s+vs$/i, '')
           .trim();
         if (out.length < s.length) {
           const outParts = out.split(/\s+/).filter(Boolean);
@@ -30559,12 +30582,13 @@ async function triggerRealPublish(payloadData = null) {
         const isTrafficRuleTopic = !isRailMobilityTopic && /주정차|운전|면허|단속/.test(t);
         const isPolicyCardTopic = isTransitPolicyTopic || /내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
+        const isPcDesktopTopic = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/.test(t) || /(?:^|[^a-z])pc(?:[^a-z]|$)/.test(t)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
         const isApplianceTopic = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|전기세|전기요금|소비전력|누진세|난방비|미닉스/.test(t);
         const DOMAIN_META = {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
           public_brief: { key: 'public_brief', kicker: 'PUBLIC & LAW BRIEF', pill: '공공 · 사법 핵심 브리핑' },
-          phone: { key: 'phone', kicker: 'SMART TECH & MOBILE', pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
+          phone: { key: 'phone', kicker: isPcDesktopTopic ? 'PC & WINDOWS GUIDE' : (isSmartDeviceTopic ? 'SMART TECH & DEVICE' : 'SMART TECH & MOBILE'), pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: isRailMobilityTopic ? 'RAIL & MOBILITY' : (isTrafficRuleTopic ? 'TRAFFIC & MOBILITY' : 'TRAVEL & MOBILITY'), pill: isRailMobilityTopic ? '실전 열차·교통 가이드' : (isTrafficRuleTopic ? '실전 교통·운전 가이드' : '실전 이동·여행 가이드') },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
@@ -30662,10 +30686,75 @@ async function triggerRealPublish(payloadData = null) {
 
         if (domainKey === 'phone') {
           const tLow = String(topic || '').toLowerCase();
+          const isPcDesktop = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/.test(tLow) || /(?:^|[^a-z])pc(?:[^a-z]|$)/.test(tLow)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/.test(tLow);
           const isVoiceAi = /통화|녹음|음성|음질|텍스트\s*변환|받아쓰기|ai\s*요약/.test(tLow);
           const isNotifChat = /알림|푸시|방해금지|집중\s*모드|무음|벨소리|진동|배지|뱃지/.test(tLow);
           const isPhotoChat = !isNotifChat && (/사진|이미지|갤러리|동영상|영상|파일|전송|첨부|다운로드/.test(tLow) || (/카톡|카카오톡|메시지|채팅/.test(tLow) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/.test(tLow)));
           const isAudioTroubleshoot = /에어팟|이어폰|버즈|헤드폰|스피커|블루투스|안들림|한쪽|초기화/.test(tLow);
+
+          if (isPcDesktop) {
+            // Sleek Desktop Monitor & OS Window Card (never a smartphone for PC/Windows topics!)
+            const isWinTaskbar = /작업표시줄|작업\s*표시줄|시작버튼|시작\s*버튼|윈도우|windows/.test(tLow);
+            c.save();
+            c.shadowColor = 'rgba(15, 23, 42, 0.16)'; c.shadowBlur = 32; c.shadowOffsetY = 16;
+            rrect(c, -152, -138, 294, 212, 22);
+            c.fillStyle = '#1E293B'; c.fill();
+            c.restore();
+            // Monitor Stand
+            c.fillStyle = '#334155';
+            rrect(c, -22, 74, 34, 32, 4); c.fill();
+            rrect(c, -64, 102, 118, 12, 6); c.fill();
+            // Screen inside monitor
+            rrect(c, -140, -126, 270, 188, 14);
+            const scrPc = c.createLinearGradient(-140, -126, 130, 62);
+            scrPc.addColorStop(0, '#EFF6FF'); scrPc.addColorStop(1, '#F8FAFC');
+            c.fillStyle = scrPc; c.fill();
+            // Inner Window Card
+            rrect(c, -122, -108, 234, 124, 12);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
+            ['#FB7185', '#FBBF24', '#34D399'].forEach((col, i) => {
+              c.fillStyle = col; c.beginPath(); c.arc(-104 + i * 14, -92, 4.2, 0, Math.PI * 2); c.fill();
+            });
+            c.fillStyle = '#2563EB'; rrect(c, -104, -74, 82, 20, 10); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 10.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText(isWinTaskbar ? '작업 표시줄 설정' : 'PC · 시스템 설정', -63, -60);
+            [-36, -12].forEach((ry, ri) => {
+              c.fillStyle = '#CBD5E1'; rrect(c, -104, ry - 4, 116 - ri * 18, 8, 4); c.fill();
+              c.fillStyle = ri === 0 ? '#2563EB' : '#10B981'; rrect(c, 58, ry - 7, 34, 14, 7); c.fill();
+              c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(84, ry, 5, 0, Math.PI * 2); c.fill();
+            });
+            // Bottom Taskbar Strip inside monitor
+            rrect(c, -140, 30, 270, 32, 8);
+            c.fillStyle = '#DBEAFE'; c.fill();
+            if (isWinTaskbar) {
+              // Left-aligned Windows start & app icons on taskbar!
+              c.fillStyle = '#2563EB'; rrect(c, -126, 37, 18, 18, 4); c.fill();
+              ['#3B82F6', '#0EA5E9', '#10B981', '#6366F1'].forEach((icCol, ii) => {
+                c.fillStyle = icCol; rrect(c, -98 + ii * 24, 38, 16, 16, 4); c.fill();
+              });
+            } else {
+              c.fillStyle = '#2563EB'; rrect(c, -46, 37, 18, 18, 4); c.fill();
+              ['#3B82F6', '#0EA5E9', '#10B981'].forEach((icCol, ii) => {
+                c.fillStyle = icCol; rrect(c, -18 + ii * 24, 38, 16, 16, 4); c.fill();
+              });
+            }
+            // Floating Glassmorphic Badge bottom-right
+            c.save();
+            c.shadowColor = 'rgba(37, 99, 235, 0.25)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 16, 52, 156, 66, 18);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BFDBFE'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            c.fillStyle = '#10B981'; c.beginPath(); c.arc(42, 85, 14, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 42, 90);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, isWinTaskbar ? 'PC · 윈도우 설정' : 'PC · 시스템 점검', 64, 81, 98, 13, 10.5, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '기본 설정 가이드', 64, 99, 98, 11, 9.5, '600');
+            c.restore();
+            return;
+          }
 
           // Sleek modern smartphone frame
           c.save();
@@ -31876,6 +31965,18 @@ async function triggerRealPublish(payloadData = null) {
             c.fillStyle = '#60A5FA';
             c.beginPath(); c.moveTo(r * 0.85, -r * 0.72); c.lineTo(-r * 0.85, 0); c.lineTo(-r * 0.15, r * 0.22); c.lineTo(r * 0.18, r * 0.82); c.closePath(); c.fill(); c.stroke();
             break;
+          case 'desktop':
+            // Crisp Desktop Monitor + Left-aligned Taskbar Mini Icon
+            c.fillStyle = '#38BDF8';
+            rrect(c, -r * 0.92, -r * 0.72, sz * 0.92, sz * 0.64, 6); c.fill(); c.stroke();
+            c.fillStyle = '#FFFFFF';
+            rrect(c, -r * 0.78, -r * 0.56, sz * 0.78, sz * 0.44, 3); c.fill();
+            c.fillStyle = '#2563EB';
+            rrect(c, -r * 0.78, -r * 0.04, sz * 0.78, sz * 0.08, 2); c.fill();
+            c.fillStyle = '#64748B';
+            rrect(c, -r * 0.16, r * 0.54, r * 0.32, r * 0.24, 2); c.fill(); c.stroke();
+            rrect(c, -r * 0.48, r * 0.76, r * 0.96, r * 0.14, 3); c.fill(); c.stroke();
+            break;
           case 'phone':
             c.fillStyle = '#38BDF8';
             rrect(c, -r * 0.52, -r * 0.84, sz * 0.52, sz * 0.84, 7); c.fill(); c.stroke();
@@ -32137,6 +32238,45 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
           drawMiniIcon(c, 'money', 760, 232, 66);
         } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록|gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b/i.test(sceneText))) {
+          const isPcDesktopScene = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/i.test(sceneText) || /(?:^|[^a-z])pc(?:[^a-z]|$)/i.test(sceneText)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/i.test(sceneText);
+          if (isPcDesktopScene) {
+            const isWinScene = /작업표시줄|작업\s*표시줄|시작버튼|시작\s*버튼|윈도우|windows/i.test(sceneText);
+            // Desktop Monitor + Taskbar UI (never a smartphone for PC/Windows topics!)
+            c.fillStyle = '#1E293B'; rrect(c, 396, 104, 198, 146, 18); c.fill(); c.stroke();
+            c.fillStyle = '#334155'; rrect(c, 482, 250, 26, 22, 4); c.fill(); c.stroke();
+            rrect(c, 450, 270, 90, 12, 6); c.fill(); c.stroke();
+            c.fillStyle = '#EFF6FF'; rrect(c, 408, 116, 174, 122, 12); c.fill();
+            // Window card inside monitor
+            c.fillStyle = '#FFFFFF'; rrect(c, 420, 126, 150, 74, 10); c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, 432, 136, 74, 18, 9); c.fill();
+            c.fillStyle = '#FFFFFF'; c.font = '800 10px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText(isWinScene ? '작업 표시줄' : 'PC 설정', 469, 149);
+            [164, 182].forEach((ry, ri) => {
+              c.fillStyle = '#CBD5E1'; rrect(c, 432, ry - 3, 78 - ri * 12, 7, 3.5); c.fill();
+              c.fillStyle = ri === 0 ? '#2563EB' : '#10B981'; rrect(c, 530, ry - 6, 28, 12, 6); c.fill();
+              c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(551, ry, 4.5, 0, Math.PI * 2); c.fill();
+            });
+            // Bottom taskbar inside monitor
+            c.fillStyle = '#DBEAFE'; rrect(c, 408, 210, 174, 24, 6); c.fill();
+            c.fillStyle = '#2563EB'; rrect(c, 418, 215, 14, 14, 3); c.fill();
+            ['#3B82F6', '#0EA5E9', '#10B981', '#6366F1'].forEach((col, ii) => {
+              c.fillStyle = col; rrect(c, 438 + ii * 18, 216, 12, 12, 3); c.fill();
+            });
+            // Floating checklist card on right
+            c.fillStyle = '#FFFFFF'; rrect(c, 616, 120, 190, 140, 20); c.fill(); c.stroke();
+            c.fillStyle = '#DBEAFE'; rrect(c, 636, 142, 92, 22, 11); c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif';
+            c.fillText(isWinScene ? '화면 · 설정' : 'PC · 설정', 682, 158);
+            [184, 208, 232].forEach((ry, ri) => {
+              c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
+              c.beginPath(); c.arc(644, ry, 7, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#94A3B8';
+              rrect(c, 658, ry - 5, 126 - ri * 14, 10, 5); c.fill();
+            });
+            drawMiniIcon(c, 'gear', 352, 212, 54);
+            c.restore();
+            return;
+          }
           // Cute smartphone + notification/photo/settings troubleshooting card (for KakaoTalk, notification, photo transfer, battery, app/OS fix)
           const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(sceneText);
           const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(sceneText) || (/카톡|카카오톡|메시지|채팅/i.test(sceneText) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(sceneText)));
@@ -33192,12 +33332,13 @@ async function triggerRealPublish(payloadData = null) {
         const isFlightTravel = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(safeTopic);
         const isRailTravel = !isFlightTravel && /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic);
         const isAiToolTopic = /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b/i.test(safeTopic) && !/통화|녹음|음성|음질/.test(safeTopic);
+        const isPcTopicInstant = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/i.test(safeTopic) || /(?:^|[^a-z])pc(?:[^a-z]|$)/i.test(safeTopic)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/i.test(safeTopic);
         const instantP3Icons = instantScene === 'social_issue'
           ? ['news', 'alarm', 'gavel']
           : ((instantScene === 'health_wellness')
             ? ['heart', 'shield', 'check']
             : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
-              ? (isAiToolTopic ? ['gear', 'sparkle', 'check'] : ['phone', 'gear', 'shield'])
+              ? (isAiToolTopic ? ['gear', 'sparkle', 'check'] : (isPcTopicInstant ? ['desktop', 'gear', 'shield'] : ['phone', 'gear', 'shield']))
               : (instantScene === 'travel_trip'
                 ? (isFlightTravel ? ['plane', 'calendar', 'check'] : (isRailTravel ? ['money', 'star', 'check'] : ['sun', 'clock', 'star']))
                 : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')

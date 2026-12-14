@@ -649,6 +649,14 @@ class DatabaseManager:
                     "항공·기내·수하물 키워드는 '여행·나들이' 대신 '항공·여행 꿀팁' 배지로 우선 분류하고, 포스터 상단 일러스트는 축약 main_keyword뿐 아니라 전체 주제·부제목·말풍선 문맥까지 함께 검사해 항공 일러스트를 정확히 적용",
                     "힐링 · 드라이브 코스,주말 나들이 추천",
                     "travel_trip"
+                ),
+                (
+                    "image_mismatch",
+                    "윈도우·PC 설정 일러스트·해시태그·포스터 중복",
+                    "윈도우11·PC 설정 글의 썸네일·포스터에 스마트폰 그림과 'SMART TECH & MOBILE'·phone 아이콘이 들어가거나, 시작버튼에 시계 아이콘이 들어가고 해시태그가 '#윈도우10 스타일 vs'·'#중요한 이유'로 잘리며 포스터 4·6패널 제목이 '실전 활용'으로 겹침",
+                    "윈도우·맥북·노트북·PC 주제는 스마트폰 대신 데스크탑 모니터·작업표시줄 일러스트와 'desktop' 아이콘을 적용하고, 해시태그는 '~할까요?' 질문 꼬리와 'vs' 단독 끝맺음을 제거하며, 포스터 6패널 제목·항목이 3·4패널과 중복되지 않도록 보완 체크항목으로 분리",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6052,11 +6060,21 @@ class InfographicPosterDataEngine:
         return " ".join(parts).strip()
 
     @staticmethod
-    def _pick_semantic_icon(text: str, current_icon: str, scene_type: str = "") -> str:
-        """항목 텍스트의 실제 의미에 맞춰 오매칭된 아이콘(예: 자동차상해→home, 사진→plane)을 자동 교정"""
+    def _is_pc_desktop_topic(text: str) -> bool:
+        t = (text or "").lower()
+        has_pc = bool(
+            any(w in t for w in ["윈도우", "windows", "맥북", "macbook", "노트북", "컴퓨터", "데스크탑", "작업표시줄", "작업 표시줄", "바탕화면", "레지스트리", "엑셀", "한글", "워드", "파워포인트", "크롬", "브라우저"])
+            or re.search(r"(?<![a-z])pc(?![a-z])", t)
+        )
+        has_mobile = any(w in t for w in ["아이폰", "갤럭시", "스마트폰", "휴대폰", "핸드폰", "카톡", "카카오톡", "에어팟", "버즈", "안드로이드", "ios"])
+        return has_pc and not has_mobile
+
+    @staticmethod
+    def _pick_semantic_icon(text: str, current_icon: str, scene_type: str = "", is_pc_topic: bool = False) -> str:
+        """항목 텍스트의 실제 의미에 맞춰 오매칭된 아이콘(예: 자동차상해→home, 사진→plane, PC→phone)을 자동 교정"""
         cur = (current_icon or "").strip().lower()
         t = (text or "").lower()
-        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "mic", "sparkle", "heart", "shield", "clock", "sun", "droplet", "gear", "book", "check", "star", "gavel", "news"}
+        valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "desktop", "mic", "sparkle", "heart", "shield", "clock", "sun", "droplet", "gear", "book", "check", "star", "gavel", "news"}
 
         # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이' 오매칭 방지)
         t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥)", " ", t)
@@ -6068,7 +6086,7 @@ class InfographicPosterDataEngine:
             (["누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["항공", "비행", "공항", "수하물", "해외", "기내", "여권", "탑승", "출국", "면세"], "plane", {"plane", "calendar", "clock"}),
-            (["드라이브", "도로", "정체", "출발", "이동", "동선", "주차", "거리", "근교", "당일치기"], "clock", {"clock", "calendar", "check", "star"}),
+            (["드라이브", "도로", "정체", "출발", "동선", "주차", "거리", "근교", "당일치기"] + (["이동"] if scene_type == "travel_trip" else []), "clock", {"clock", "calendar", "check", "star"}),
             (["산책", "풍경", "수목원", "잣나무", "숲", "호수", "강변", "자연", "힐링", "나들이", "꽃", "노을"], "sun", {"sun", "heart", "star", "sparkle", "check"}),
             (["카페", "맛집", "음식", "간식", "핫도그", "예술", "전시", "미술관", "갤러리", "명소", "코스"], "star", {"star", "sparkle", "heart", "check", "book"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
@@ -6078,21 +6096,26 @@ class InfographicPosterDataEngine:
             (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기", "배기구", "공기 순환", "순환", "통풍", "환기", "열기", "온풍", "모터", "분쇄", "칼날"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
             (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼", "뚜껑", "패킹", "고무", "스테인리스", "커버"], "sparkle", {"sparkle", "gear", "check", "sun", "droplet"}),
             (["악취", "탄내", "시큼", "냄새", "부패", "열판", "눌어붙"], "alarm", {"alarm", "sparkle", "droplet", "gear"}),
-            (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone"}),
-            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "바탕화면", "작업표시줄", "숨기기", "레지스트리", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "phone", "clock"}),
+            (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone", "desktop"}),
+            (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook"], "desktop", {"desktop", "gear", "check", "sparkle"}),
+            (["새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "숨기기", "레지스트리", "합치기", "결합", "위젯", "검색창", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "desktop", "phone", "clock"}),
             (["비용", "보험료", "수수료", "할인", "환급", "차액", "절약", "절감", "금액", "원금", "현금", "지출"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
             (["계좌", "입금", "금리", "이자", "통장", "예금", "적금", "저축", "은행", "파킹"], "bank", {"bank", "money", "hand_money", "wallet", "chart"}),
             (["사진", "촬영", "스마트폰", "앱", "모바일", "카톡", "통화", "핸드폰", "휴대폰", "갤럭시", "아이폰", "에어팟", "이어폰", "버즈", "스피커", "블루투스", "페어링", "유닛", "안드로이드", "누리집", "홈페이지", "웹사이트", "포털"], "phone", {"phone", "check", "mic", "wallet", "alarm", "gear"}),
             (["카드", "발급", "결제", "지갑", "체크카드", "신용카드", "교통카드"], "wallet", {"wallet", "money", "bank", "phone", "check"}),
             (["만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일"], "calendar", {"calendar", "clock"}),
-            (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone"}),
-            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림"], "shield", {"shield", "car_coin", "heart", "check", "phone"}),
+            (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터"], "chart", {"chart", "star", "check", "phone", "desktop"}),
+            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop"}),
             (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년"], "heart", {"heart", "shield", "book", "check"}),
-            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "shield", "wallet"}),
+            (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "desktop", "shield", "wallet"}),
         ]
         for kws, preferred, ok_set in semantic_rules:
             if any(k in t_clean for k in kws):
+                if is_pc_topic and preferred == "phone":
+                    preferred = "desktop"
+                if is_pc_topic and cur == "phone":
+                    return "desktop" if "desktop" in ok_set else preferred
                 if cur not in ok_set or cur not in valid:
                     return preferred
                 return cur
@@ -6103,6 +6126,8 @@ class InfographicPosterDataEngine:
         has_fin_kw = any(k in t_clean for k in ["비용", "금리", "이자", "통장", "예금", "적금", "대출", "환급", "할인", "요금", "가격", "원금", "만원", "금액", "지출", "절약", "수수료", "결제", "카드", "세금", "보험료", "차량", "자동차", "교통", "버스", "지하철"])
         if cur in finance_icons and scene_type not in ("parking_finance", "finance_asset", "policy_benefit") and not has_fin_kw:
             return "check" if scene_type != "social_issue" else "news"
+        if is_pc_topic and cur == "phone":
+            return "gear" if any(w in t_clean for w in ["채팅", "위젯", "검색", "알림", "옵션", "메뉴"]) else "desktop"
         if cur in valid:
             return cur
         if scene_type == "social_issue":
@@ -6154,6 +6179,7 @@ class InfographicPosterDataEngine:
             ("캐리어부착", "캐리어 위탁"),
             ("수하물 부착", "수하물 위탁"),
             ("수하물부착", "수하물 위탁"),
+            ("숨김축소", "숨김·축소"),
             ("헛갈리기", "헷갈리기"),
         ]
         for old, new in repls:
@@ -6186,6 +6212,7 @@ class InfographicPosterDataEngine:
 
         poster = _strip_md(poster)
 
+        is_pc_topic = cls._is_pc_desktop_topic(topic)
         is_flight_topic = any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
         is_rail_topic = (not is_flight_topic) and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
         if scene_type == "travel_trip":
@@ -6200,7 +6227,7 @@ class InfographicPosterDataEngine:
             if isinstance(p1.get("steps"), list):
                 for st in p1["steps"]:
                     if isinstance(st, dict):
-                        ic = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
+                        ic = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type, is_pc_topic=is_pc_topic)
                         if scene_type == "travel_trip" and not is_flight_topic and ic == "plane":
                             ic = "sun"
                         st["icon"] = ic
@@ -6241,7 +6268,7 @@ class InfographicPosterDataEngine:
             if scene_type == "social_issue":
                 p3_pool = ["news", "alarm", "gavel", "shield", "book"]
             elif scene_type in ("mobile_fix", "smartphone_ai"):
-                p3_pool = ["phone", "gear", "shield", "check", "alarm"]
+                p3_pool = ["desktop", "gear", "check", "shield", "sparkle"] if is_pc_topic else ["phone", "gear", "shield", "check", "alarm"]
             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                 p3_pool = ["phone", "money", "check", "wallet", "shield", "calendar"]
             elif scene_type == "travel_trip":
@@ -6255,7 +6282,7 @@ class InfographicPosterDataEngine:
             for col in p3["cols"]:
                 if isinstance(col, dict):
                     blob = f"{col.get('header', '')} {col.get('desc', '')} {col.get('tag', '')}"
-                    chosen = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type)
+                    chosen = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type, is_pc_topic=is_pc_topic)
                     if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
                         chosen = "star"
                     if chosen in used_p3_icons:
@@ -6274,14 +6301,14 @@ class InfographicPosterDataEngine:
                 for it in p4["grid"]:
                     if isinstance(it, dict):
                         blob = f"{it.get('title', '')} {it.get('desc', '')}"
-                        chosen = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type)
+                        chosen = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type, is_pc_topic=is_pc_topic)
                         if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
                             chosen = "clock"
                         if chosen in used_p4_icons:
                             if scene_type == "social_issue":
                                 alt_pool = ["news", "alarm", "gavel", "shield", "book"]
                             elif scene_type in ("mobile_fix", "smartphone_ai"):
-                                alt_pool = ["phone", "gear", "shield", "check", "sparkle"]
+                                alt_pool = ["gear", "desktop", "shield", "check", "sparkle"] if is_pc_topic else ["phone", "gear", "shield", "check", "sparkle"]
                             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                                 alt_pool = ["check", "money", "wallet", "bank", "calendar", "shield", "phone", "star"]
                             elif scene_type == "travel_trip":
@@ -6321,9 +6348,13 @@ class InfographicPosterDataEngine:
                 scene_type in ("health_wellness", "policy_benefit", "parking_finance", "finance_asset")
                 or any(w in (topic or "") for w in ["안전", "보장", "보험", "보호", "위험", "범죄", "피해", "사고", "예금자", "개인정보", "보안"])
             )
+            p4_title = str((poster.get("panel4") or {}).get("title") or "").strip()
             p6_title = str(p6.get("title") or "").strip()
             if "최종" in p6_title and p6_title.count("최종") >= 2:
-                p6["title"] = "실전 활용 최종 정리"
+                p6["title"] = "설정·적용 최종 확인" if scene_type in ("mobile_fix", "smartphone_ai") else "핵심 기준 최종 정리"
+                p6_title = p6["title"]
+            if p4_title and p6_title and (p4_title[:4] == p6_title[:4] or ("실전 활용" in p4_title and "실전 활용" in p6_title)):
+                p6["title"] = "설정·적용 최종 확인" if scene_type in ("mobile_fix", "smartphone_ai") else "최종 핵심 기준 확인"
                 p6_title = p6["title"]
             if not is_safety_topic and ("안전" in p6_title or not p6_title):
                 if scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
@@ -6333,10 +6364,18 @@ class InfographicPosterDataEngine:
                 else:
                     p6["title"] = "실전 활용 최종 정리"
 
-            # panel4.grid 제목과 panel6.bullets가 2개 이상 그대로 겹치면 보완 항목으로 자동 대체
+            # panel3/panel4 핵심 항목과 panel6.bullets가 2개 이상 겹치면 보완 확인 항목으로 자동 대체
+            p3_headers = {str(c.get("header") or "").strip() for c in ((poster.get("panel3") or {}).get("cols") or []) if isinstance(c, dict)}
             p4_titles = {str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict)}
+            prior_items = [x for x in (p4_titles | p3_headers) if len(x) >= 2]
+            prior_toks = {w for item in prior_items for w in re.split(r"[\s·,/]+", item) if len(w) >= 2}
             p6_buls = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
-            overlap_cnt = sum(1 for b in p6_buls if b in p4_titles or any(pt and len(pt) >= 3 and pt in b for pt in p4_titles))
+            overlap_cnt = sum(
+                1 for b in p6_buls
+                if b in prior_items
+                or any(pt and len(pt) >= 3 and pt in b for pt in prior_items)
+                or any(tok in b for tok in prior_toks)
+            )
             rail_drive_leak = is_rail_topic and any(w in " ".join(p6_buls) for w in ["드라이브", "나들이", "주차장", "당일치기"])
             if overlap_cnt >= 2 or rail_drive_leak:
                 if is_rail_topic:
@@ -6345,6 +6384,8 @@ class InfographicPosterDataEngine:
                 elif is_flight_topic:
                     p6["list_title"] = "출발 전 체크"
                     p6["bullets"] = ["공식 운항 안내", "규격·반입 제한", "예약·여권 확인", "현지 날씨 점검"]
+                elif is_pc_topic:
+                    p6["bullets"] = ["OS 최신 업데이트", "기본 설정 경로 확인", "외부 프로그램 주의", "업데이트 후 재확인"]
                 elif scene_type in ("mobile_fix", "smartphone_ai"):
                     p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
                 else:
@@ -6797,7 +6838,8 @@ class InfographicPosterDataEngine:
             tbl_lines += [" | ".join(r) for r in raw_tbl_rows[:4]]
             table_hint_block = "\n- 원고 비교표 원문:\n" + "\n".join(tbl_lines)
 
-        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book"))
+        is_pc_topic = cls._is_pc_desktop_topic(clean_topic + " " + clean_title)
+        step1_icon = "news" if scene_type == "social_issue" else ("money" if scene_type in ("parking_finance", "finance_asset") else ("desktop" if is_pc_topic else ("phone" if scene_type in ("mobile_fix", "smartphone_ai") else "book")))
         step2_icon = "alarm" if scene_type == "social_issue" else ("car_coin" if scene_type == "parking_finance" else ("chart" if scene_type == "finance_asset" else ("gear" if scene_type == "mobile_fix" else ("mic" if scene_type == "smartphone_ai" else "calendar"))))
         step3_icon = "gavel" if scene_type == "social_issue" else ("hand_money" if scene_type in ("parking_finance", "finance_asset") else ("sparkle" if scene_type == "smartphone_ai" else "check"))
         scene_extra_guide = ""
@@ -6847,7 +6889,7 @@ class InfographicPosterDataEngine:
    - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 공식 확인 채널·예매/적용 팁·주의할 예외·사후 확인 등 주제에 맞는 보완적인 확인 항목 4가지를 쓰세요!{scene_extra_guide}
 3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하고, 글자 수를 줄이려다 단어 음절을 빼먹는 오탈자(예: `세탁기`를 `세기`로 오타)를 절대 내지 마세요!
 4. 마크다운 기호(`**`, `##`) 절대 금지!
-5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 사진·앱·인증은 `phone`/`check`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
+5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `desktop`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 스마트폰·앱은 `phone`, 윈도우·PC·모니터·작업표시줄은 `desktop`/`gear`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
 {{
   "category_badge": "{cat_badge}",
