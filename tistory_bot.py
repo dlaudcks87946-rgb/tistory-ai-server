@@ -633,6 +633,22 @@ class DatabaseManager:
                     "가전·액세서리 썸네일은 '청소기'를 '필터 청소'로 오매칭하지 말고 설치·비교 배지를 적용하며, 해시태그는 '~마다' 조사 잘림을 방지하고, 물리적 '충격을 받/흡수'는 '타격을 받/진동을 흡수' 등 문맥에 맞게 치환",
                     "안타까움을 받,안타까움을 흡수",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "썸네일 미완결 해시태그 · 프롬프트 단어중복 · 근거없는 99% 단정",
+                    "썸네일 해시태그에 '#점검할 곳은' 같은 조사 결합 미완결 조각이 들어가고, 본문에 '설정 설정 적용 전' 단어 중복이 발생하며, 원고·포스터 방패 배지에 근거 없는 '해결 확률 99%'·'99% 해결' 과장 수치가 노출됨",
+                    "썸네일 해시태그는 '~할 곳은/~할 점은' 조사 파편을 차단하고, 본문 중복 단어('설정 설정') 및 문맥 없는 '설정 적용 전' 혼입을 정화하며, 원고·포스터 배지에서 근거 없는 '99% 해결/확률' 과장 표현을 배제",
+                    "점검할 곳은,설정 설정,해결 확률 99%,99% 해결",
+                    ""
+                ),
+                (
+                    "image_mismatch",
+                    "기내 수하물·보조배터리 포스터 상단 드라이브 일러스트 오매칭",
+                    "포스터 메인 키워드가 '보조배터리 기준'으로 축약되자 상단 일러스트 판별이 전체 주제의 '기내·공항'을 놓치고 국내 여행 폴백('힐링·드라이브 코스', '주말 나들이 추천', '여행·나들이' 배지)으로 잘못 렌더링됨",
+                    "항공·기내·수하물 키워드는 '여행·나들이' 대신 '항공·여행 꿀팁' 배지로 우선 분류하고, 포스터 상단 일러스트는 축약 main_keyword뿐 아니라 전체 주제·부제목·말풍선 문맥까지 함께 검사해 항공 일러스트를 정확히 적용",
+                    "힐링 · 드라이브 코스,주말 나들이 추천",
+                    "travel_trip"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1842,7 +1858,7 @@ class AgentLeeWriter:
   1) 기종별(iOS/안드로이드/윈도우) 정확한 설정 메뉴 진입 경로('설정 > ...')를 1단계부터 상세히 기재하세요. 갤럭시·안드로이드 경로 안내 시 `'앱스토어'`가 아니라 `'앱스 화면'`·`'홈 화면'`·`'Play 스토어'` 등 OS에 맞는 정확한 명칭만 쓰고, 확인되지 않은 임의의 미출시·추측 모델 번호를 지어내지 마세요.
   2) 독자가 직접 따라 해서 즉각 체감할 수 있는 실전 최적화 팁과 옵션 비교표를 함께 제공하세요.
   3) 잘못 알려진 팁이나 기기/데이터 손실을 유발하는 주의사항을 짚어주세요.
-  4) [절대 금지]: 정부지원금, 대출, 보조금 신청, `'가입 전'` 같은 금융·구독 용어를 일절 포함하지 마세요. 안내 문구가 필요하면 `'설정 적용 전'` 또는 `'이용 전'`으로 작성하세요."""
+  4) [절대 금지]: 정부지원금, 대출, 보조금 신청, `'가입 전'` 같은 금융·구독 용어를 일절 포함하지 마세요. 하단 주의 안내가 필요할 때만 `'이용 전'` 또는 `'설정 변경 전'`으로 적고, 본문 문장 중간에 `'설정 설정 적용 전'`처럼 단어를 중복해 넣지 마세요."""
 
         elif category == "travel_flight" or any(w in low for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "srt", "기차", "열차", "캐리어", "면세점", "여행"]):
             section_style_guide = """- [키워드 맞춤 구성 — 여행·교통·준비형]:
@@ -2096,12 +2112,18 @@ class AgentLeeWriter:
         _acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "ios": "iOS"}
         def _fix_text_node(m_txt):
             seg = m_txt.group(1)
-            return ">" + re.sub(
+            seg = re.sub(
                 r"(?<![A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|cma|etf|irp|isa|ios)(?=$|[\s,.)!?:·~]|[가-힣])",
                 lambda mm: _acr_map.get(mm.group(1).lower(), mm.group(1)),
                 seg,
                 flags=re.I
-            ) + "<"
+            )
+            seg = re.sub(r"알림\s*설정\s+(?:설정\s+)?적용\s*전\s*상태", "알림 설정 상태", seg)
+            seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
+            if "99%" not in (clean_topic or ""):
+                seg = re.sub(r"99%\s*(?:이상\s*)?해결(돼요|됩니다|할\s*수|할)", r"대부분 해결\1", seg)
+                seg = re.sub(r"99%\s*(?:이상\s*)?확률(로)?", r"높은 확률\1", seg)
+            return ">" + seg + "<"
         html = re.sub(r">([^<]+)<", _fix_text_node, html)
         # style 속성 내 깨진 한글 토큰(예: 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
         html = re.sub(r'style="([^"]*)"', lambda m: 'style="' + re.sub(r';\s*font-[가-힣\s]+', '', m.group(1)).replace('#e527eb', '#e5e7eb') + '"', html)
@@ -5987,9 +6009,11 @@ class InfographicPosterDataEngine:
             return ("policy_benefit", "정책 · 생활금융")
         if any(w in low for w in ["통화녹음", "녹음", "음성", "음질", "텍스트 변환", "받아쓰기", "ai 요약", "chatgpt", "gpt", "제미나이", "클로드", "코딩", "파이썬", "프롬프트", "블로그", "티스토리"]):
             return ("smartphone_ai", "IT · 디지털 꿀팁")
+        if any(w in low for w in ["비행기", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "면세"]):
+            return ("travel_trip", "항공 · 여행 꿀팁")
         if any(w in low for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실", "주정차", "면허"]):
             return ("travel_trip", "교통 · 이동 꿀팁")
-        if any(w in low for w in ["여행", "비행기", "기내", "수하물", "공항", "호텔", "드라이브", "맛집", "카페", "코스", "여권", "출국", "탑승"]):
+        if any(w in low for w in ["여행", "호텔", "드라이브", "맛집", "카페", "코스"]):
             return ("travel_trip", "여행 · 나들이")
         if (
             any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬"])
@@ -6164,16 +6188,24 @@ class InfographicPosterDataEngine:
 
         is_flight_topic = any(w in (topic or "").lower() for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"])
         is_rail_topic = (not is_flight_topic) and any(w in (topic or "").lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"])
+        if scene_type == "travel_trip":
+            if is_flight_topic:
+                poster["category_badge"] = "항공 · 여행 꿀팁"
+            elif is_rail_topic:
+                poster["category_badge"] = "교통 · 이동 꿀팁"
 
         # panel1 steps 아이콘 의미 교정
         p1 = poster.get("panel1")
-        if isinstance(p1, dict) and isinstance(p1.get("steps"), list):
-            for st in p1["steps"]:
-                if isinstance(st, dict):
-                    ic = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
-                    if scene_type == "travel_trip" and not is_flight_topic and ic == "plane":
-                        ic = "sun"
-                    st["icon"] = ic
+        if isinstance(p1, dict):
+            if isinstance(p1.get("steps"), list):
+                for st in p1["steps"]:
+                    if isinstance(st, dict):
+                        ic = cls._pick_semantic_icon(st.get("label", ""), st.get("icon", ""), scene_type)
+                        if scene_type == "travel_trip" and not is_flight_topic and ic == "plane":
+                            ic = "sun"
+                        st["icon"] = ic
+            if isinstance(p1.get("footnote"), str) and "99%" not in (topic or ""):
+                p1["footnote"] = re.sub(r"99%\s*(?:이상\s*)?해결(됩니다|돼요|할)", r"대부분 해결\1", p1["footnote"])
 
         # panel2 rows 정리 (3열 보장, 미완결 문구 및 '확인 필요' 빈 패딩 제거, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
@@ -6277,6 +6309,14 @@ class InfographicPosterDataEngine:
         if isinstance(p6, dict):
             if isinstance(p6.get("bullets"), list):
                 p6["bullets"] = [cls._clean_short_phrase(x) for x in p6["bullets"]]
+            if "99%" not in (topic or "") and "100%" not in (topic or ""):
+                b_top = str(p6.get("badge_top") or "")
+                b_big = str(p6.get("badge_big") or "")
+                if re.search(r"99%|100%", b_big) or "확률" in b_top:
+                    p6["badge_top"] = "핵심 요약"
+                    p6["badge_big"] = "3단계 점검" if scene_type in ("mobile_fix", "smartphone_ai") else "필수 점검"
+                    if "점검 완료" in str(p6.get("badge_sub") or ""):
+                        p6["badge_sub"] = "(체크 완료)"
             is_safety_topic = (
                 scene_type in ("health_wellness", "policy_benefit", "parking_finance", "finance_asset")
                 or any(w in (topic or "") for w in ["안전", "보장", "보험", "보호", "위험", "범죄", "피해", "사고", "예금자", "개인정보", "보안"])
@@ -6797,7 +6837,7 @@ class InfographicPosterDataEngine:
 {plain[:2600]}
 
 [엄격한 작성 규칙]
-1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요!
+1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요! 근거 없는 `'99% 해결'`, `'해결 확률 99%'` 같은 과장 백분율을 절대 쓰지 마세요!
    - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요. **원고 표가 2열이더라도 `panel2.rows` 3번째 칸에 절대 `'확인 필요'`를 채우지 말고**, 의미·핵심 영향·체크포인트 등 실제 본문 내용으로 3열을 완성하세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
    - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
    - `panel4.grid`(활용 상황·실전 팁)와 `panel5.checks`(주의사항·사전 점검)는 서로 똑같은 문구를 그대로 반복하지 않도록 역할을 나누어, 본문에서 비중 있게 다룬 핵심 포인트·수치·우선순위를 균형 있게 반영하세요.
@@ -6870,7 +6910,7 @@ class InfographicPosterDataEngine:
     "title": "핵심 실천·점검 정리 (14자 이내)",
     "lead": "기준 설명 1~2줄 (38자 이내)",
     "badge_top": "상단라벨(6자)",
-    "badge_big": "핵심수치(6자)",
+    "badge_big": "핵심요약(6자, 99%/100% 금지)",
     "badge_sub": "보조표기(7자이내)",
     "list_title": "최종 확인 항목 (10자)",
     "bullets": ["확인1(11자)", "확인2(11자)", "확인3(11자)", "확인4(11자)"],

@@ -30419,7 +30419,7 @@ async function triggerRealPublish(payloadData = null) {
           if (commaParts.length >= 2) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
-            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까|할까|을까|해요|예요|이에요|네요|군요|거든요|잖아요|답니다)\??$/.test(p1);
+            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까|할까|을까|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
             const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
             const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -30538,7 +30538,7 @@ async function triggerRealPublish(payloadData = null) {
             out = trimKoreanPhrase(words.slice(1).join(' '), maxChars) || out;
           }
         }
-        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정)$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바)$/.test(out)) {
+        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정)(?:은|는|이|가|을|를|도|만)?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out)) {
           return '';
         }
         return out;
@@ -32010,7 +32010,8 @@ async function triggerRealPublish(payloadData = null) {
         c.restore();
       }
 
-      function drawPosterHeaderScene(c, sceneType, W, mainKeyword) {
+      function drawPosterHeaderScene(c, sceneType, W, mainKeyword, topicContext = '') {
+        const sceneText = `${mainKeyword || ''} ${topicContext || ''}`.trim();
         const ink = '#1E293B';
         // Soft pastel sky & cityscape backdrop
         const bgGrad = c.createLinearGradient(0, 0, 0, 326);
@@ -32135,10 +32136,10 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText('금리 · 혜택 비교', 694, 173);
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
           drawMiniIcon(c, 'money', 760, 232, 66);
-        } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록|gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b/i.test(mainKeyword || ''))) {
+        } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록|gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b/i.test(sceneText))) {
           // Cute smartphone + notification/photo/settings troubleshooting card (for KakaoTalk, notification, photo transfer, battery, app/OS fix)
-          const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(mainKeyword || '');
-          const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(mainKeyword || '') || (/카톡|카카오톡|메시지|채팅/i.test(mainKeyword || '') && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(mainKeyword || '')));
+          const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(sceneText);
+          const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(sceneText) || (/카톡|카카오톡|메시지|채팅/i.test(sceneText) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(sceneText)));
           c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
           c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
           if (isNotifScene) {
@@ -32194,8 +32195,8 @@ async function triggerRealPublish(payloadData = null) {
           });
           drawMiniIcon(c, 'gear', 368, 210, 54);
         } else if (sceneType === 'smartphone_ai') {
-          const isVoiceRecScene = /통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록/.test(mainKeyword || '');
-          if (!isVoiceRecScene && /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b|노션|자동화/i.test(mainKeyword || '')) {
+          const isVoiceRecScene = /통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록/.test(sceneText);
+          if (!isVoiceRecScene && /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b|노션|자동화/i.test(sceneText)) {
             // AI Prompt & Productivity Window + Glowing AI Orb (no microphone/voice waveform!)
             c.fillStyle = '#FFFFFF'; rrect(c, 376, 86, 250, 198, 20); c.fill(); c.stroke();
             ['#FB7185', '#FBBF24', '#34D399'].forEach((col, i) => {
@@ -32251,9 +32252,9 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#FFFFFF'; rrect(c, 646, 138, 164, 136, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'shield', 728, 206, 68);
         } else if (sceneType === 'travel_trip') {
-          const isFlightScene = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(mainKeyword || '');
-          const isRailScene = !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(mainKeyword || '');
-          const isTrafficScene = !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(mainKeyword || '');
+          const isFlightScene = /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세/.test(sceneText);
+          const isRailScene = !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(sceneText);
+          const isTrafficScene = !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(sceneText);
           if (isFlightScene) {
             // Airplane + suitcase + ticket
             c.fillStyle = '#FFFFFF';
@@ -32343,7 +32344,7 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
           c.fillText(sceneType === 'public_brief' ? '사법 · 제도 요약' : '사건 · 판결 요약', 729, 256);
           drawMiniIcon(c, 'news', 368, 232, 54);
-        } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(mainKeyword || '')) {
+        } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(sceneText)) {
           // Home appliance care & management header scene
           c.fillStyle = '#FFFFFF'; rrect(c, 386, 94, 224, 192, 20); c.fill(); c.stroke();
           c.fillStyle = '#DBEAFE'; rrect(c, 412, 122, 118, 24, 12); c.fill();
@@ -32392,7 +32393,8 @@ async function triggerRealPublish(payloadData = null) {
         c.fillRect(0, 0, W, H);
 
         // 1. Top Cute Illustrated Webtoon Banner
-        drawPosterHeaderScene(c, p.scene_type || 'shopping_living', W, p.main_keyword || '');
+        const sceneContext = [p.sub_headline, p.subtitle, p.speech_bubble, p.side_callout, p.category_badge, lastRenderedTopic].filter(Boolean).join(' ');
+        drawPosterHeaderScene(c, p.scene_type || 'shopping_living', W, p.main_keyword || '', sceneContext);
 
         // Category Pill top-left
         const catTxt = p.category_badge || '핵심 요약';
