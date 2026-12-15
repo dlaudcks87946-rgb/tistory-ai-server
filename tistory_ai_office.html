@@ -47120,10 +47120,10 @@ function closeAllModals() {
             scene = 'aesthetic Korean artisan cafe table with warm coffee and plated dish, natural window light, magazine food photography';
           } else if (/건강|식도염|수면|베개|영양제|비타민|운동|다이어트|검진/.test(low)) {
             scene = 'serene bright morning wellness scene, clean linen bedroom and glass of water with fresh greenery, calm editorial photography';
+          } else if (!/비행기\s*(?:탑승\s*)?모드|에어플레인\s*모드/.test(low) && /여행|비행기|기내|반입|공항|ktx|srt|기차|수하물|여권|출국|숙소|벚꽃|단풍/.test(low)) {
+            scene = 'aesthetic travel scene by window light with passport, camera and scenic view, cinematic warm film photography';
           } else if (/아이폰|갤럭시|통화녹음|배터리|스마트폰|노트북|ai|코딩|파이썬/.test(low)) {
             scene = 'sleek modern smartphone and laptop on a warm wooden desk, soft ambient light, high-end tech editorial photography';
-          } else if (/여행|비행기|공항|ktx|기차|수하물|숙소|벚꽃|단풍/.test(low)) {
-            scene = 'aesthetic travel scene by window light with passport, camera and scenic view, cinematic warm film photography';
           } else if (/지원금|연말정산|세금|보험|대출|청약|피부양자|환급|자동차세|금융/.test(low)) {
             scene = 'clean modern Korean home desk with open notebook, pen, warm mug of tea and soft sunlight, trustworthy editorial photography';
           } else if (/청소|살림|다이소|인테리어|정리|청소기|세탁기|에어컨/.test(low)) {
