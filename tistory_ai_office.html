@@ -30448,7 +30448,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|꼭\s*(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30465,7 +30465,7 @@ async function triggerRealPublish(payloadData = null) {
           const withoutTopic = s.replace(topicFlexRe, ' ')
             .replace(/\s+/g, ' ')
             .trim()
-            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|뜻과|뜻|이유와|배경과|방법과|방법|및)\s+/, '')
+            .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|위한|대한|따른|관련|관한|통한|뜻과|뜻|이유와|배경과|방법과|방법|및)\s+/, '')
             .replace(/^(PC|모바일|아이폰|안드로이드|갤럭시)\s+(?:현상|문제|증상)(?:과|와|의)?\s+/i, '$1 ')
             .trim();
           if (withoutTopic.replace(/\s+/g, '').length >= 4) {
@@ -30545,7 +30545,7 @@ async function triggerRealPublish(payloadData = null) {
           }
           if (bestTail) s = bestTail;
         }
-        s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
+        s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').replace(/^(?:위한|대한|따른|관련|관한|통한)\s+/, '').trim();
         let out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars)
           .replace(/^꼭\s+(?=[가-힣]{2,}(?:하는|되는|알아야|확인|점검|설치|선택))/, '')
           .replace(/\s+vs$/i, '')
@@ -30617,13 +30617,23 @@ async function triggerRealPublish(payloadData = null) {
           return DOMAIN_META.sports;
         }
         // 📓 DB 오답노트에서 사용자가 지정한 주제별 올바른 이미지 도메인 규칙 적용 (과도하게 포괄적인 단어 제외)
-        const genericStopToks = new Set(['추천', '비교', '순위', '인기', '인기순위', '최신', '포스터', '썸네일', '리뷰', '정리', '요약', '방법', '가이드']);
+        const genericStopToks = new Set([
+          '추천', '비교', '순위', '인기', '인기순위', '최신', '포스터', '썸네일', '리뷰', '정리', '요약', '방법', '가이드',
+          '국내', '해외', '일반', '공통', '비금융', '통신', '기록', '통계', '생활', '절약', '오류', '해결', '설정',
+          '꿀팁', '핵심', '이슈', '정책', '금융', '가전', '건강', '여행', '코스', '모바일', '스마트', '디지털',
+          '체크', '안내', '확인', '조회', '활용', '주의', '관리', '사용', '선택'
+        ]);
+        const isExplicitNonPhoneDomain = isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || isRailMobilityTopic || isTrafficRuleTopic || isApplianceTopic;
         try {
           const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
           for (const r of rules) {
             if (r && r.category === 'image_mismatch' && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
+              if (r.preferred_domain === 'phone' && isExplicitNonPhoneDomain) continue;
+              if (r.preferred_domain === 'living' && (isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic)) continue;
               const toks = r.topic.toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2 && !genericStopToks.has(w));
-              if (toks.some(tok => t.includes(tok))) {
+              const matchedToks = toks.filter(tok => t.includes(tok));
+              const strongHit = matchedToks.some(tok => tok.length >= 3) || matchedToks.length >= 2 || (toks.length === 1 && matchedToks.length === 1);
+              if (strongHit) {
                 return DOMAIN_META[r.preferred_domain];
               }
             }
@@ -32651,18 +32661,22 @@ async function triggerRealPublish(payloadData = null) {
           drawMiniIcon(c, 'chart', 366, 228, 52);
         } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(sceneText)) {
           // Home appliance care & management header scene
+          const stLow = sceneText.toLowerCase();
+          const isEnergyScene = /전기세|전기요금|소비전력|누진세|난방비|전력|절약|효율/.test(stLow);
+          const isWasherCleanScene = /세탁기|세탁조|드럼|통돌이/.test(stLow) && /통세척|통\s*세척|통살균|통\s*살균|세탁조|청소|살균|곰팡이|냄새/.test(stLow);
+          const isLaundryScene = !isEnergyScene && !isWasherCleanScene && /건조기|줄어듬|수축|옷감|의류|세탁/.test(stLow);
           c.fillStyle = '#FFFFFF'; rrect(c, 386, 94, 224, 192, 20); c.fill(); c.stroke();
           c.fillStyle = '#DBEAFE'; rrect(c, 412, 122, 118, 24, 12); c.fill();
           c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('가전 · 관리 체크', 471, 138);
+          c.fillText(isWasherCleanScene ? '세탁조 · 살균 체크' : (isLaundryScene ? '의류 · 건조 케어' : (isEnergyScene ? '요금 · 효율 체크' : '가전 · 관리 체크')), 471, 138);
           c.fillStyle = '#94A3B8';
           rrect(c, 412, 164, 152, 12, 6); c.fill();
           rrect(c, 412, 188, 124, 12, 6); c.fill();
-          drawMiniIcon(c, 'sparkle', 558, 236, 54);
+          drawMiniIcon(c, isLaundryScene ? 'droplet' : 'sparkle', 558, 236, 54);
           c.fillStyle = '#EFF6FF'; rrect(c, 634, 136, 178, 144, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'gear', 723, 194, 68);
           c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('필터 · 세척 가이드', 723, 256);
+          c.fillText(isWasherCleanScene ? '통세척 · 관리 가이드' : (isLaundryScene ? '온도 · 코스 가이드' : (isEnergyScene ? '절약 · 사용 가이드' : '필터 · 세척 가이드')), 723, 256);
         } else {
           // Policy / living smart desk scene
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();

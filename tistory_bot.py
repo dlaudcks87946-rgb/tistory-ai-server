@@ -673,6 +673,14 @@ class DatabaseManager:
                     "썸네일 해시태그는 쉼표 앞 서수('첫 번째') 대신 실제 핵심 명사구를 우선 추출하고 '~하나 있어요' 등 서술어 파편을 배제하며, 본문·포스터에서는 통계 근거 없는 '90% 이상 해결/확률' 대신 '대부분 해결/높은 확률' 표현을 사용",
                     "부분이 하나 있어요",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "가전·생활 '코스' 부분문자열 여행 오분류 · 썸네일 '#위한' 관형어 해시태그",
+                    "건조기·세탁기 등 생활 가전 글 제목에 '건조 코스'·'세탁 코스'가 들어가면 포스터가 '코스' 부분 문자열 때문에 '여행 · 나들이'(travel_trip) 배지와 '힐링 · 드라이브 코스' 일러스트로 오분류되고, 썸네일 해시태그에 '~을 위한'에서 잘린 '#위한 온도 설정' 같은 관형어 파편이 남음",
+                    "가전·IT·생활 주제는 단독 '코스' 단어로 여행·나들이(travel_trip)로 분류하지 말고 '여행 코스'·'드라이브 코스' 등 여행 문맥일 때만 매칭하며, 썸네일 해시태그에서 주제어 제거 후 남은 선행 관형어('위한', '대한', '따른', '관한', '통한')를 반드시 제거",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2077,6 +2085,7 @@ class AgentLeeWriter:
         ("100% 보장", "안정적으로 기대"),
         ("확정 수익", "기대 수익"),
         ("원금 보장", "원금 보호"),
+        ("클릭하세요", "선택하세요"),
         ("초특급", "특별한"),
         ("경악", "놀라운"),
         ("대박", "화제의"),
@@ -6010,7 +6019,10 @@ class InfographicPosterDataEngine:
             return ("travel_trip", "항공 · 여행 꿀팁")
         if any(w in low for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실", "주정차", "면허"]):
             return ("travel_trip", "교통 · 이동 꿀팁")
-        if any(w in low for w in ["여행", "호텔", "드라이브", "맛집", "카페", "코스"]):
+        if (
+            any(w in low for w in ["여행", "호텔", "드라이브", "나들이", "당일치기", "펜션", "캠핑", "숙소", "리조트", "관광"])
+            or re.search(r"(?:여행|드라이브|데이트|나들이|산책|힐링|관광|당일치기|벚꽃|단풍|트레킹)\s*코스", low)
+        ):
             return ("travel_trip", "여행 · 나들이")
         if (
             any(w in low for w in ["갤럭시", "아이폰", "스마트폰", "휴대폰", "핸드폰", "배터리", "카톡", "카카오톡", "윈도우", "맥북", "안드로이드", "ios", "와이파이", "저장공간", "블루투스", "애플워치", "에어팟", "이어폰", "버즈", "헤드폰", "스피커", "아이패드", "태블릿", "노트북", "컴퓨터", "어플", "유튜브", "인스타", "네이버", "구글", "크롬", "알뜰폰", "번호이동", "자급제", "셀프개통", "유심"])
@@ -6025,6 +6037,8 @@ class InfographicPosterDataEngine:
         ])
         if is_appliance:
             return ("shopping_living", "생활 · 가전")
+        if any(w in low for w in ["맛집", "카페"]):
+            return ("travel_trip", "여행 · 나들이")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "운동", "위산", "병원", "스트레칭"]) or bool(re.search(r"음식(?!물|점)", low)):
             return ("health_wellness", "건강 · 생활습관")
         if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
@@ -7232,6 +7246,11 @@ class HourlySelfResearchEngine:
             if leaked_drive:
                 score -= 20
                 issues.append(f"열차·교통 비교 포스터에 엉뚱한 드라이브/나들이 문구 혼입: {', '.join(leaked_drive)}")
+        if expected_scene != "travel_trip":
+            leaked_travel = [w for w in ["여행 · 나들이", "힐링 · 드라이브", "주말 나들이"] if w in poster_text_blob]
+            if leaked_travel:
+                score -= 25
+                issues.append(f"비여행 주제 포스터에 엉뚱한 여행·드라이브 문구 혼입: {', '.join(leaked_travel)}")
         p6_obj = poster.get("panel6") or {}
         if expected_scene not in ("health_wellness", "policy_benefit", "parking_finance", "finance_asset") and "안전" in str(p6_obj.get("title") or "") and not any(w in (topic or "") for w in ["안전", "보험", "보호", "사고", "범죄"]):
             score -= 12
