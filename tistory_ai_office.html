@@ -30430,9 +30430,11 @@ async function triggerRealPublish(payloadData = null) {
             const p0Toks = p0.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const overlapCnt = p0Toks.filter(w => topicToks.some(tw => tw === w || (w.length >= 2 && tw.includes(w)) || (tw.length >= 2 && w.includes(tw)))).length;
             const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.75);
-            if (p0.length >= 4 && (isWeakTail || !p0RepeatsTopic)) {
+            if ((isOrdinalIntroHead || isQuestionHookHead || p0RepeatsTopic) && p1.length >= 4 && !/^(?:간단해요|편해요|중요해요|좋아요|쉬워요|있어요|없어요)$/.test(p1)) {
+              raw = p1;
+            } else if (p0.length >= 4 && (isWeakTail || !p0RepeatsTopic)) {
               raw = p0;
-            } else if (!isWeakTail && (p0WithoutTopic.length < 4 || p0RepeatsTopic || isQuestionHookHead || isOrdinalIntroHead) && p1.length >= 4) {
+            } else if (!isWeakTail && p0WithoutTopic.length < 4 && p1.length >= 4) {
               raw = p1;
             } else if (p0.length >= 4) {
               raw = p0;
@@ -30504,12 +30506,12 @@ async function triggerRealPublish(payloadData = null) {
         }
         s = s
           .replace(/\s*(?:체크해\s*보는|알아보는|살펴보는|확인해\s*보는|비교해\s*보는|정리해\s*보는)\s+/g, ' ')
-          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:해야|봐야|알아야|알아두어야|챙겨야|확인해야|지켜야|기억해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|인가요|건가요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
+          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:부터\s*)?(?:확인해요|점검해요|체크해요|살펴봐요|알아봐요|해결해요|정리해요|준비해요|챙겨요|따라\s*해요|기억해요|주의해요|비교해요|확인하세요|점검하세요|체크하세요|살펴보세요|알아보세요|해결하세요|정리하세요)|(?:해야|봐야|알아야|알아두어야|챙겨야|확인해야|지켜야|기억해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|인가요|건가요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
           .replace(/(?:이에요|예요|답니다|거예요|거든요)[?.!]*$/, '')
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .replace(/\s+/g, ' ')
           .trim();
-        if (/[가-힣]+나요[?.!]*$/.test(s)) {
+        if (/[가-힣]+(?:나요|걸까|걸까요)[?.!]*$/.test(s) || /^(?:얼마나|어떻게|언제|어디서|무엇을|뭐가|누가)\s+.*(?:까|까요|건가|건가요)[?.!]*$/.test(s)) {
           return '';
         }
         if (/^(?:이것만은|이건|이\s*점만은|여기만은)?\s*(?:꼭\s*)?(?:주의하세요|기억하세요|확인하세요|챙기세요)$/.test(s)) {
@@ -30518,7 +30520,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:왜|지금|당장|꼭|바로|언제|어떻게|무엇을|어디서|\s)+$/.test(s) || /^(?:첫|두|세|네|다섯)\s*번째(?:로)?$/.test(s)) {
           return '';
         }
-        if (/^(?:생각보다|의외로|은근히|사실은|솔직히)\s+/.test(s) || /(?:간단해요|편해요|중요해요|달라져요|좋아요|쉬워요|어려워요|괜찮아요|충분해요|가능해요|심해요|많아요|적어요|달라요|같아요)$/.test(s)) {
+        if (/^(?:생각보다|의외로|은근히|사실은|솔직히)\s+/.test(s) || /(?:간단해요|편해요|중요해요|달라져요|좋아요|쉬워요|어려워요|괜찮아요|충분해요|가능해요|심해요|많아요|적어요|달라요|같아요|있어요|없어요|나와요|생겨요|필요해요|유용해요|복잡해요|위험해요|커요|작아요|높아요|낮아요)$/.test(s)) {
           return '';
         }
         const adjEunStop = /^(?:좋은|많은|적은|높은|낮은|작은|큰|같은|다른|새로운|올바른|알맞은|괜찮은|어려운|쉬운|무거운|가벼운|깊은|넓은|좁은|짧은|빠른|느린|맑은|흐린|밝은|어두운|낡은|젊은|붉은|푸른|검은|하얀|노란|파란)$/;
@@ -30561,7 +30563,7 @@ async function triggerRealPublish(payloadData = null) {
             out = trimKoreanPhrase(words.slice(1).join(' '), maxChars) || out;
           }
         }
-        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정)(?:은|는|이|가|을|를|도|만)?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out)) {
+        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out)) {
           return '';
         }
         return out;
@@ -31589,12 +31591,15 @@ async function triggerRealPublish(payloadData = null) {
         });
 
         // Bottom Editorial Tags Strip (clean Korean phrase boundary trimming — no dangling particles or mid-word cuts)
-        const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : ['핵심 요약', '단계별 가이드', '실전 체크']);
+        const fallbackTags = dom.key === 'mobile_fix'
+          ? ['원인 해결', '설정 체크', '핵심 가이드']
+          : ['핵심 요약', '단계별 가이드', '실전 체크'];
+        const tagsToShow = (h2Tags && h2Tags.length ? h2Tags : fallbackTags);
         let tx = 72;
         const ty = H - 88;
         const seenTags = new Set();
         c.font = '700 14.5px Pretendard, sans-serif';
-        tagsToShow.forEach((tg) => {
+        const pushTagChip = (tg) => {
           if (seenTags.size >= 3) return;
           const compact = formatCoverHashtag(tg, 14, cleanTitle);
           if (!compact || compact.replace(/\s+/g, '').length < 3) return;
@@ -31611,7 +31616,11 @@ async function triggerRealPublish(payloadData = null) {
             c.fillText(cleanT, tx + tw / 2, ty + 23);
             tx += tw + 10;
           }
-        });
+        };
+        tagsToShow.forEach(pushTagChip);
+        if (seenTags.size < 2) {
+          fallbackTags.forEach((ft) => { if (seenTags.size < 2) pushTagChip(ft); });
+        }
 
         // Right Column: Bespoke 2.5D Layered Topic Illustration!
         drawTopicIllustration(c, dom.key, 938, 368, th, cleanTitle);

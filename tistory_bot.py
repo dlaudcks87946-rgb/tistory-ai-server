@@ -665,6 +665,14 @@ class DatabaseManager:
                     "포스터 키워드·패널 헤더는 절대 단어 중간에서 자르지 말고 완결 명사(예: '고급 인텔리전스')로 쓰며, 모바일 주제의 '비행기 모드'는 여행용 비행기가 아닌 설정('gear') 아이콘, 일반 소프트웨어 항목은 'desktop' 대신 'gear'/'phone' 아이콘을 사용하고, 조건부 서술('어려울 수 있음')을 '불가'로 단정하지 않음",
                     "고급 인텔리",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "썸네일 쉼표·서술어 해시태그 잔존 · 근거없는 90% 이상 해결 표현",
+                    "썸네일 해시태그에 '여기서 은근히 많이 놓치는 부분이 하나 있어요'에서 유래한 '#부분이 하나 있어요' 서술어 조각이 남고, '첫 번째, ~ 확인해요'처럼 쉼표 앞 서수만 잡혀 핵심 태그가 누락되며, 본문에 근거 없는 '90% 이상 해결되거든요' 수치가 들어가 팩트체크 주의(caution)가 발생함",
+                    "썸네일 해시태그는 쉼표 앞 서수('첫 번째') 대신 실제 핵심 명사구를 우선 추출하고 '~하나 있어요' 등 서술어 파편을 배제하며, 본문·포스터에서는 통계 근거 없는 '90% 이상 해결/확률' 대신 '대부분 해결/높은 확률' 표현을 사용",
+                    "부분이 하나 있어요",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1972,7 +1980,7 @@ class AgentLeeWriter:
    - ❌ 금지 어미/표현: `~합니다`, `~할 수 있습니다`, `~하는 것이 중요합니다`, `~제공합니다`, `~확인하시기 바랍니다`, `안녕하세요! 오늘은 ~ 총정리해 드립니다`, `실무자의 마지막 당부`, `초보자도 바로 적용할 수 있나요?` 같은 딱딱한 보고서/고객센터 말투 절대 금지!
    - ❌ 금지 소제목 형식: `1. ~`, `2. ~`, `3. ~` 같은 딱딱한 교과서 번호 매기기나 기계적인 `자주 묻는 질문(FAQ)` 대신, **실제 블로거가 쓰는 친근하고 궁금증을 끄는 소제목**을 쓰세요! (예: `막상 찾아보면 제일 헷갈리는 핵심부터 볼까요?`, `한눈에 비교해 보는 주요 상품과 조건`, `직접 챙겨보면서 알아둔 소소한 팁`, `혹시 이런 점도 궁금하셨나요?`)
    - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 금융·상품 비교 글일 때는 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 금융·상품 비교 글에 한해 표 바로 아래에 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 안내하세요. (IT·건강·생활·일반 글에는 절대 `'가입 전'`을 쓰지 말고 필요 시 `'이용 전'`·`'설정 적용 전'`으로 적으세요!)
-   - ❌ **저품질 위험어·단어붙임·추측 인용 금지**: `충격`, `경악`, `대박`, `무조건`, `100% 보장`, `확정 수익`, `원금 보장`, `초특급` 단어 및 근거 없는 `'99% 확률'` 식 과장 백분율 단정 절대 금지! 표와 본문에서 띄어쓰기를 없앤 해시태그 나열(예: `탈북민살인, 보험금사기`) 금지! 뉴스·사건 글에 보도에 없는 방송 프로그램명(`그것이 알고 싶다` 등)을 추측해 넣지 마세요.
+   - ❌ **저품질 위험어·단어붙임·추측 인용 금지**: `충격`, `경악`, `대박`, `무조건`, `100% 보장`, `확정 수익`, `원금 보장`, `초특급` 단어 및 근거 없는 `'90% 이상 해결'`, `'99% 확률'` 식 과장 백분율 단정 절대 금지! 표와 본문에서 띄어쓰기를 없앤 해시태그 나열(예: `탈북민살인, 보험금사기`) 금지! 뉴스·사건 글에 보도에 없는 방송 프로그램명(`그것이 알고 싶다` 등)을 추측해 넣지 마세요.
    - ❌ **주제와 안 어울리는 '체크리스트' 강제 금지**: 날씨·정보·리뷰·생활 글에 억지로 체크리스트를 넣지 말고 키워드에 자연스럽게 어울리는 소제목으로 구성하세요.
    - ❌ **불필요한 영단어 혼용 금지**: '전기 Use 효율', '카드 Use 혜택'처럼 한국어 문장 중간에 영단어(`Use`, `Check`, `Help` 등)를 섞지 말고 반드시 자연스러운 한국어(`전기 사용 효율` 등)로만 작성하세요.
    - ❌ 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지.
@@ -2164,9 +2172,16 @@ class AgentLeeWriter:
             )
             seg = re.sub(r"알림\s*설정\s+(?:설정\s+)?적용\s*전\s*상태", "알림 설정 상태", seg)
             seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
-            if "99%" not in (clean_topic or ""):
-                seg = re.sub(r"99%\s*(?:이상\s*)?해결(돼요|됩니다|할\s*수|할)", r"대부분 해결\1", seg)
-                seg = re.sub(r"99%\s*(?:이상\s*)?확률(로)?", r"높은 확률\1", seg)
+            seg = re.sub(
+                r"(7\d|8\d|9\d|100)%\s*(?:이상\s*)?(해결)(돼요|됩니다|할\s*수|할|되거든요|되곤|된다)",
+                lambda mm: mm.group(0) if f"{mm.group(1)}%" in (clean_topic or "") else f"대부분 {mm.group(2)}{mm.group(3)}",
+                seg,
+            )
+            seg = re.sub(
+                r"(7\d|8\d|9\d|100)%\s*(?:이상\s*)?확률(로|이|은)?",
+                lambda mm: mm.group(0) if f"{mm.group(1)}%" in (clean_topic or "") else f"높은 확률{mm.group(2) or ''}",
+                seg,
+            )
             return ">" + seg + "<"
         html = re.sub(r">([^<]+)<", _fix_text_node, html)
         # style 속성 내 깨진 한글 토큰(예: 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
@@ -6050,8 +6065,8 @@ class InfographicPosterDataEngine:
         t = (text or "").lower()
         valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "desktop", "mic", "sparkle", "heart", "shield", "clock", "sun", "droplet", "gear", "book", "check", "star", "gavel", "news"}
 
-        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이', '비행기 모드'에 'plane' 오매칭 방지)
-        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥)", " ", t)
+        # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이', '비행기 모드'에 'plane', '자동 운전'에 'car_coin' 오매칭 방지)
+        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥|자동\s*운전|연속\s*운전|제습\s*운전|냉방\s*운전|난방\s*운전|시험\s*운전|시운전)", " ", t)
         if any(w in t_clean for w in ["비행기 모드", "비행기모드", "데이터 연결", "네트워크 연결"]):
             return "gear" if ("모드" in t_clean or "설정" in t_clean) else ("phone" if not is_pc_topic else "desktop")
         is_device_charge = any(w in t_clean for w in ["배터리", "단자", "방전", "케이블", "무선충전", "고속충전", "충전기", "전원"]) or scene_type in ("mobile_fix", "smartphone_ai")
@@ -6226,8 +6241,12 @@ class InfographicPosterDataEngine:
                         if scene_type == "travel_trip" and not is_flight_topic and ic == "plane":
                             ic = "sun"
                         st["icon"] = ic
-            if isinstance(p1.get("footnote"), str) and "99%" not in (topic or ""):
-                p1["footnote"] = re.sub(r"99%\s*(?:이상\s*)?해결(됩니다|돼요|할)", r"대부분 해결\1", p1["footnote"])
+            if isinstance(p1.get("footnote"), str):
+                p1["footnote"] = re.sub(
+                    r"(7\d|8\d|9\d|100)%\s*(?:이상\s*)?해결(됩니다|돼요|할|되거든요|된다)",
+                    lambda mm: mm.group(0) if f"{mm.group(1)}%" in (topic or "") else f"대부분 해결{mm.group(2)}",
+                    p1["footnote"],
+                )
 
         # panel2 rows 정리 (3열 보장, 미완결 문구 및 '확인 필요' 빈 패딩 제거, 본문에 없는 왜곡 단어 교정)
         p2 = poster.get("panel2")
@@ -6249,6 +6268,18 @@ class InfographicPosterDataEngine:
                                 norm = [cls._clean_short_phrase(c) for c in html_rows[idx_r][:3]]
                             else:
                                 norm = [c.replace("데이터 백업", "백그라운드").replace("백업", "백그라운드") for c in norm]
+                    if html_rows and idx_r < len(html_rows):
+                        for col_i in range(min(3, len(norm), len(html_rows[idx_r]))):
+                            orig_cell = cls._clean_short_phrase(html_rows[idx_r][col_i])
+                            cur_cell = norm[col_i]
+                            if not orig_cell or not cur_cell:
+                                continue
+                            orig_nums = re.findall(r"\d+", orig_cell)
+                            cur_nums = re.findall(r"\d+", cur_cell)
+                            freq_m = re.search(r"(?:주|월|일|년)\s*\d+\s*회|\d+\s*(?:주|월|일|년)\s*\d+\s*회", cur_cell)
+                            freq_hallucinated = bool(freq_m and plain_text and freq_m.group(0) not in plain_text and re.sub(r"\s+", "", freq_m.group(0)) not in re.sub(r"\s+", "", plain_text))
+                            if (orig_nums and cur_nums and orig_nums != cur_nums) or freq_hallucinated:
+                                norm[col_i] = orig_cell[:14].strip() if len(orig_cell) > 14 and " " not in orig_cell else orig_cell
                     cleaned_rows.append(norm[:3])
             p2["rows"] = cleaned_rows
 
@@ -6369,14 +6400,27 @@ class InfographicPosterDataEngine:
                 else:
                     p6["title"] = "실전 활용 최종 정리"
 
+            bad_generic_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인")
+            p6_cur_all = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
+            is_product_cmp = bool(re.search(r"추천|비교|top\s*\d|best\s*\d|순위|제품|마우스|키보드|모니터|의자|책상|거치대|구매|리뷰", topic or "", flags=re.I))
+            is_ergo_health = bool(re.search(r"손목|허리|거북목|관절|디스크|통증|증후군|자세|수면|식도염|건강|영양", topic or ""))
             if scene_type == "health_wellness":
                 if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
                     poster["disclaimer"] = "※ 본 요약은 건강 관리 참고 정보이며, 증상이 지속되면 전문의와 상담하세요."
-                bad_health_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인", "공식 안내 확인", "세부 조건 점검")
-                p6_cur_h = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
-                if not p6_cur_h or sum(1 for b in p6_cur_h if any(bw in b for bw in bad_health_buls)) >= 2:
+                bad_health_buls = bad_generic_buls + ("공식 안내 확인", "세부 조건 점검")
+                if not p6_cur_all or sum(1 for b in p6_cur_all if any(bw in b for bw in bad_health_buls)) >= 2:
                     p6["list_title"] = p6.get("list_title") or "건강 관리 기준"
                     p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
+            elif (
+                scene_type not in ("sports_player", "social_issue", "public_brief", "parking_finance", "finance_asset", "policy_benefit")
+                and (not p6_cur_all or sum(1 for b in p6_cur_all if any(bw in b for bw in bad_generic_buls)) >= 2)
+            ):
+                if is_ergo_health and is_product_cmp:
+                    p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
+                elif is_product_cmp:
+                    p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
+                else:
+                    p6["bullets"] = ["핵심 개념·원리 파악", "적용 조건·예외 확인", "실제 사례·참고 정보", "최신 공식 안내 확인"]
             # 스포츠·이슈 글에서는 금융/서비스 문구(공식 안내 확인·세부 조건·이용 전 등) 잔존 방지
             if scene_type == "sports_player":
                 if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
@@ -6437,8 +6481,12 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
                 elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                     p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인"]
+                elif is_ergo_health and is_product_cmp:
+                    p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
+                elif is_product_cmp:
+                    p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
                 else:
-                    p6["bullets"] = ["핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인"]
+                    p6["bullets"] = ["핵심 개념·원리 파악", "적용 조건·예외 확인", "실제 사례·참고 정보", "최신 공식 안내 확인"]
 
         return poster
 
