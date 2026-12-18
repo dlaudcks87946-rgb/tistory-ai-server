@@ -589,9 +589,9 @@ class DatabaseManager:
                 (
                     "fact_error",
                     "KTX 특실 · 일반실 · 열차 · 편의 서비스",
-                    "KTX 특실 안내 시 '눈 마사지기 대여'처럼 공식적으로 제공되지 않는 허위 편의 서비스를 사실처럼 작성함",
-                    "KTX 특실 서비스는 실제 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈, 요청 시 수면안대/귀마개 등 재고 범위 내 제공)만 안내하고 '눈 마사지기 대여' 등 존재하지 않는 대여 서비스를 절대 지어내지 않음",
-                    "눈 마사지기 대여",
+                    "KTX 특실 안내 시 '눈 마사지기 대여'나 '승무원 요청 시 수면 안대·귀마개 제공'처럼 현재 공식 제공되지 않는 품목·대여 서비스를 사실처럼 작성함",
+                    "KTX 특실 서비스는 현재 공식 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈 등 열차·시점별 구성 변동 가능)만 안내하고 '눈 마사지기 대여'나 '수면 안대·귀마개 제공'은 절대 지어내지 않음",
+                    "눈 마사지기 대여,수면 안대,귀마개",
                     ""
                 ),
                 (
@@ -689,15 +689,35 @@ class DatabaseManager:
                     "비행기·기내·수하물·반입·공항·여권·출국 여행 글은 '배터리' 단어가 포함되더라도 tech_life가 아닌 travel_flight 카테고리로 우선 분류하고, 본문 주의박스에 '설정 변경 전' 등 IT 설정 문구를 절대 넣지 않음(비행기 탑승 모드/에어플레인 모드는 예외)",
                     "설정 변경 전",
                     "travel_trip"
+                ),
+                (
+                    "content_mismatch",
+                    "에어컨 · 가전 · 살림 · 절약 · 설정 (IT Play 스토어 및 어색한 설정 문구 혼입 · 질문형 해시태그)",
+                    "에어컨 전기세 등 가전·생활 글 제목에 '설정'이 포함되면 tech_life(스마트폰/PC) 지침이 적용되어 본문에 엉뚱한 'Play 스토어' 안내나 '설정 적용 전' 표현이 들어가고, 썸네일 해시태그에 '#왜 켜두는 게 나을까' 같은 질문 파편이 남음",
+                    "가전·살림 주제는 제목에 '설정'/'사용법'/'오류'가 있더라도 living_life로 우선 분류해 'Play 스토어'·'설정 적용 전' 혼입을 차단하고, 썸네일 해시태그는 '~할까/~될까/~나을까' 질문 파편 대신 앞절 완결 명사구를 우선 추출",
+                    "설정 적용 전",
+                    "living"
+                ),
+                (
+                    "image_mismatch",
+                    "로봇청소기 · 가전 액세서리 포스터 '요금·효율 체크' 및 ₩ 동전 아이콘 오매칭 · 단일 관형어 해시태그",
+                    "로봇청소기 문턱 경사판 글의 '청소 효율' 단어 때문에 포스터 상단이 에너지/요금 테마('요금·효율 체크', '절약·사용 가이드')로 오분류되고, '주행 최적화'의 '주행'이 자동차 금융 아이콘(car_coin, ₩ 동전)으로 매칭되며, 썸네일에 '#주목받는' 단일 관형어 해시태그가 남음",
+                    "포스터 상단 에너지/요금 테마는 '전기세/전기요금/소비전력/누진세/난방비/에너지 효율' 문맥에만 적용하고 액세서리·설치 글은 '환경·규격 체크'/'설치·선택 가이드'를 쓰며, '바퀴/경사/문턱/로봇청소기' 주행 항목에는 car_coin(₩) 대신 gear/shield 아이콘을 사용하고, 썸네일 해시태그에서 '주목받는' 등 단일 관형어 파편을 차단",
+                    "요금 · 효율 체크",
+                    "living"
                 )
             ]
             if cnt and int(cnt) > 0:
-                # 기존 DB에도 1번 규칙의 과도한 finance 고정 해제 및 신규 핵심 규칙 중복 없이 보강
+                # 기존 DB에도 1번 규칙의 과도한 finance 고정 해제 및 KTX 특실 수면안대·귀마개 모순 규칙 갱신
                 try:
+                    ktx_new_rule = "KTX 특실 서비스는 현재 공식 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈 등 열차·시점별 구성 변동 가능)만 안내하고 '눈 마사지기 대여'나 '수면 안대·귀마개 제공'은 절대 지어내지 않음"
+                    ktx_new_avoid = "눈 마사지기 대여,수면 안대,귀마개"
                     if eng == "postgresql":
                         cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
+                        cur.execute("UPDATE ai_mistake_notebook SET correct_rule = %s, avoid_words = %s WHERE topic LIKE 'KTX 특실%'", (ktx_new_rule, ktx_new_avoid))
                     else:
                         cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
+                        cur.execute("UPDATE ai_mistake_notebook SET correct_rule = ?, avoid_words = ? WHERE topic LIKE 'KTX 특실%'", (ktx_new_rule, ktx_new_avoid))
                 except Exception:
                     pass
                 for cat, top, wrong, rule, avoid, dom in defaults[5:]:
@@ -1555,12 +1575,16 @@ class AgentKimPlanner:
         is_airplane_mode = any(m in t for m in ["비행기 모드", "비행기모드", "비행기 탑승 모드", "비행기탑승모드", "에어플레인 모드"])
         if not is_airplane_mode and any(w in t for w in ["비행기", "여권", "기내", "수하물", "반입", "환전", "해외여행", "공항", "ktx", "srt", "기차", "캐리어", "면세점", "출입국"]):
             return "travel_flight"
-        # 3. 스마트폰 / 전자기기 / IT 생활
-        if any(w in t for w in ["아이폰", "갤럭시", "배터리", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업", "핫스팟"]):
+        # 3. 스마트폰 / 전자기기 / IT 생활 (단, 가전·생활 기기 키워드가 함께 있고 명시적 모바일/PC 기기가 없으면 living_life 우선)
+        tech_life_explicit = ["아이폰", "갤럭시", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업", "핫스팟"]
+        living_life_kws = ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "얼룩", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "보일러", "선풍기", "서큘레이터", "미닉스"]
+        if any(w in t for w in tech_life_explicit):
             return "tech_life"
-        # 4. 살림 / 생활 꿀팁 / 쇼핑
-        if any(w in t for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "얼룩"]):
+        # 4. 살림 / 생활 꿀팁 / 가전 / 쇼핑
+        if any(w in t for w in living_life_kws):
             return "living_life"
+        if "배터리" in t:
+            return "tech_life"
         # 5. IT / AI / 프로그래밍 / 테크 (높은 우선순위: '기능 지원' 등 오분류 방지)
         if any(w in t for w in ["ai", "에이전트", "인공지능", "gpt", "챗gpt", "chatgpt", "제미나이", "gemini", "클로드", "claude", "생산성", "tech", "커서", "cursor", "프롬프트", "llm", "n8n", "모니터", "소프트웨어", "api", "gpu", "하드웨어"]):
             return "tech_ai"
@@ -1857,6 +1881,11 @@ class AgentLeeWriter:
         top_n_count = int(m_top_n.group(1)) if m_top_n else (5 if any(w in low for w in ["파킹통장", "인기순위", "순위", "추천"]) else 3)
         top_n_count = max(3, min(7, top_n_count))
 
+        tech_life_explicit_kws = ("아이폰", "갤럭시", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업", "통화녹음")
+        living_appliance_kws = ("다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "보일러", "선풍기", "서큘레이터", "미닉스")
+        is_living_appliance_topic = (category == "living_life" or any(w in low for w in living_appliance_kws)) and not any(w in low for w in tech_life_explicit_kws)
+        is_other_domain_kw = any(w in low for w in ("ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬", "지원금", "청년", "연말정산", "환급", "세금", "건강보험", "피부양자", "청약", "대출", "애드센스", "블로그", "티스토리"))
+
         # 키워드 성격(의도)별 맞춤 글 구조 및 마무리 섹션 스타일 자동 판별 (기계적 체크리스트·실천가이드 끼워넣기 완전 제거!)
         if category == "social_issue" or AgentKimPlanner.is_social_issue_topic(low):
             section_style_guide = """- [🚨 최우선 키워드 맞춤 구성 — 사회 이슈·사건·판결 브리핑형]:
@@ -1923,7 +1952,12 @@ class AgentLeeWriter:
   3) **[사실 정확성 엄수]**: KTX 특실 등의 제공 서비스는 현재 공식 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈 등 — 열차·시점에 따라 구성 변동 가능)만 적고, '눈 마사지기 대여'나 '수면 안대·귀마개 제공'처럼 현재 공식 제공되지 않는 품목·대여 서비스를 절대 지어내지 마세요.
   4) **[절대 금지]**: 여행·기내 수하물 글에 `'설정 변경 전'` 같은 스마트폰 IT 설정 안내 문구를 절대 섞지 마세요."""
 
-        elif category == "tech_life" or any(w in low for w in ["아이폰", "갤럭시", "배터리", "카톡", "카카오톡", "스마트폰", "애플워치", "윈도우", "맥북", "블루투스", "저장공간", "백업", "통화녹음", "오류", "설정", "사용법"]):
+        elif not is_living_appliance_topic and (
+            category == "tech_life"
+            or any(w in low for w in tech_life_explicit_kws)
+            or "배터리" in low
+            or (category == "general" and not is_other_domain_kw and any(w in low for w in ("오류", "설정", "사용법")))
+        ):
             section_style_guide = """- [키워드 맞춤 구성 — IT·설정·사용법 가이드형]:
   * 억지 '체크리스트' 대신 '알아두면 훨씬 편한 활용 꿀팁' 또는 '설정할 때 자주 막히는 핵심 포인트 4가지' 같은 자연스러운 소제목을 사용하세요."""
             category_specific_guide = """- [스마트폰/전자기기/IT 생활 전문 지침]:
@@ -1932,12 +1966,13 @@ class AgentLeeWriter:
   3) 잘못 알려진 팁이나 기기/데이터 손실을 유발하는 주의사항을 짚어주세요.
   4) [절대 금지]: 정부지원금, 대출, 보조금 신청, `'가입 전'` 같은 금융·구독 용어를 일절 포함하지 마세요. 하단 주의 안내가 필요할 때만 `'이용 전'` 또는 `'설정 변경 전'`으로 적고, 본문 문장 중간에 `'설정 설정 적용 전'`처럼 단어를 중복해 넣지 마세요."""
 
-        elif category == "living_life" or any(w in low for w in ["다이소", "세탁기", "에어컨", "청소", "곰팡이", "냄새", "정리", "냉장고", "건조기", "주방", "인테리어", "생활꿀팁", "음식물처리기", "음식물 처리기", "제습기", "공기청정기", "식기세척기", "가습기", "로봇청소기", "가전", "미닉스"]):
+        elif category == "living_life" or any(w in low for w in living_appliance_kws):
             section_style_guide = """- [키워드 맞춤 구성 — 살림·생활 꿀팁형]:
   * 기계적인 '체크리스트' 대신 '실패 줄이는 핵심 요약' 또는 '청소·정리 전 알아둘 주의사항 4가지'처럼 생활감 있는 소제목을 쓰세요."""
             category_specific_guide = """- [살림/생활 꿀팁/쇼핑 전문 지침]:
-  1) 살림 청소 원리(과탄산소다, 구연산, 베이킹소다 비율 등)나 가성비 제품 활용법을 정량적 수치로 제시하세요.
-  2) 전후(Before & After) 효과와 시간을 줄이는 단계별 루틴을 표로 정리하고, 변색·손상 방지 주의사항을 안내하세요."""
+  1) 살림 청소 원리(과탄산소다, 구연산, 베이킹소다 비율 등)나 가성비 제품·가전 효율 활용법을 정량적 수치로 제시하세요.
+  2) 전후(Before & After) 효과와 시간·비용을 줄이는 단계별 루틴을 표로 정리하고, 변색·손상 방지 주의사항을 안내하세요.
+  3) [절대 금지]: 가전·살림 주제와 무관한 스마트폰 OS 안내(`'Play 스토어'`, `'앱스토어'`, `'설정 > ...'`)나 금융 용어(`'가입 전'`), 어색한 `'설정 적용 전'` 문구를 절대 섞지 마세요."""
 
         elif category == "tech_ai" or any(w in low for w in ["ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬"]):
             section_style_guide = """- [키워드 맞춤 구성 — AI·테크 실무형]:
@@ -2000,7 +2035,7 @@ class AgentLeeWriter:
 1. 딱딱한 문어체 · AI 보고서 말투 · 가명 절대 금지:
    - ❌ 금지 어미/표현: `~합니다`, `~할 수 있습니다`, `~하는 것이 중요합니다`, `~제공합니다`, `~확인하시기 바랍니다`, `안녕하세요! 오늘은 ~ 총정리해 드립니다`, `실무자의 마지막 당부`, `초보자도 바로 적용할 수 있나요?` 같은 딱딱한 보고서/고객센터 말투 절대 금지!
    - ❌ 금지 소제목 형식: `1. ~`, `2. ~`, `3. ~` 같은 딱딱한 교과서 번호 매기기나 기계적인 `자주 묻는 질문(FAQ)` 대신, **실제 블로거가 쓰는 친근하고 궁금증을 끄는 소제목**을 쓰세요! (예: `막상 찾아보면 제일 헷갈리는 핵심부터 볼까요?`, `한눈에 비교해 보는 주요 상품과 조건`, `직접 챙겨보면서 알아둔 소소한 팁`, `혹시 이런 점도 궁금하셨나요?`)
-   - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 금융·상품 비교 글일 때는 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 금융·상품 비교 글에 한해 표 바로 아래에 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 안내하세요. (IT·건강·생활·일반 글에는 절대 `'가입 전'`을 쓰지 말고 필요 시 `'이용 전'`·`'설정 적용 전'`으로 적으세요!)
+   - ❌ **가명·빈칸 표 절대 금지**: `A은행`, `B저축은행`, `C증권사`, `A사`, `B제품`, `상품별 상이`, `변동(특판 확인)`, `변동(최신 확인)` 같은 알맹이 없는 표 금지! 금융·상품 비교 글일 때는 반드시 **실제 한국에서 운영 중인 구체적인 금융사·상품명·브랜드명**(예: `토스뱅크 통장`, `카카오뱅크 세이프박스`, `케이뱅크 플러스박스`, `OK저축은행 OK짠테크통장`, `미래에셋증권 발행어음 CMA` 등)과 대표적인 금리/가격/한도 범위를 적고, 금융·상품 비교 글에 한해 표 바로 아래에 `"※ 금리나 조건은 시점에 따라 달라질 수 있으니 가입 전 공식 앱에서 한 번 더 확인해 주세요."`라고 안내하세요. (IT·건강·생활·일반 글에는 절대 `'가입 전'`이나 어색한 `'설정 적용 전'`을 쓰지 말고, 꼭 필요할 때만 `'이용 전'` 또는 `'사용 전'`으로 자연스럽게 적으세요!)
    - ❌ **저품질 위험어·단어붙임·추측 인용 금지**: `충격`, `경악`, `대박`, `무조건`, `100% 보장`, `확정 수익`, `원금 보장`, `초특급` 단어 및 근거 없는 `'90% 이상 해결'`, `'99% 확률'` 식 과장 백분율 단정 절대 금지! 표와 본문에서 띄어쓰기를 없앤 해시태그 나열(예: `탈북민살인, 보험금사기`) 금지! 뉴스·사건 글에 보도에 없는 방송 프로그램명(`그것이 알고 싶다` 등)을 추측해 넣지 마세요.
    - ❌ **주제와 안 어울리는 '체크리스트' 강제 금지**: 날씨·정보·리뷰·생활 글에 억지로 체크리스트를 넣지 말고 키워드에 자연스럽게 어울리는 소제목으로 구성하세요.
    - ❌ **불필요한 영단어 혼용 금지**: '전기 Use 효율', '카드 Use 혜택'처럼 한국어 문장 중간에 영단어(`Use`, `Check`, `Help` 등)를 섞지 말고 반드시 자연스러운 한국어(`전기 사용 효율` 등)로만 작성하세요.
@@ -2181,7 +2216,9 @@ class AgentLeeWriter:
         html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)
         html = re.sub(r"__([^_<\n]{1,120}?)__", r"<strong>\1</strong>", html)
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
-        # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등) 및 텍스트 노드 소문자 약어(lg/ktx/srt/ai) 정화
+        # 한국어 문맥 내 불필요한 영단어 혼입('전기 Use 효율' -> '전기 사용 효율' 등), 영문 아이콘 플레이스홀더((clock)), 텍스트 노드 소문자 약어(lg/ktx/srt/ai) 정화
+        html = re.sub(r"\s*<span[^>]*>\s*\((?:clock|check|warning|tip|info|star|alert)\)\s*</span>", "", html, flags=re.IGNORECASE)
+        html = re.sub(r"\s*\((?:clock|check|warning|tip|info|star|alert)\)(?=\s|<|$)", "", html, flags=re.IGNORECASE)
         html = re.sub(r"([가-힣])\s+[Uu]se\s+([가-힣])", r"\1 사용 \2", html)
         _acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "ios": "iOS"}
         def _fix_text_node(m_txt):
@@ -2323,8 +2360,11 @@ class AgentLeeWriter:
         is_health_wellness = any(k in t_low for k in ['식도염', '역류', '베개', '위산', '속쓰림', '혈당', '당뇨', '영양제', '비타민', '오메가', '유산균', '다이어트', '수면', '불면증', '관절', '스트레칭', '혈압', '건강', '탈모', '두통', '통증', '소화', '마그네슘'])
         is_airplane_mode_card = any(m in t_low for m in ['비행기 모드', '비행기모드', '비행기 탑승 모드', '비행기탑승모드', '에어플레인 모드'])
         is_flight_travel = (not is_airplane_mode_card) and any(k in t_low for k in ['비행기', '여권', '기내', '수하물', '반입', '환전', '공항', 'ktx', 'srt', '기차', '캐리어', '면세점', '출입국'])
-        is_tech_life = (not is_flight_travel) and any(k in t_low for k in ['아이폰', '갤럭시', '배터리', '카톡', '카카오톡', '스마트폰', '애플워치', '윈도우', '맥북', '블루투스', '저장공간', '백업', '핫스팟', '통화', '녹음', '음질', '설정'])
-        is_living_tips = any(k in t_low for k in ['다이소', '세탁기', '에어컨', '청소', '곰팡이', '냄새', '정리', '냉장고', '건조기', '주방', '인테리어', '생활꿀팁', '얼룩'])
+        is_living_tips = any(k in t_low for k in ['다이소', '세탁기', '에어컨', '청소', '곰팡이', '냄새', '정리', '냉장고', '건조기', '주방', '인테리어', '생활꿀팁', '얼룩', '음식물처리기', '음식물 처리기', '제습기', '공기청정기', '식기세척기', '가습기', '로봇청소기', '가전', '보일러', '선풍기', '서큘레이터', '미닉스'])
+        is_tech_life = (not is_flight_travel) and (
+            any(k in t_low for k in ['아이폰', '갤럭시', '카톡', '카카오톡', '스마트폰', '애플워치', '윈도우', '맥북', '블루투스', '저장공간', '백업', '핫스팟', '통화', '녹음', '음질'])
+            or ((not is_living_tips) and any(k in t_low for k in ['배터리', '설정']))
+        )
         is_it_tech = any(k in t_low for k in ['ai', 'gpt', 'chatgpt', '제미나이', 'gemini', '클로드', 'claude', '파이썬', 'python', '코딩', '개발', '에디터', 'cursor', '프롬프트', 'llm', '크롤링', '셀레니움', 'api', '소프트웨어', 'gpu', '프로그래밍', '자동화', 'n8n'])
         is_blog_adsense = any(k in t_low for k in ['애드센스', 'adsense', '블로그', '티스토리', 'cpc', '고단가', '수익화'])
         is_tax_finance = any(k in t_low for k in ['연말정산', '세액', '소득공제', '환급', '세금', '국세청', '월급', '급여', '대출', '금리', '주택담보', '특례', '디딤돌', '버팀목'])
@@ -6099,12 +6139,14 @@ class InfographicPosterDataEngine:
             return "gear" if ("모드" in t_clean or "설정" in t_clean) else ("phone" if not is_pc_topic else "desktop")
         is_device_charge = any(w in t_clean for w in ["배터리", "단자", "방전", "케이블", "무선충전", "고속충전", "충전기", "전원"]) or scene_type in ("mobile_fix", "smartphone_ai")
         is_money_charge = any(w in t_clean for w in ["할인", "환급", "차액", "요금", "금액", "결제", "계좌", "입금", "교통", "선불", "잔액"])
+        is_robot_or_ramp = any(w in t_clean for w in ["청소기", "로봇", "바퀴", "헛둠", "문턱", "경사", "경사로", "경사판", "단차", "자전거", "킥보드"])
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
             (["부상", "징계", "퇴장", "결장", "교체", "이탈", "누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["타율", "홈런", "타격", "투구", "성적", "기록", "지표", "득점", "승률", "출루", "장타", "선발", "스탯", "컨택", "야구", "축구", "농구", "배구"], "chart", {"chart", "star", "check", "calendar"}),
-            (["자동차", "차량", "운전", "주행", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"], "car_coin", {"car_coin", "shield", "clock", "wallet"}),
+            (["바퀴", "헛둠", "경사로", "경사판", "문턱", "단차", "등반", "라이다", "센서"] + (["주행"] if (scene_type == "shopping_living" or is_robot_or_ramp) else []), "gear", {"gear", "shield", "check"}),
+            (["자동차", "차량", "운전", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"] + (["주행"] if (scene_type != "shopping_living" and not is_robot_or_ramp) else []), "car_coin", {"car_coin", "shield", "clock", "wallet"}),
             (["항공", "비행", "공항", "수하물", "해외", "기내", "여권", "탑승", "출국", "면세"], "plane", {"plane", "calendar", "clock"}),
             (["드라이브", "도로", "정체", "출발", "동선", "주차", "거리", "근교", "당일치기"] + (["이동"] if scene_type == "travel_trip" else []), "clock", {"clock", "calendar", "check", "star"}),
             (["산책", "풍경", "수목원", "잣나무", "숲", "호수", "강변", "자연", "힐링", "나들이", "꽃", "노을"], "sun", {"sun", "heart", "star", "sparkle", "check"}),
@@ -6150,8 +6192,8 @@ class InfographicPosterDataEngine:
         # 건강/생활·가전 주제에서 엉뚱한 아이콘(mic/phone/desktop/plane/car_coin/gavel/news) 오매칭 차단
         if scene_type == "health_wellness" and cur in {"phone", "desktop", "plane", "car_coin", "gavel", "news", "mic"}:
             return "heart"
-        if scene_type == "shopping_living" and cur in {"mic", "plane", "gavel", "news"}:
-            return "sparkle"
+        if scene_type == "shopping_living" and cur in {"mic", "plane", "gavel", "news", "car_coin"}:
+            return "gear" if cur == "car_coin" else "sparkle"
         if is_pc_topic and cur == "phone":
             return "gear" if any(w in t_clean for w in ["채팅", "위젯", "검색", "알림", "옵션", "메뉴"]) else "desktop"
         if not is_pc_topic and scene_type in ("mobile_fix", "smartphone_ai") and cur == "desktop":

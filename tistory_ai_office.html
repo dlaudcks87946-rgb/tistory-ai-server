@@ -30420,7 +30420,7 @@ async function triggerRealPublish(payloadData = null) {
           if (commaParts.length >= 2) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
-            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|될까요?|할까요?|을까요?|있을까요?|없을까요?|좋을까요?|필요할까요?|중요할까요?|맞을까요?|괜찮을까요?|쉬울까요?|어려울까요?|다를까요?|알아볼까요?|살펴볼까요?|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
+            const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|나을까|나을까요|될까|될까요|할까|할까요|을까|을까요|일까|일까요|있을까|있을까요|없을까|없을까요|좋을까|좋을까요|필요할까|필요할까요|중요할까|중요할까요|맞을까|맞을까요|괜찮을까|괜찮을까요|쉬울까|쉬울까요|어려울까|어려울까요|다를까|다를까요|알아볼까|알아볼까요|살펴볼까|살펴볼까요|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
             const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
             const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -30430,7 +30430,7 @@ async function triggerRealPublish(payloadData = null) {
             const p0Toks = p0.split(/\s+/).map(normStem).filter(w => w.length >= 2);
             const overlapCnt = p0Toks.filter(w => topicToks.some(tw => tw === w || (w.length >= 2 && tw.includes(w)) || (tw.length >= 2 && w.includes(tw)))).length;
             const p0RepeatsTopic = p0Toks.length > 0 && (overlapCnt >= 2 || overlapCnt / p0Toks.length >= 0.75);
-            if ((isOrdinalIntroHead || isQuestionHookHead || p0RepeatsTopic) && p1.length >= 4 && !/^(?:간단해요|편해요|중요해요|좋아요|쉬워요|있어요|없어요)$/.test(p1)) {
+            if ((isOrdinalIntroHead || isQuestionHookHead || (p0RepeatsTopic && !isWeakTail)) && p1.length >= 4 && !/^(?:간단해요|편해요|중요해요|좋아요|쉬워요|있어요|없어요)$/.test(p1)) {
               raw = p1;
             } else if (p0.length >= 4 && (isWeakTail || !p0RepeatsTopic)) {
               raw = p0;
@@ -30468,7 +30468,8 @@ async function triggerRealPublish(payloadData = null) {
             .replace(/^(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|부터|까지|와|과|란|이란|위한|대한|따른|관련|관한|통한|뜻과|뜻|이유와|배경과|방법과|방법|및)\s+/, '')
             .replace(/^(PC|모바일|아이폰|안드로이드|갤럭시)\s+(?:현상|문제|증상)(?:과|와|의)?\s+/i, '$1 ')
             .trim();
-          if (withoutTopic.replace(/\s+/g, '').length >= 4) {
+          const isBareModifier = /^[가-힣]+(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|필요한|중요한|유용한|다양한|대표적인|올바른|적절한|알아볼|살펴볼)$/.test(withoutTopic);
+          if (withoutTopic.replace(/\s+/g, '').length >= 4 && !isBareModifier) {
             s = withoutTopic;
             for (let i = 0; i < 3; i++) {
               const next = s.replace(leadingHookRe, '').trim();
@@ -30498,7 +30499,7 @@ async function triggerRealPublish(payloadData = null) {
             else s = '핵심 차이 비교';
           }
         }
-        if (/^(?:왜|도대체\s*왜|대체\s*왜)\s+/.test(s) && /(?:쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|그럴까요|중요할까요|필요할까요|다를까요|생길까요|될까요|할까요|일까요|걸까요)\??$/.test(s)) {
+        if (/^(?:왜|도대체\s*왜|대체\s*왜)\s+/.test(s) && /(?:쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|그럴까요|중요할까요|필요할까요|다를까요|생길까요|될까|될까요|할까|할까요|일까|일까요|을까|을까요|나을까|나을까요|걸까|걸까요)\??$/.test(s)) {
           if (/(?:헷갈|헛갈)/.test(s)) return '헷갈리는 이유';
           if (/(?:다르|차이)/.test(s)) return '핵심 차이 이유';
           if (/(?:중요|필요)/.test(s)) return '중요한 이유';
@@ -30506,12 +30507,12 @@ async function triggerRealPublish(payloadData = null) {
         }
         s = s
           .replace(/\s*(?:체크해\s*보는|알아보는|살펴보는|확인해\s*보는|비교해\s*보는|정리해\s*보는)\s+/g, ' ')
-          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:부터\s*)?(?:확인해요|점검해요|체크해요|살펴봐요|알아봐요|해결해요|정리해요|준비해요|챙겨요|따라\s*해요|기억해요|주의해요|비교해요|확인하세요|점검하세요|체크하세요|살펴보세요|알아보세요|해결하세요|정리하세요)|(?:해야|봐야|알아야|알아두어야|챙겨야|확인해야|지켜야|기억해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|인가요|건가요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
+          .replace(/(?:\s+(?:언제|무엇|뭐|어디|어떻게|왜|얼마나|얼마|누구|몇\s*가지))?\s*(?:부터\s*볼까요|부터\s*알아볼까요|살펴볼까요|확인해\s*볼까요|알아볼까요|정리해\s*드릴까요|정리해\s*드릴게요|궁금하셨나요|해결해\s*볼까요|추천해\s*드려요|알려\s*드릴게요|비교해\s*봐요|정리해\s*봐요|(?:부터\s*)?(?:확인해요|점검해요|체크해요|살펴봐요|알아봐요|해결해요|정리해요|준비해요|챙겨요|따라\s*해요|기억해요|주의해요|비교해요|확인하세요|점검하세요|체크하세요|살펴보세요|알아보세요|해결하세요|정리하세요)|(?:해야|봐야|알아야|알아두어야|챙겨야|확인해야|지켜야|기억해야)\s*(?:할까요|될까요)?|일까요|할까요|될까요|나을까|나을까요|있을까요|없을까요|맞을까요|좋을까요|괜찮을까요|쉬울까요|어려울까요|헷갈릴까요|헛갈릴까요|인가요|건가요|알아보기|정리하기|살펴보기)[?.!]*$/, '')
           .replace(/(?:이에요|예요|답니다|거예요|거든요)[?.!]*$/, '')
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .replace(/\s+/g, ' ')
           .trim();
-        if (/[가-힣]+(?:나요|걸까|걸까요)[?.!]*$/.test(s) || /^(?:얼마나|어떻게|언제|어디서|무엇을|뭐가|누가)\s+.*(?:까|까요|건가|건가요)[?.!]*$/.test(s)) {
+        if (/[가-힣]+(?:나요|걸까|걸까요|나을까|나을까요)[?.!]*$/.test(s) || /^(?:얼마나|어떻게|언제|어디서|무엇을|뭐가|누가)\s+.*(?:까|까요|건가|건가요)[?.!]*$/.test(s)) {
           return '';
         }
         if (/^(?:이것만은|이건|이\s*점만은|여기만은)?\s*(?:꼭\s*)?(?:주의하세요|기억하세요|확인하세요|챙기세요)$/.test(s)) {
@@ -30563,7 +30564,7 @@ async function triggerRealPublish(payloadData = null) {
             out = trimKoreanPhrase(words.slice(1).join(' '), maxChars) || out;
           }
         }
-        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out)) {
+        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out) || (!/\s/.test(out) && /(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|알아볼|살펴볼)$/.test(out))) {
           return '';
         }
         return out;
@@ -32662,13 +32663,14 @@ async function triggerRealPublish(payloadData = null) {
         } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(sceneText)) {
           // Home appliance care & management header scene
           const stLow = sceneText.toLowerCase();
-          const isEnergyScene = /전기세|전기요금|소비전력|누진세|난방비|전력|절약|효율/.test(stLow);
+          const isEnergyScene = /전기세|전기요금|소비전력|누진세|난방비|요금\s*절감|전기\s*절약|전력\s*소모|에너지\s*효율|냉방\s*효율/.test(stLow);
           const isWasherCleanScene = /세탁기|세탁조|드럼|통돌이/.test(stLow) && /통세척|통\s*세척|통살균|통\s*살균|세탁조|청소|살균|곰팡이|냄새/.test(stLow);
           const isLaundryScene = !isEnergyScene && !isWasherCleanScene && /건조기|줄어듬|수축|옷감|의류|세탁/.test(stLow);
+          const isAccessoryInstallScene = !isEnergyScene && !isWasherCleanScene && !isLaundryScene && /경사판|문턱|거치대|브라켓|부속품|액세서리|설치|비교|고르는|선택/.test(stLow) && !/필터|세척|곰팡이|냄새/.test(stLow);
           c.fillStyle = '#FFFFFF'; rrect(c, 386, 94, 224, 192, 20); c.fill(); c.stroke();
           c.fillStyle = '#DBEAFE'; rrect(c, 412, 122, 118, 24, 12); c.fill();
           c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(isWasherCleanScene ? '세탁조 · 살균 체크' : (isLaundryScene ? '의류 · 건조 케어' : (isEnergyScene ? '요금 · 효율 체크' : '가전 · 관리 체크')), 471, 138);
+          c.fillText(isWasherCleanScene ? '세탁조 · 살균 체크' : (isLaundryScene ? '의류 · 건조 케어' : (isEnergyScene ? '요금 · 효율 체크' : (isAccessoryInstallScene ? '환경 · 규격 체크' : '가전 · 관리 체크'))), 471, 138);
           c.fillStyle = '#94A3B8';
           rrect(c, 412, 164, 152, 12, 6); c.fill();
           rrect(c, 412, 188, 124, 12, 6); c.fill();
@@ -32676,7 +32678,7 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = '#EFF6FF'; rrect(c, 634, 136, 178, 144, 20); c.fill(); c.stroke();
           drawMiniIcon(c, 'gear', 723, 194, 68);
           c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(isWasherCleanScene ? '통세척 · 관리 가이드' : (isLaundryScene ? '온도 · 코스 가이드' : (isEnergyScene ? '절약 · 사용 가이드' : '필터 · 세척 가이드')), 723, 256);
+          c.fillText(isWasherCleanScene ? '통세척 · 관리 가이드' : (isLaundryScene ? '온도 · 코스 가이드' : (isEnergyScene ? '절약 · 사용 가이드' : (isAccessoryInstallScene ? '설치 · 선택 가이드' : '필터 · 세척 가이드'))), 723, 256);
         } else {
           // Policy / living smart desk scene
           c.fillStyle = '#FFFFFF'; rrect(c, 404, 96, 204, 190, 20); c.fill(); c.stroke();
