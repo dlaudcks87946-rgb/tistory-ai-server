@@ -713,6 +713,14 @@ class DatabaseManager:
                     "포스터 표 셀은 2줄 래핑 시 폰트 자동 축소(13→10.5px)로 말줄임표(...) 잘림을 방지하고 '온수 받기/가루 투입/묵은 때 불림' 띄어쓰기를 교정하며, 썸네일 해시태그는 짧은 꼬리표('비율/순서')에 '핵심'을 붙이고 '~를 싹 벗겨내는' 동사절 뒤의 완결 명사구만 추출하며 '과 탄산 소다'는 '과탄산소다'로 정규화",
                     "과 탄산 소다",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "교통패스·정책 포스터 6패널 상투어 및 HTML 표 style 한글 토큰 손상",
+                    "본문 <table> style 속성의 'font-굵기: bold;' 정화 시 속성명만 지워져 'color: #333333: bold;'로 깨지고, 기후동행카드 등 교통패스 포스터 6패널 항목이 '공식 안내 확인·세부 조건 점검·핵심 기준 비교·최신 변경사항 확인' 같은 범용 상투어로 대체됨",
+                    "style 정화 시 한글 font-굵기/크기는 font-weight/font-size로 복원하거나 콜론 뒤 값까지 함께 제거해 CSS 손상을 막고, 기후동행카드·K-패스·교통카드 포스터 6패널은 '티머니 공식 앱·웹', '사전 등록·충전 순서', '따릉이·부가 옵션', '만료일·환급 신청' 등 주제 맞춤형 항목을 적용",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2239,6 +2247,7 @@ class AgentLeeWriter:
             )
             seg = re.sub(r"알림\s*설정\s+(?:설정\s+)?적용\s*전\s*상태", "알림 설정 상태", seg)
             seg = re.sub(r"과\s+탄산\s*소다|과탄산\s+소다", "과탄산소다", seg)
+            seg = seg.replace("등하교길", "등하굣길")
             seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
             seg = re.sub(
                 r"(7\d|8\d|9\d|100)%\s*(?:이상\s*)?(해결)(돼요|됩니다|할\s*수|할|되거든요|되곤|된다)",
@@ -2252,8 +2261,15 @@ class AgentLeeWriter:
             )
             return ">" + seg + "<"
         html = re.sub(r">([^<]+)<", _fix_text_node, html)
-        # style 속성 내 깨진 한글 토큰(예: 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
-        html = re.sub(r'style="([^"]*)"', lambda m: 'style="' + re.sub(r';\s*font-[가-힣\s]+', '', m.group(1)).replace('#e527eb', '#e5e7eb') + '"', html)
+        # style 속성 내 깨진 한글 토큰(예: 'font-굵기: bold;', 'font-적으로 영향') 및 테두리 오타(#e527eb) 정화
+        def _clean_style_attr(m_sty):
+            st = m_sty.group(1).replace('#e527eb', '#e5e7eb')
+            st = re.sub(r'\bfont-(?:굵기|무게)\s*:', 'font-weight:', st)
+            st = re.sub(r'\bfont-(?:크기|사이즈)\s*:', 'font-size:', st)
+            st = re.sub(r';\s*font-[가-힣\s]+(?:\s*:[^;"]*)?', '', st)
+            st = re.sub(r'^\s*font-[가-힣\s]+(?:\s*:[^;"]*)?;\s*', '', st)
+            return f'style="{st.strip()}"'
+        html = re.sub(r'style="([^"]*)"', _clean_style_attr, html)
 
         # 저품질 위험어 자동 순화 (발행 안전 0건 유지)
         html = AgentLeeWriter.soften_risk_words(html)
@@ -6486,10 +6502,18 @@ class InfographicPosterDataEngine:
                     p6["title"] = "실전 활용 최종 정리"
 
             bad_generic_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인")
+            bad_policy_generic_buls = ("공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인")
+            is_transit_card = any(w in (topic or "").lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
             p6_cur_all = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
             is_product_cmp = bool(re.search(r"추천|비교|top\s*\d|best\s*\d|순위|제품|마우스|키보드|모니터|의자|책상|거치대|구매|리뷰", topic or "", flags=re.I))
             is_ergo_health = bool(re.search(r"손목|허리|거북목|관절|디스크|통증|증후군|자세|수면|식도염|건강|영양", topic or ""))
-            if scene_type == "health_wellness":
+            if scene_type == "policy_benefit" and (not p6_cur_all or sum(1 for b in p6_cur_all if any(bw in b for bw in (bad_generic_buls + bad_policy_generic_buls))) >= 2):
+                if is_transit_card:
+                    p6["list_title"] = "이용·등록 확인"
+                    p6["bullets"] = ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"]
+                else:
+                    p6["bullets"] = ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"]
+            elif scene_type == "health_wellness":
                 if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
                     poster["disclaimer"] = "※ 본 요약은 건강 관리 참고 정보이며, 증상이 지속되면 전문의와 상담하세요."
                 bad_health_buls = bad_generic_buls + ("공식 안내 확인", "세부 조건 점검")
@@ -6564,8 +6588,13 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
                 elif is_appliance_topic:
                     p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
-                elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
-                    p6["bullets"] = ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인"]
+                elif is_transit_card:
+                    p6["list_title"] = "이용·등록 확인"
+                    p6["bullets"] = ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"]
+                elif scene_type == "policy_benefit":
+                    p6["bullets"] = ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"]
+                elif scene_type in ("parking_finance", "finance_asset"):
+                    p6["bullets"] = ["공식 앱·금리 공시", "우대조건·한도 확인", "예금자보호·세제", "만기·해지 규정 점검"]
                 elif is_ergo_health and is_product_cmp:
                     p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
                 elif is_product_cmp:
@@ -6754,15 +6783,27 @@ class InfographicPosterDataEngine:
                 "takeaway": f"{short_kw} 사건의 발단부터 수사 경위, 재판부 선고 결과와 시사점까지 핵심 사실만 차분히 정리했습니다.",
                 "disclaimer": "※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다."
             },
-            "policy_benefit": {
-                "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
-                "p3_title": "핵심 점검 포인트 3가지",
-                "p6_title": "공식 기준 꼭 확인하세요",
-                "p6_lead": "제도 기준과 신청 전 자격 요건을 공식 포털에서 확인하면 반려를 막을 수 있습니다.",
-                "p6_list_title": "공식 확인 채널",
-                "p6_bullets": ["공식 포털·앱", "소득·재산 기준", "공공데이터 동의", "처리 결과 조회"],
-                "p6_note": "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요."
-            },
+            "policy_benefit": (
+                {
+                    "steps": [{"icon": "check", "label": "연령·대상"}, {"icon": "phone", "label": "사전 등록"}, {"icon": "money", "label": "할인·환급"}],
+                    "p3_title": "핵심 혜택 포인트 3가지",
+                    "p6_title": "이용·등록 핵심 정리",
+                    "p6_lead": "실물·모바일 카드 등록 순서와 부가 옵션을 먼저 챙기면 할인 누락을 막을 수 있습니다.",
+                    "p6_list_title": "이용·등록 확인",
+                    "p6_bullets": ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"],
+                    "p6_note": "※ 지원 구간·연령 기준은 공식 안내를 확인하세요."
+                }
+                if any(w in clean_topic.lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
+                else {
+                    "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
+                    "p3_title": "핵심 점검 포인트 3가지",
+                    "p6_title": "공식 기준 꼭 확인하세요",
+                    "p6_lead": "제도 기준과 신청 전 자격 요건을 공식 포털에서 확인하면 반려를 막을 수 있습니다.",
+                    "p6_list_title": "공식 확인 채널",
+                    "p6_bullets": ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "처리 결과·환급 조회"],
+                    "p6_note": "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요."
+                }
+            ),
             "parking_finance": {
                 "steps": [{"icon": "money", "label": "금리 비교"}, {"icon": "car_coin", "label": "우대 조건"}, {"icon": "hand_money", "label": "이자 수령"}],
                 "p3_title": "핵심 선택 기준 3가지",
@@ -7070,6 +7111,10 @@ class InfographicPosterDataEngine:
 - **[공공·사법·헌법기관 브리핑 전용 지침]**:
   * 대법관·헌법재판관·국회·제도 등 공공/사법 제도 정보 글입니다.
   * **절대로** 범죄 사건 문구('사건 발단', '수사·쟁점')나 시험 문구('응시 연령', '원서 접수')를 쓰지 말고, '임용 자격'·'최소 연령'·'추천·임명 절차' 등 공식 제도 용어만 사용하세요!"""
+        elif scene_type == "policy_benefit":
+            scene_extra_guide = """
+- **[정책·교통할인·지원금 브리핑 전용 지침]**:
+  * `panel6.bullets`에 `'공식 안내 확인'`, `'세부 조건 점검'`, `'핵심 기준 비교'`, `'최신 변경사항 확인'` 같은 추상적 상투어를 쓰지 말고, 본문에 나온 실제 확인 행동(예: `'티머니 공식 앱·웹'`, `'사전 등록 후 충전'`, `'따릉이 옵션 선택'`, `'사후 환급 신청'`)으로 구체화하세요."""
         elif scene_type == "travel_trip" and any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"]):
             scene_extra_guide = """
 - **[열차·교통·승차권 비교 전용 지침]**:
