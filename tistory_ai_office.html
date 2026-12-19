@@ -30308,7 +30308,7 @@ async function triggerRealPublish(payloadData = null) {
         }
         const wasTruncated = picked.length < words.length;
         // Remove dangling Korean connectives/modifiers/particles if truncated mid-sentence
-        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|만에|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|전체|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|덜|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|살짝|약간|은근히|유독|특히|훨씬|그냥|차라리|오히려|무작정|제대로|충분히|솔직히|확실히|많이|자주|이미|미리|빨리|느리게|오래|갑자기|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|왜|과연|줄|수|있을까|할까|될까|거고|건지|건가|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|자연스럽게|깔끔하게|손쉽게|가볍게|빠르게|쉽게|매번|똑같이|덜컥)$/;
+        const danglingSet = /^(과|와|및|의|에|을|를|은|는|이|가|로|으로|도|만|만에|부터|까지|처럼|같이|보다|없이|말고|위해|통해|대해|따라|관해|주요|각종|실제|모든|전체|다양한|대표|대표적인|핵심적인|쉽고|빠르고|좋고|알고|보고|하고|다르고|같고|많고|적고|있고|없고|크고|작고|높고|낮고|놓치는|위한|대한|따른|관련|꼭|더|덜|잘|제일|가장|매우|정말|진짜|다소|너무|꽤|좀|살짝|약간|은근히|유독|특히|훨씬|그냥|차라리|오히려|무작정|제대로|충분히|솔직히|확실히|많이|자주|이미|미리|빨리|느리게|오래|갑자기|바로|지금|딱|똑|꽉|확|쏙|쭉|척|팍|막|싹|쏵|푹|활짝|바싹|말끔히|깔끔히|깨끗이|시원하게|단번에|한번에|한방에|다|안|못|갑자기|계속|자꾸|여전히|아예|전혀|막상|자칫|혹시|만약|필수|핵심|헷갈리는|어려운|궁금한|중요한|챙길|챙겨야|살펴볼|알아볼|확인할|볼|보는|할|될|된|있는|없는|좋은|쉬운|함께|직접|따로|다시|먼저|얼마나|어떻게|언제|어디서|무엇을|누가|왜|과연|줄|수|있을까|할까|될까|거고|건지|건가|똑똑하게|스마트하게|간편하게|안전하게|꼼꼼하게|꼼꼼히|자연스럽게|깔끔하게|손쉽게|가볍게|빠르게|쉽게|매번|똑같이|덜컥)$/;
         const genuineEulNouns = /^(?:마을|가을|고을|노을|거울|겨울|바늘|하늘|마늘|그늘|비늘|이슬|구슬|과일|.*(?:율|률|술|물))$/;
         const genuineHanNouns = /^(?:제한|기한|시한|권한|대한|북한|전환|반환|교환|소환|.*(?:한도|한국))$/;
         const genuineGoNouns = /^(?:선고|해고|사고|재고|참고|보고|경고|원고|피고|광고|공고|창고|고고)$/;
@@ -30476,13 +30476,13 @@ async function triggerRealPublish(payloadData = null) {
               if (next === s || next.length < 2) break;
               s = next;
             }
-          } else if (/^(?:활용법|사용법|관리법|청소법|신청법|해결법|비교|원리|특징|주의사항|체크포인트|실전팁)$/.test(withoutTopic)) {
+          } else if (/^(?:활용법|사용법|관리법|청소법|신청법|해결법|비교|원리|특징|주의사항|체크포인트|실전팁|비율|배합|순서|루틴|주기|온도|시간|용량|원인|이유|기준|조건|효과|장단점|종류|방법|과정|단계|절차|팁|꿀팁)$/.test(withoutTopic)) {
             s = `핵심 ${withoutTopic}`;
           } else if (s.length > maxChars) {
-            // 부분 토큰 중복(예: topic='윈도우11 작업표시줄 윈도우10처럼', s='윈도우11 작업표시줄 합치기')이면 선행 중복 토큰 정리
+            // 부분 토큰 중복(예: topic='윈도우11 작업표시줄 윈도우10처럼', s='윈도우11 작업표시줄 합치기')이면 선행 중복 토큰 정리 (단, 뒤 토큰이 1음절 명사면 복합명사 깨짐 방지)
             const topicSet = new Set(topicClean.toLowerCase().split(/\s+/).filter(w => w.length >= 2));
             const sToks = s.split(/\s+/).filter(Boolean);
-            if (sToks.length >= 3 && topicSet.has(sToks[0].toLowerCase())) {
+            if (sToks.length >= 3 && topicSet.has(sToks[0].toLowerCase()) && sToks[1].length >= 2) {
               const trimmedToks = sToks.slice(1);
               if (trimmedToks.join(' ').replace(/\s+/g, '').length >= 5) {
                 s = trimmedToks.join(' ');
@@ -30535,7 +30535,7 @@ async function triggerRealPublish(payloadData = null) {
           }
         }
         if (s.length > maxChars) {
-          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|놓치는|착각하는|헷갈리는|궁금한|설치하는|선택하는|구매하는|구입하는|사용하는|활용하는|알아둘|챙겨둘|기억해둘|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와|세\s*가지|두\s*가지|네\s*가지|다섯\s*가지)?\s*/g;
+          const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|놓치는|착각하는|헷갈리는|궁금한|설치하는|선택하는|구매하는|구입하는|사용하는|활용하는|벗겨내는|없애는|지우는|씻어내는|닦아내는|풀어내는|잡아주는|막아주는|높여주는|줄여주는|바꿔주는|채워주는|지켜주는|챙겨주는|해결하는|알아둘|챙겨둘|기억해둘|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와|세\s*가지|두\s*가지|네\s*가지|다섯\s*가지)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             let tail = s.slice(m.index + m[0].length).trim();
@@ -32857,7 +32857,7 @@ async function triggerRealPublish(payloadData = null) {
         c.fillStyle = '#334155'; fitTextLine(c, hdrs[0], colXs[0] + colWs[0] / 2, tY + 30, colWs[0] - 10, 16, 11.5, '800');
         c.fillStyle = '#1E293B'; fitTextLine(c, hdrs[1], colXs[1] + colWs[1] / 2, tY + 30, colWs[1] - 12, 16, 11.5, '800');
         c.fillStyle = pal.deep;  fitTextLine(c, hdrs[2], colXs[2] + colWs[2] / 2, tY + 30, colWs[2] - 12, 16, 11.5, '800');
-        // Body rows (2줄 래핑 허용으로 셀 말줄임표 ... 방지!)
+        // Body rows (2줄 래핑 시 폰트 자동 축소로 셀 말줄임표 ... 방지!)
         const drawTableCell = (txt, cx, ry, maxW, color, weight, baseSz) => {
           const clean = String(txt || '').replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
           if (!clean) return;
@@ -32873,10 +32873,21 @@ async function triggerRealPublish(payloadData = null) {
             c.fillText(clean, cx, ry + 32);
             return;
           }
-          const lines = wrapLines(c, clean, maxW, 2);
-          if (lines.length >= 2) {
-            c.fillText(lines[0], cx, ry + 23);
-            c.fillText(lines[1], cx, ry + 41);
+          let chosenLines = [];
+          let chosenSz = 10.5;
+          for (const sz of [13, 12, 11, 10.5]) {
+            chosenSz = sz;
+            c.font = `${weight} ${sz}px Pretendard, -apple-system, sans-serif`;
+            const lines = wrapLines(c, clean, maxW, 2);
+            chosenLines = lines;
+            if (!lines.length || !lines[lines.length - 1].endsWith('…')) break;
+          }
+          c.font = `${weight} ${chosenSz}px Pretendard, -apple-system, sans-serif`;
+          if (chosenLines.length >= 2) {
+            const topY = chosenSz >= 12 ? ry + 23 : ry + 24;
+            const botY = chosenSz >= 12 ? ry + 41 : ry + 40;
+            c.fillText(chosenLines[0], cx, topY);
+            c.fillText(chosenLines[1], cx, botY);
           } else {
             fitTextLine(c, clean, cx, ry + 32, maxW, 13, 10.5, weight);
           }
