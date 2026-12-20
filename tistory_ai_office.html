@@ -30284,10 +30284,12 @@ async function triggerRealPublish(payloadData = null) {
           ios: 'iOS', usb: 'USB', pdf: 'PDF', cma: 'CMA', etf: 'ETF', irp: 'IRP',
           isa: 'ISA', sns: 'SNS', qr: 'QR', tv: 'TV', pc: 'PC'
         };
-        return String(text || '').replace(
-          /(^|[^A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|ios|usb|pdf|cma|etf|irp|isa|sns|qr|tv|pc)(?=$|[\s,.)!?:·~]|[가-힣])/gi,
-          (_, p1, tok) => p1 + (map[tok.toLowerCase()] || tok)
-        );
+        return String(text || '')
+          .replace(/(\d+)\s*mah(?=$|[\s,.)!?:·~]|[가-힣])/gi, '$1mAh')
+          .replace(
+            /(^|[^A-Za-z0-9_])(ktx|srt|itx|lg|ai|gpt|ios|usb|pdf|cma|etf|irp|isa|sns|qr|tv|pc)(?=$|[\s,.)!?:·~]|[가-힣])/gi,
+            (_, p1, tok) => p1 + (map[tok.toLowerCase()] || tok)
+          );
       }
 
       function trimKoreanPhrase(text, maxChars = 14) {
@@ -30321,7 +30323,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && picked.length > 1 && /^[가-힣]{2,}는$/.test(w)) return true;
           if (/[가-힣]+(?:았|었|였)?다가$/.test(w)) return true;
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
-          if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도|속|안|중|내|밖|위|아래|앞|뒤|옆|사이)$/.test(w)) return true;
+          if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도|큰일|낭패|사단|속|안|중|내|밖|위|아래|앞|뒤|옆|사이)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
           if (truncated && !genuineHanNouns.test(w) && /[가-힣]{2,}(?:한|된|진|운)$/.test(w) && /(?:억울한|치밀한|계획한|엄중한|심각한|씌워진|가혹한|무거운|안타까운|끔찍한)$/.test(w)) return true;
           if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
@@ -30477,7 +30479,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|(?:직접|미리)\s*(?:챙겨|써|해|알아)보면서\s*(?:알아둔|정리한|익힌)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|소소한|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30499,7 +30501,13 @@ async function triggerRealPublish(payloadData = null) {
             .trim();
           const isBareModifier = /^[가-힣]+(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|필요한|중요한|유용한|다양한|대표적인|올바른|적절한|알아볼|살펴볼)$/.test(withoutTopic);
           if (withoutTopic.replace(/\s+/g, '').length >= 4 && !isBareModifier) {
-            s = withoutTopic;
+            const bareActionReasonM = withoutTopic.match(/^([가-힣]{2,4})(?:이|가)\s+(?:주목받는|늘어난|많아진|중요한|필요한|생기는|발생하는)\s*(이유|원인)$/);
+            const lastTopicNoun = topicClean.split(/\s+/).filter(w => w.length >= 2).pop() || '';
+            if (bareActionReasonM && lastTopicNoun && !withoutTopic.includes(lastTopicNoun)) {
+              s = `${lastTopicNoun} ${bareActionReasonM[1]} ${bareActionReasonM[2]}`;
+            } else {
+              s = withoutTopic;
+            }
             for (let i = 0; i < 3; i++) {
               const next = s.replace(leadingHookRe, '').trim();
               if (next === s || next.length < 2) break;
@@ -30645,12 +30653,13 @@ async function triggerRealPublish(payloadData = null) {
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
         const isPcDesktopTopic = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/.test(t) || /(?:^|[^a-z])pc(?:[^a-z]|$)/.test(t)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
+        const isDomesticTelecomTopic = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신비|요금제|통신사/.test(t) && !/해외|여행|로밍|출국|공항/.test(t);
         const isApplianceTopic = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|전기세|전기요금|소비전력|누진세|난방비|미닉스/.test(t);
         const DOMAIN_META = {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
           public_brief: { key: 'public_brief', kicker: 'PUBLIC & LAW BRIEF', pill: '공공 · 사법 핵심 브리핑' },
           sports: { key: 'sports', kicker: 'SPORTS & STATS BRIEF', pill: '스포츠 · 기록 핵심 분석' },
-          phone: { key: 'phone', kicker: isPcDesktopTopic ? 'PC & WINDOWS GUIDE' : (isSmartDeviceTopic ? 'SMART TECH & DEVICE' : 'SMART TECH & MOBILE'), pill: isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드' },
+          phone: { key: 'phone', kicker: isPcDesktopTopic ? 'PC & WINDOWS GUIDE' : (isDomesticTelecomTopic ? 'MOBILE & TELECOM GUIDE' : (isSmartDeviceTopic ? 'SMART TECH & DEVICE' : 'SMART TECH & MOBILE')), pill: isDomesticTelecomTopic ? '생활 · 통신 절약 가이드' : (isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드') },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
           travel: { key: 'travel', kicker: isRailMobilityTopic ? 'RAIL & MOBILITY' : (isTrafficRuleTopic ? 'TRAFFIC & MOBILITY' : 'TRAVEL & MOBILITY'), pill: isRailMobilityTopic ? '실전 열차·교통 가이드' : (isTrafficRuleTopic ? '실전 교통·운전 가이드' : '실전 이동·여행 가이드') },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
@@ -30766,6 +30775,7 @@ async function triggerRealPublish(payloadData = null) {
           const isNotifChat = /알림|푸시|방해금지|집중\s*모드|무음|벨소리|진동|배지|뱃지/.test(tLow);
           const isPhotoChat = !isNotifChat && (/사진|이미지|갤러리|동영상|영상|파일|전송|첨부|다운로드/.test(tLow) || (/카톡|카카오톡|메시지|채팅/.test(tLow) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/.test(tLow)));
           const isAudioTroubleshoot = /에어팟|이어폰|버즈|헤드폰|스피커|블루투스|안들림|한쪽|초기화/.test(tLow);
+          const isTelecomTopic = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신비|요금제|통신사/.test(tLow) && !/해외|여행|로밍|출국|공항/.test(tLow);
 
           if (isPcDesktop) {
             // Sleek Desktop Monitor & OS Window Card (never a smartphone for PC/Windows topics!)
@@ -30951,7 +30961,7 @@ async function triggerRealPublish(payloadData = null) {
             c.fillStyle = '#FFFFFF'; c.fill();
             c.fillStyle = '#2563EB'; rrect(c, -52, 12, 68, 17, 8.5); c.fill();
             c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
-            c.fillText(isAudioTroubleshoot ? '연결 · 점검' : '설정 가이드', -18, 24);
+            c.fillText(isTelecomTopic ? '요금 · 유심' : (isAudioTroubleshoot ? '연결 · 점검' : '설정 가이드'), -18, 24);
             [44, 68, 92].forEach((ry, ri) => {
               c.fillStyle = '#CBD5E1'; rrect(c, -52, ry - 4, 62 - ri * 6, 8, 4); c.fill();
               c.fillStyle = ri < 2 ? '#10B981' : '#3B82F6'; rrect(c, 24, ry - 7, 28, 14, 7); c.fill();
@@ -30969,9 +30979,9 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = isVoiceAi ? '#2563EB' : '#10B981'; c.beginPath(); c.arc(58, 81, 14, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 58, 86);
           c.fillStyle = '#0F172A'; c.textAlign = 'left';
-          fitTextLine(c, isVoiceAi ? '음질 최적화' : (isNotifChat ? '푸시 알림 해결' : (isPhotoChat ? '전송 오류 해결' : (isAudioTroubleshoot ? '오류 · 연결 해결' : '설정 핵심 점검'))), 80, 77, 88, 13, 10.5, '800');
+          fitTextLine(c, isVoiceAi ? '음질 최적화' : (isNotifChat ? '푸시 알림 해결' : (isPhotoChat ? '전송 오류 해결' : (isTelecomTopic ? '번호이동 체크' : (isAudioTroubleshoot ? '오류 · 연결 해결' : '설정 핵심 점검')))), 80, 77, 88, 13, 10.5, '800');
           c.fillStyle = '#64748B';
-          fitTextLine(c, isVoiceAi ? '텍스트 변환 ON' : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : (isAudioTroubleshoot ? '블루투스 · 초기화' : '기기별 해결 가이드'))), 80, 95, 88, 11, 9.5, '600');
+          fitTextLine(c, isVoiceAi ? '텍스트 변환 ON' : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : (isTelecomTopic ? '요금제 · 유심 조건' : (isAudioTroubleshoot ? '블루투스 · 초기화' : '기기별 해결 가이드')))), 80, 95, 88, 11, 9.5, '600');
 
         } else if (domainKey === 'finance') {
           // Layered Financial Analytics Card + Sleek Card + Golden Coin Stack
@@ -32489,6 +32499,7 @@ async function triggerRealPublish(payloadData = null) {
           // Cute smartphone + notification/photo/settings troubleshooting card (for KakaoTalk, notification, photo transfer, battery, app/OS fix)
           const isNotifScene = /알림|푸시|무음|방해금지|집중/i.test(sceneText);
           const isPhotoScene = !isNotifScene && (/사진|이미지|갤러리|전송|파일|첨부|다운로드/i.test(sceneText) || (/카톡|카카오톡|메시지|채팅/i.test(sceneText) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/i.test(sceneText)));
+          const isTelecomScene = !isNotifScene && !isPhotoScene && /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신비|요금제|통신사/i.test(sceneText) && !/해외|여행|로밍|출국|공항/i.test(sceneText);
           c.fillStyle = '#1E293B'; rrect(c, 420, 74, 160, 224, 26); c.fill(); c.stroke();
           c.fillStyle = '#EFF6FF'; rrect(c, 434, 92, 132, 188, 16); c.fill();
           if (isNotifScene) {
@@ -32530,12 +32541,12 @@ async function triggerRealPublish(payloadData = null) {
           }
           c.fillStyle = '#10B981'; rrect(c, 452, 224, 96, 28, 14); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '800 13.5px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(isNotifScene ? '알림 ON' : (isPhotoScene ? '사진 · 파일' : '설정 점검'), 500, 243);
+          c.fillText(isNotifScene ? '알림 ON' : (isPhotoScene ? '사진 · 파일' : (isTelecomScene ? '개통 · 이동' : '설정 점검')), 500, 243);
           // Floating checklist card on right
           c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
           c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 92, 22, 11); c.fill();
           c.fillStyle = '#1D4ED8'; c.font = '800 12.5px Pretendard, sans-serif';
-          c.fillText(isNotifScene ? '알림 · 권한' : (isPhotoScene ? '권한 · 캐시' : '오류 · 설정'), 674, 158);
+          c.fillText(isNotifScene ? '알림 · 권한' : (isPhotoScene ? '권한 · 캐시' : (isTelecomScene ? '통신 · 요금' : '오류 · 설정')), 674, 158);
           [184, 208, 232].forEach((ry, ri) => {
             c.fillStyle = ri === 0 ? '#10B981' : '#3B82F6';
             c.beginPath(); c.arc(636, ry, 7, 0, Math.PI * 2); c.fill();
