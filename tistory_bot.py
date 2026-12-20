@@ -809,6 +809,14 @@ class DatabaseManager:
                     "side_callout은 반드시 완결된 3줄(최대 4줄)로 작성하고 '~면/~다면/~는데' 등 미완결 종결을 금지하며, 썸네일 해시태그는 '~갈아탈까/~할까/~될까' 같은 의문형 어절 대신 완결 명사구만 사용",
                     "",
                     ""
+                ),
+                (
+                    "content_mismatch",
+                    "에어팟·블루투스·통신 포스터 6패널 앱 권한/저장공간 혼입 및 물리적 충격→파장 오치환",
+                    "저품질 위험어 '충격' 치환 시 '물리적인 충격이나 침수'가 '물리적인 파장이나 침수'로 왜곡되어 본문과 포스터에 노출되고, 에어팟·블루투스·알뜰폰 등 mobile_fix 포스터 6패널에 무관한 '앱 권한 설정 확인·저장공간 여유 점검'이 출력됨",
+                    "물리적인 충격·낙하 충격·충격 흔적 등은 '물리적인 손상·파손 흔적'으로 자연스럽게 순화해 '파장' 오치환을 차단하고, mobile_fix 포스터 6패널은 오디오/블루투스·통신/유심·배터리·PC·AI·일반 앱 주제별로 맞춤 체크 항목을 적용",
+                    "물리적인 파장,물리적 파장",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2269,8 +2277,16 @@ class AgentLeeWriter:
         ("충격 방지", "파손 방지"),
         ("충격 보호", "파손 보호"),
         ("충격에 강", "외력에 강"),
-        ("외부 충격", "외부 타격"),
-        ("물리적 충격", "물리적 타격"),
+        ("낙하 충격", "낙하 파손"),
+        ("강한 충격", "강한 외력"),
+        ("외부 충격", "외부 손상"),
+        ("내부 충격", "내부 손상"),
+        ("물리적인 충격", "물리적인 손상"),
+        ("물리적 충격", "물리적 손상"),
+        ("충격 흔적", "파손 흔적"),
+        ("충격이나", "파손이나"),
+        ("충격 또는", "파손 또는"),
+        ("충격 시", "충돌 시"),
         ("안타까움을 받", "타격을 받"),
         ("안타까움을 흡수", "진동을 흡수"),
     )
@@ -2338,6 +2354,7 @@ class AgentLeeWriter:
             seg = re.sub(r"과\s+탄산\s*소다|과탄산\s+소다", "과탄산소다", seg)
             seg = re.sub(r"권장\s*수기(?=[에로을를의·,\s]|$)", "권장 주기", seg)
             seg = re.sub(r"파장\s*시(?=\s*딱딱한\s*소리)", "충돌 시", seg)
+            seg = re.sub(r"물리적(인)?\s*파장", r"물리적\1 손상", seg)
             seg = seg.replace("등하교길", "등하굣길")
             seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
             seg = re.sub(r"찾아(?=(?:정밀|전문의|병원|진료|검진|상담))", "찾아 ", seg)
@@ -6409,6 +6426,7 @@ class InfographicPosterDataEngine:
         s = re.sub(r"(효율|효과|성능|수익|혜택|절약|활용|장점)\s*극대(?=$|[.,!?\s·])", r"\1 극대화", s)
         s = re.sub(r"(가동|사용|운전|빈도)\s*적어도(?=\s+\d|\s*(?:1년|개봉|경과|교체))", r"\1 적더라도", s)
         s = re.sub(r"권장\s*수기(?=[에로을를의·,\s]|$)", "권장 주기", s)
+        s = re.sub(r"물리적(인)?\s*파장", r"물리적\1 손상", s)
         s = s.replace("전화앱", "전화 앱")
         acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "ios": "iOS", "usb": "USB", "pdf": "PDF", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "sns": "SNS", "qr": "QR", "tv": "TV", "pc": "PC"}
         s = re.sub(
@@ -6451,6 +6469,52 @@ class InfographicPosterDataEngine:
             "공식 확인 채널",
             ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"],
             "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요.",
+        )
+
+    @staticmethod
+    def _mobile_fix_p6_meta(topic: str, is_pc_topic: bool = False) -> tuple:
+        low = (topic or "").lower()
+        is_ai_tool = bool(re.search(r"gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b", topic or "", flags=re.I)) and not any(w in (topic or "") for w in ["통화", "녹음", "음성", "음질"])
+        if is_ai_tool:
+            return (
+                "활용·보안 최종 확인",
+                "활용 전 체크",
+                ["맞춤형 지침·역할 설정", "구체적 조건 프롬프트", "사실·최신 정보 재검증", "개인정보·기밀 입력 주의"],
+                "맞춤 지침과 구체적 조건을 지정하고 결과물의 사실 여부를 한 번 더 검증하면 실수가 줄어듭니다.",
+            )
+        if is_pc_topic:
+            return (
+                "시스템·설정 최종 확인",
+                "최종 확인",
+                ["OS 최신 업데이트", "기본 설정 경로 확인", "외부 프로그램 주의", "업데이트 후 재확인"],
+                "운영체제 업데이트와 기본 설정 경로를 확인하고 충돌을 유발하는 외부 프로그램을 점검하세요.",
+            )
+        if any(w in low for w in ["에어팟", "이어폰", "버즈", "헤드폰", "스피커", "블루투스", "페어링", "사운드", "오디오"]):
+            return (
+                "기기·연결 최종 확인",
+                "최종 확인",
+                ["펌웨어·OS 최신 유지", "타 기기 교차 연결 확인", "케이스·유닛 충전 상태", "공식 서비스센터 점검"],
+                "펌웨어와 OS를 최신으로 유지하고 다른 기기에서도 증상이 같다면 서비스센터 점검을 권장합니다.",
+            )
+        if any(w in low for w in ["알뜰폰", "번호이동", "번호 이동", "자급제", "셀프개통", "셀프 개통", "유심", "통신사", "요금제"]):
+            return (
+                "개통·유심 최종 확인",
+                "최종 확인",
+                ["본인인증·신분증 준비", "기존 약정·해지 확인", "유심 장착 후 재부팅", "개통센터 고객지원 확인"],
+                "본인인증 수단과 기존 약정 조건을 먼저 확인한 뒤 유심 장착 후 기기를 재부팅하면 개통이 원활합니다.",
+            )
+        if "배터리" in low and not any(w in low for w in ["앱", "권한", "저장공간", "카톡", "카카오톡"]):
+            return (
+                "배터리·설정 최종 확인",
+                "최종 확인",
+                ["OS·앱 최신 업데이트", "백그라운드 앱 제한", "화면 밝기·주사율 조절", "배터리 성능 상태 점검"],
+                "백그라운드 앱과 화면 설정을 점검하고 배터리 성능 상태가 크게 떨어졌다면 점검을 받아보세요.",
+            )
+        return (
+            "설정·권한 최종 확인",
+            "최종 확인",
+            ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"],
+            "최신 OS 업데이트와 앱 권한·저장공간 상태를 함께 점검하면 대부분의 오류를 예방할 수 있습니다.",
         )
 
     @classmethod
@@ -6726,7 +6790,7 @@ class InfographicPosterDataEngine:
                 elif scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
                     p6["title"] = "예매 전 마지막 체크"
                 elif scene_type in ("mobile_fix", "smartphone_ai"):
-                    p6["title"] = "설정·권한 최종 확인"
+                    p6["title"] = cls._mobile_fix_p6_meta(topic, is_pc_topic=is_pc_topic)[0]
                 else:
                     p6["title"] = "실전 활용 최종 정리"
 
@@ -6777,12 +6841,12 @@ class InfographicPosterDataEngine:
                 elif scene_type == "weather_daily":
                     p6["list_title"] = "외출 전 체크"
                     p6["bullets"] = ["기상청 최신 예보 확인", "시간대별 강수·기온 체크", "일교차 대비 겉옷 준비", "미세먼지·자외선 점검"]
-                elif is_ai_tool_topic:
-                    p6["bullets"] = ["맞춤형 지침·역할 설정", "구체적 조건 프롬프트", "사실·최신 정보 재검증", "개인정보·기밀 입력 주의"]
-                elif is_pc_topic:
-                    p6["bullets"] = ["OS 최신 업데이트", "기본 설정 경로 확인", "외부 프로그램 주의", "업데이트 후 재확인"]
-                elif scene_type in ("mobile_fix", "smartphone_ai"):
-                    p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
+                elif is_ai_tool_topic or is_pc_topic or scene_type in ("mobile_fix", "smartphone_ai"):
+                    mf_title, mf_lt, mf_buls, _ = cls._mobile_fix_p6_meta(topic, is_pc_topic=is_pc_topic)
+                    if not p6.get("title") or ("권한" in str(p6.get("title") or "") and "권한" not in mf_title):
+                        p6["title"] = mf_title
+                    p6["list_title"] = p6.get("list_title") or mf_lt
+                    p6["bullets"] = mf_buls
                 elif is_ergo_health and is_product_cmp:
                     p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
                 elif is_product_cmp:
@@ -6851,12 +6915,12 @@ class InfographicPosterDataEngine:
                 elif scene_type == "weather_daily":
                     p6["list_title"] = "외출 전 체크"
                     p6["bullets"] = ["기상청 최신 예보 확인", "시간대별 강수·기온 체크", "일교차 대비 겉옷 준비", "미세먼지·자외선 점검"]
-                elif is_ai_tool_topic:
-                    p6["bullets"] = ["맞춤형 지침·역할 설정", "구체적 조건 프롬프트", "사실·최신 정보 재검증", "개인정보·기밀 입력 주의"]
-                elif is_pc_topic:
-                    p6["bullets"] = ["OS 최신 업데이트", "기본 설정 경로 확인", "외부 프로그램 주의", "업데이트 후 재확인"]
-                elif scene_type in ("mobile_fix", "smartphone_ai"):
-                    p6["bullets"] = ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"]
+                elif is_ai_tool_topic or is_pc_topic or scene_type in ("mobile_fix", "smartphone_ai"):
+                    mf_title, mf_lt, mf_buls, _ = cls._mobile_fix_p6_meta(topic, is_pc_topic=is_pc_topic)
+                    if not p6.get("title") or ("권한" in str(p6.get("title") or "") and "권한" not in mf_title):
+                        p6["title"] = mf_title
+                    p6["list_title"] = mf_lt
+                    p6["bullets"] = mf_buls
                 elif is_appliance_topic:
                     if any(w in (topic or "") for w in ["전기세", "전기요금", "소비전력", "누진세", "전력", "난방비", "가스비", "요금"]):
                         p6["list_title"] = "요금 절약 체크"
@@ -7122,10 +7186,10 @@ class InfographicPosterDataEngine:
             "mobile_fix": {
                 "steps": [{"icon": "phone", "label": "권한 확인"}, {"icon": "gear", "label": "캐시·설정"}, {"icon": "check", "label": "전송 해결" if any(w in clean_topic for w in ["사진", "파일", "전송", "첨부"]) else "오류 해결"}],
                 "p3_title": "기기별 해결 포인트 3가지",
-                "p6_title": "권한·네트워크·용량 확인",
-                "p6_lead": "앱 접근 권한과 임시 캐시, 네트워크 연결 상태를 순서대로 점검하면 대부분 바로 해결됩니다.",
-                "p6_list_title": "최종 점검 항목",
-                "p6_bullets": ["앱 접근 권한 허용", "임시 캐시·저장공간", "네트워크·방화벽 확인", "OS·앱 최신 업데이트"],
+                "p6_title": cls._mobile_fix_p6_meta(clean_topic, is_pc_topic=cls._is_pc_desktop_topic(clean_topic))[0],
+                "p6_lead": cls._mobile_fix_p6_meta(clean_topic, is_pc_topic=cls._is_pc_desktop_topic(clean_topic))[3],
+                "p6_list_title": cls._mobile_fix_p6_meta(clean_topic, is_pc_topic=cls._is_pc_desktop_topic(clean_topic))[1],
+                "p6_bullets": cls._mobile_fix_p6_meta(clean_topic, is_pc_topic=cls._is_pc_desktop_topic(clean_topic))[2],
                 "p6_note": "※ 기기 모델 및 OS 버전에 따라 메뉴명이 다를 수 있습니다."
             },
             "health_wellness": {

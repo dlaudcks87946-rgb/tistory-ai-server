@@ -33635,6 +33635,9 @@ async function triggerRealPublish(payloadData = null) {
         const isRailTravel = !isFlightTravel && /ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic);
         const isAiToolTopic = /gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|노션|자동화|\bai\b/i.test(safeTopic) && !/통화|녹음|음성|음질/.test(safeTopic);
         const isPcTopicInstant = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/i.test(safeTopic) || /(?:^|[^a-z])pc(?:[^a-z]|$)/i.test(safeTopic)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/i.test(safeTopic);
+        const isAudioTopicInstant = /에어팟|이어폰|버즈|헤드폰|스피커|블루투스|페어링|사운드|오디오/i.test(safeTopic);
+        const isTelecomTopicInstant = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신사|요금제/i.test(safeTopic);
+        const isBatteryTopicInstant = /배터리/.test(safeTopic) && !/앱|권한|저장공간|카톡|카카오톡/.test(safeTopic);
         const instantP3Icons = instantScene === 'social_issue'
           ? ['news', 'alarm', 'gavel']
           : (instantScene === 'sports_player'
@@ -33658,7 +33661,17 @@ async function triggerRealPublish(payloadData = null) {
             : (instantScene === 'health_wellness'
               ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
               : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
-                ? (isAiToolTopic ? ['맞춤형 지침 설정', '구체적 프롬프트', '사실 여부 재검증', '기밀 입력 주의'] : ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인'])
+                ? (isAiToolTopic
+                  ? ['맞춤형 지침 설정', '구체적 프롬프트', '사실 여부 재검증', '기밀 입력 주의']
+                  : (isPcTopicInstant
+                    ? ['OS 최신 업데이트', '기본 설정 경로 확인', '외부 프로그램 주의', '업데이트 후 재확인']
+                    : (isAudioTopicInstant
+                      ? ['펌웨어·OS 최신 유지', '타 기기 교차 연결 확인', '케이스·유닛 충전 상태', '공식 서비스센터 점검']
+                      : (isTelecomTopicInstant
+                        ? ['본인인증·신분증 준비', '기존 약정·해지 확인', '유심 장착 후 재부팅', '개통센터 고객지원 확인']
+                        : (isBatteryTopicInstant
+                          ? ['OS·앱 최신 업데이트', '백그라운드 앱 제한', '화면 밝기·주사율 조절', '배터리 성능 상태 점검']
+                          : ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인'])))))
                 : (instantScene === 'travel_trip' && isRailTravel
                   ? ['공식 예매 앱 확인', '할인·마일리지 적용', '좌석 위치 미리 지정', '변경·취소 수수료']
                   : (instantScene === 'travel_trip' && !isFlightTravel
