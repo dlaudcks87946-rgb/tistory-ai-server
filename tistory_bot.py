@@ -737,6 +737,14 @@ class DatabaseManager:
                     "포스터 3번 패널(3칸 카드) 제목에서는 '4가지/5가지' 등 3칸과 어긋나는 수치를 모두 제거해 '실패 없는 핵심 기준' 형태로 보정하고, 썸네일 해시태그가 길이 제한을 넘을 때는 앞쪽 시간부사('밤마다/매일')와 '-스러운' 수식어를 우선 정리해 뒤쪽 핵심 명사구('위산 역류')가 잘리지 않도록 유지",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "썸네일 해시태그 앞어절 절단(#반입 보조배터리 용량·#현장에서 시간) 및 비행·보관 카드 달력 아이콘 오매칭",
+                    "주제 자체를 반복한 소제목에서 선행 어절('기내')이 잘려 '#반입 보조배터리 용량'이 되거나 '아끼는' 관형절을 못 끊어 '#현장에서 시간'으로 잘리며, 항공·보관 주의 카드의 중복 아이콘 대체 시 'calendar'가 우선 선택되어 보관/좌석 카드에 달력 아이콘이 노출됨",
+                    "해시태그 추출 시 주제와 동일한 구절은 첫 어절을 절단하지 않고 '아끼는/절약하는' 관형절 뒤 핵심 명사구를 우선 추출하며, 항공·여행 포스터 대체 아이콘 풀에서는 'calendar'를 후순위로 배치하고 '보관/선반/좌석/금지' 항목은 shield·alarm 아이콘을 우선 매칭",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6186,7 +6194,7 @@ class InfographicPosterDataEngine:
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
             (["살인", "범행", "사건", "수사", "경찰", "검찰", "보도", "언론", "뉴스", "진실", "속보", "타임라인"], "news", {"news", "book", "alarm", "gavel"}),
-            (["부상", "징계", "퇴장", "결장", "교체", "이탈", "누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기"], "alarm", {"alarm", "shield", "gavel", "news"}),
+            (["부상", "징계", "퇴장", "결장", "교체", "이탈", "누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기", "금지", "불가", "압수", "폐기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["타율", "홈런", "타격", "투구", "성적", "기록", "지표", "득점", "승률", "출루", "장타", "선발", "스탯", "컨택", "야구", "축구", "농구", "배구"], "chart", {"chart", "star", "check", "calendar"}),
             (["바퀴", "헛둠", "경사로", "경사판", "문턱", "단차", "등반", "라이다", "센서"] + (["주행"] if (scene_type == "shopping_living" or is_robot_or_ramp) else []), "gear", {"gear", "shield", "check"}),
             (["자동차", "차량", "운전", "블랙박스", "블박", "마일리지", "주차", "드라이브", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"] + (["주행"] if (scene_type != "shopping_living" and not is_robot_or_ramp) else []), "car_coin", {"car_coin", "shield", "clock", "wallet"}),
@@ -6212,7 +6220,7 @@ class InfographicPosterDataEngine:
             (["만기", "기한", "일주일", "한달", "한 달", "일시", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일", "시즌", "여정", "커리어", "동행", "4년", "연도"], "calendar", {"calendar", "clock", "chart"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터", "분석"], "chart", {"chart", "star", "check", "phone", "desktop"}),
-            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림", "수비", "멘탈"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop"}),
+            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림", "수비", "멘탈", "보관", "선반", "좌석", "휴대"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop", "alarm"}),
             (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년", "팬", "헌신", "리더십", "팀워크", "혈당", "식단", "음식", "채소", "과일", "사과", "견과류", "오트밀", "브로콜리", "귀리", "영양", "섭취", "공복", "식초", "인슐린"], "heart", {"heart", "shield", "sun", "clock", "check", "sparkle"}),
             (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "desktop", "shield", "wallet"}),
         ]
@@ -6454,7 +6462,7 @@ class InfographicPosterDataEngine:
             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                 p3_pool = ["phone", "money", "check", "wallet", "shield", "calendar"]
             elif scene_type == "travel_trip":
-                p3_pool = ["plane", "calendar", "clock", "check", "shield"] if is_flight_topic else ["sun", "star", "clock", "calendar", "check", "heart"]
+                p3_pool = ["plane", "shield", "check", "alarm", "clock", "calendar"] if is_flight_topic else ["sun", "star", "clock", "check", "heart", "calendar"]
             elif scene_type == "weather_daily":
                 p3_pool = ["sun", "calendar", "clock", "check", "shield"]
             elif is_appliance_topic:
@@ -6498,7 +6506,7 @@ class InfographicPosterDataEngine:
                             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                                 alt_pool = ["check", "money", "wallet", "bank", "calendar", "shield", "phone", "star"]
                             elif scene_type == "travel_trip":
-                                alt_pool = ["plane", "calendar", "clock", "check", "shield", "book", "star"] if is_flight_topic else ["clock", "calendar", "star", "sun", "check", "heart", "shield"]
+                                alt_pool = ["plane", "shield", "check", "clock", "alarm", "book", "star", "calendar"] if is_flight_topic else ["clock", "star", "sun", "check", "heart", "shield", "calendar"]
                             elif scene_type == "weather_daily":
                                 alt_pool = ["sun", "calendar", "clock", "check", "shield", "book", "star"]
                             elif is_appliance_topic:
