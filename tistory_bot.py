@@ -769,6 +769,14 @@ class DatabaseManager:
                     "무주택·거주·세대주는 shield/home/check를 우선 매칭하고 메뉴·포털·신고는 home 대신 desktop/check를 사용하며 이체는 bank/money를 매칭하고, 썸네일 해시태그는 '~을까/일까' 어미와 '내가' 대명사를 제거하며 '홈택스 월세 신청' 같은 핵심 명사구를 보존",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 표·배지 말끝 절단('효율 극대화'→'효율 극대', '전기세 부담'→'전기세') 및 오탈자('권장 수기'·'가동 적어도')",
+                    "포스터 2번 비교표와 3번 배지에서 '표준 전력 소비로 효율 극대화'가 '표준 전력 소비 효율 극대'로, '전력 소모 증가로 전기세 부담'이 '전력 소모 증가 전기세'로 끝말이 잘리고 '가동 적더라도'가 '가동 적어도'로, 본문 '권장 주기'가 '권장 수기'로 오타 출력됨",
+                    "포스터 표 셀과 배지에서 조사('로/의/에') 탈락·끝말 절단('극대'→'극대화')이 발생하면 18자 이내 원고 표 원문 완결구로 자동 복원하고, '권장 수기'→'권장 주기', '가동 적어도'→'가동 적더라도' 교정 규칙을 상시 적용",
+                    "권장 수기,효율 극대,가동 적어도",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2296,6 +2304,8 @@ class AgentLeeWriter:
             )
             seg = re.sub(r"알림\s*설정\s+(?:설정\s+)?적용\s*전\s*상태", "알림 설정 상태", seg)
             seg = re.sub(r"과\s+탄산\s*소다|과탄산\s+소다", "과탄산소다", seg)
+            seg = re.sub(r"권장\s*수기(?=[에로을를의·,\s]|$)", "권장 주기", seg)
+            seg = re.sub(r"파장\s*시(?=\s*딱딱한\s*소리)", "충돌 시", seg)
             seg = seg.replace("등하교길", "등하굣길")
             seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
             seg = re.sub(r"찾아(?=(?:정밀|전문의|병원|진료|검진|상담))", "찾아 ", seg)
@@ -2360,6 +2370,14 @@ class AgentLeeWriter:
             
         if not html.strip().endswith('</div>'):
             html = html.strip() + '\n</div>'
+        # 끝부분에 '오늘 ... 도움이 ...' 마무리 문단이 2연속 중복 생성되면 앞 문단 정리
+        m_dup_close = re.search(
+            r'(<p\b[^>]*>\s*오늘\s+[^<]*?도움이\s+[^<]*?</p>\s*)(<p\b[^>]*>\s*오늘\s+[^<]*?도움이\s+[^<]*?</p>\s*</div>\s*)$',
+            html,
+            flags=re.I | re.S,
+        )
+        if m_dup_close:
+            html = html[:m_dup_close.start(1)] + m_dup_close.group(2)
         if trim_incomplete_tail:
             m_tail = re.search(r'(<p\b[^>]*>)(.*?)(</p>\s*</div>\s*)$', html, flags=re.I | re.S)
             if m_tail:
@@ -6253,7 +6271,7 @@ class InfographicPosterDataEngine:
             (["만기", "기한", "일주일", "한달", "한 달", "일시", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm"}),
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일", "시즌", "여정", "커리어", "동행", "4년", "연도"], "calendar", {"calendar", "clock", "chart"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터", "분석"], "chart", {"chart", "star", "check", "phone", "desktop"}),
-            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "걸림", "수비", "멘탈", "보관", "선반", "좌석", "휴대"], "shield", {"shield", "car_coin", "heart", "check", "phone", "desktop", "alarm"}),
+            (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "밀착", "고정", "걸림", "수비", "멘탈", "보관", "선반", "좌석", "휴대"], "shield", {"shield", "car_coin", "check", "phone", "desktop", "alarm"}),
             (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년", "팬", "헌신", "리더십", "팀워크", "혈당", "식단", "음식", "채소", "과일", "사과", "견과류", "오트밀", "브로콜리", "귀리", "영양", "섭취", "공복", "식초", "인슐린"], "heart", {"heart", "shield", "sun", "clock", "check", "sparkle"}),
             (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "desktop", "shield", "wallet"}),
         ]
@@ -6281,8 +6299,11 @@ class InfographicPosterDataEngine:
         # 건강/생활·가전 주제에서 엉뚱한 아이콘(mic/phone/desktop/plane/car_coin/gavel/news) 오매칭 차단
         if scene_type == "health_wellness" and cur in {"phone", "desktop", "plane", "car_coin", "gavel", "news", "mic"}:
             return "heart"
-        if scene_type == "shopping_living" and cur in {"mic", "plane", "gavel", "news", "car_coin"}:
-            return "gear" if cur == "car_coin" else "sparkle"
+        if scene_type == "shopping_living" and cur in {"mic", "plane", "gavel", "news", "car_coin", "phone", "desktop"}:
+            if cur in {"phone", "desktop"} and any(w in t_clean for w in ["앱", "스마트폰", "휴대폰", "모바일", "pc", "컴퓨터", "사이트", "포털", "웹"]):
+                pass
+            else:
+                return "gear" if cur == "car_coin" else "sparkle"
         if is_pc_topic and cur == "phone":
             return "gear" if any(w in t_clean for w in ["채팅", "위젯", "검색", "알림", "옵션", "메뉴"]) else "desktop"
         if not is_pc_topic and scene_type in ("mobile_fix", "smartphone_ai") and cur == "desktop":
@@ -6353,6 +6374,9 @@ class InfographicPosterDataEngine:
         s = re.sub(r"(방치된|오래된|통돌이|드럼|일반|가정용|우리\s*집)\s*세기(?=$|[\s,.)!?:]|라면|에서|의|를|가|는|에|도)", r"\1 세탁기", s)
         s = re.sub(r"(?<![0-9A-Za-z가-힣])세기(?=\s*(?:내부|청소|통세척|통살균|기종|배수|고무|패킹))", "세탁기", s)
         s = re.sub(r"고급\s*인텔리(?!전스)", "고급 인텔리전스", s)
+        s = re.sub(r"(효율|효과|성능|수익|혜택|절약|활용|장점)\s*극대(?=$|[.,!?\s·])", r"\1 극대화", s)
+        s = re.sub(r"(가동|사용|운전|빈도)\s*적어도(?=\s+\d|\s*(?:1년|개봉|경과|교체))", r"\1 적더라도", s)
+        s = re.sub(r"권장\s*수기(?=[에로을를의·,\s]|$)", "권장 주기", s)
         s = s.replace("전화앱", "전화 앱")
         acr_map = {"ktx": "KTX", "srt": "SRT", "itx": "ITX", "lg": "LG", "ai": "AI", "gpt": "GPT", "ios": "iOS", "usb": "USB", "pdf": "PDF", "cma": "CMA", "etf": "ETF", "irp": "IRP", "isa": "ISA", "sns": "SNS", "qr": "QR", "tv": "TV", "pc": "PC"}
         s = re.sub(
@@ -6446,10 +6470,15 @@ class InfographicPosterDataEngine:
                             max_restore_len = 14 if col_i == 0 else 18
                             cur_compact = re.sub(r"\s+", "", cur_cell)
                             orig_compact = re.sub(r"\s+", "", orig_cell)
+                            cur_no_part = re.sub(r"(?:으로|로|의|에|을|를|은|는|이|가|와|과)(?=$|[가-힣])", "", cur_compact)
+                            orig_no_part = re.sub(r"(?:으로|로|의|에|을|를|은|는|이|가|와|과)(?=$|[가-힣])", "", orig_compact)
                             prefix_truncated = (
                                 len(orig_cell) <= max_restore_len
                                 and len(cur_compact) < len(orig_compact)
-                                and orig_compact.startswith(cur_compact)
+                                and (
+                                    orig_compact.startswith(cur_compact)
+                                    or (len(cur_no_part) >= 4 and orig_no_part.startswith(cur_no_part))
+                                )
                             )
                             if (orig_nums and cur_nums and orig_nums != cur_nums) or freq_hallucinated or prefix_truncated:
                                 norm[col_i] = orig_cell[:14].strip() if (col_i == 0 and len(orig_cell) > 14 and " " not in orig_cell) else orig_cell
@@ -6669,10 +6698,11 @@ class InfographicPosterDataEngine:
                     p6["list_title"] = p6.get("list_title") or "핵심 관전 포인트"
                     p6["bullets"] = ["시즌별 성적 추이", "주요 타격·수비 지표", "부상·컨디션 변수", "공식 리그 기록 확인"]
 
-            # panel3/panel4 핵심 항목과 panel6.bullets가 2개 이상 실제로 겹치면 보완 확인 항목으로 자동 대체 (단순 2글자 공통 단어 오탐 방지)
+            # panel3/panel4/panel5 핵심 항목과 panel6.bullets가 2개 이상 실제로 겹치면 보완 확인 항목으로 자동 대체 (단순 2글자 공통 단어 오탐 방지)
             p3_headers = [str(c.get("header") or "").strip() for c in ((poster.get("panel3") or {}).get("cols") or []) if isinstance(c, dict) and str(c.get("header") or "").strip()]
             p4_titles = [str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict) and str(it.get("title") or "").strip()]
-            prior_items = [x for x in (p4_titles + p3_headers) if len(x) >= 2]
+            p5_checks = [str(c).strip() for c in ((poster.get("panel5") or {}).get("checks") or []) if str(c).strip()]
+            prior_items = [x for x in (p4_titles + p3_headers + p5_checks) if len(x) >= 2]
             prior_item_toks = [
                 {w for w in re.split(r"[\s·,/]+", item) if len(w) >= 2}
                 for item in prior_items
@@ -7288,7 +7318,7 @@ class InfographicPosterDataEngine:
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 포인트 3칸을 넣으세요! **패널 3은 항상 3칸 카드이므로 원고 소제목이나 본문에서 '4가지', '5가지' 등으로 다른 개수를 명시한 주제를 요약할 때는 절대 제목에 `'3가지'`·`'3대'`는 물론 `'4가지'`·`'5가지'`도 붙이지 말고 `'실패 없는 핵심 기준'`, `'주요 선택 포인트'`, `'핵심 기준 요약'`처럼 개수가 충돌하지 않는 제목을 쓰세요!**
    - `panel6`의 `title`은 안전·보험·건강·예금자보호 주제가 아닌 한 절대로 `'안전·핵심 기준 확인'`을 그대로 복사하지 말고 주제에 맞는 제목(예: `'예매 전 마지막 체크'`, `'실전 활용 최종 정리'`)으로 작성하세요!
    - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 공식 확인 채널·예매/적용 팁·주의할 예외·사후 확인 등 주제에 맞는 보완적인 확인 항목 4가지를 쓰세요!{scene_extra_guide}
-3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 단, 글자 수에 맞추려다 **명사나 핵심 키워드, 끝말을 중간에서 절단하지 마세요**(예: `'고급 인텔리전스'`를 `'고급 인텔리'`로 자르기 금지, `'갤럭시 통화녹음 텍스트 변환'`을 `'텍스트'`까지만 쓰기 금지, `'칸막이 속옷 정리함'`을 `'칸막이 속옷'`으로 자르기 금지, `'꺼내기 편하고 수납력 좋음'`을 `'꺼내기 편하고 수납력'`으로 자르기 금지, `'세탁기'`를 `'세기'`로 오타 금지)! 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(16자 이내 완결구, 절대 '계기판 사진 미리'나 '꺼내기 편하고 수납력'처럼 끝말이 잘리게 쓰지 말고 원고 표 문구를 완결형으로 유지!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요.
+3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 단, 글자 수에 맞추려다 **명사나 핵심 키워드, 끝말을 중간에서 절단하지 마세요**(예: `'고급 인텔리전스'`를 `'고급 인텔리'`로 자르기 금지, `'효율 극대화'`를 `'효율 극대'`로 자르기 금지, `'전력 소모 증가로 전기세 부담'`을 `'전력 소모 증가 전기세'`로 끝말 빼기 금지, `'적더라도'`를 `'적어도'`로 바꾸기 금지, `'갤럭시 통화녹음 텍스트 변환'`을 `'텍스트'`까지만 쓰기 금지, `'칸막이 속옷 정리함'`을 `'칸막이 속옷'`으로 자르기 금지, `'꺼내기 편하고 수납력 좋음'`을 `'꺼내기 편하고 수납력'`으로 자르기 금지, `'세탁기'`를 `'세기'`로 오타 금지)! 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(16자 이내 완결구, 절대 '계기판 사진 미리'나 '꺼내기 편하고 수납력'처럼 끝말이 잘리게 쓰지 말고 원고 표 문구를 완결형으로 유지!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요.
 4. 마크다운 기호(`**`, `##`) 절대 금지!
 5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `car`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `desktop`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 여행 드라이브·주차·자차는 `car`/`clock`, 비용·과태료·보험은 `car_coin`/`money`, 상해·보장·보호는 `shield`, 스마트폰·앱은 `phone`, 윈도우·PC·모니터·작업표시줄은 `desktop`/`gear`, 주택·월세는 `home`, 항공·해외여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
@@ -7537,6 +7567,10 @@ class HourlySelfResearchEngine:
         if re.search(r"(?:방치된|오래된|통돌이|드럼)\s*세기(?![가-힣])", poster_text_blob):
             score -= 10
             issues.append("포스터 텍스트 내 단어 음절 누락 오탈자('세탁기'→'세기')")
+
+        if re.search(r"(?:효율|효과|성능|수익|혜택|절약|활용|장점)\s*극대(?![가-힣])", poster_text_blob) or re.search(r"권장\s*수기(?![가-힣])", poster_text_blob):
+            score -= 10
+            issues.append("포스터 텍스트 내 말끝 절단/오탈자('극대화'→'극대' 또는 '주기'→'수기')")
 
         if re.search(r"top\s*\d|best\s*\d|인기순위|추천", topic, flags=re.I) and "실천 가이드" in poster_text_blob:
             score -= 15
