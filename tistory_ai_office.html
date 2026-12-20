@@ -32060,6 +32060,24 @@ async function triggerRealPublish(payloadData = null) {
             c.beginPath(); c.arc(-r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
             c.beginPath(); c.arc(r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
             break;
+          case 'car':
+            // Clean travel sedan without coin symbol (for drive/parking/road-trip cards)
+            c.fillStyle = '#60A5FA';
+            c.beginPath();
+            c.moveTo(-r * 0.58, -r * 0.04);
+            c.lineTo(-r * 0.36, -r * 0.56);
+            c.lineTo(r * 0.36, -r * 0.56);
+            c.lineTo(r * 0.60, -r * 0.04);
+            c.closePath();
+            c.fill(); c.stroke();
+            c.fillStyle = '#E0F2FE';
+            rrect(c, -r * 0.32, -r * 0.44, r * 0.64, r * 0.34, 4); c.fill();
+            c.fillStyle = '#3B82F6';
+            rrect(c, -r * 0.95, -r * 0.06, sz * 0.95, sz * 0.42, 8); c.fill(); c.stroke();
+            c.fillStyle = '#1E293B';
+            c.beginPath(); c.arc(-r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(r * 0.52, r * 0.42, r * 0.22, 0, Math.PI * 2); c.fill();
+            break;
           case 'bank':
             c.fillStyle = '#FDE047';
             c.beginPath(); c.arc(0, r * 0.1, r * 0.74, 0, Math.PI * 2); c.fill(); c.stroke();
