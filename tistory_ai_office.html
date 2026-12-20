@@ -30551,7 +30551,7 @@ async function triggerRealPublish(payloadData = null) {
           .replace(/(?:부터|에서|으로|까지|이란|란)$/, '')
           .replace(/\s+/g, ' ')
           .trim();
-        if (/[가-힣]+(?:나요|걸까|걸까요|나을까|나을까요)[?.!]*$/.test(s) || /^(?:얼마나|어떻게|언제|어디서|무엇을|뭐가|누가)\s+.*(?:까|까요|건가|건가요)[?.!]*$/.test(s)) {
+        if (/[가-힣]+(?:나요|걸까|걸까요|나을까|나을까요|탈까|탈까요|할까|할까요|볼까|볼까요|될까|될까요|일까|일까요|을까|을까요|쓸까|쓸까요|살까|살까요|갈까|갈까요|건가|건가요)[?.!]*$/.test(s) || /^(?:얼마나|어떻게|언제|어디서|무엇을|뭐가|누가)\s+.*(?:까|까요|건가|건가요)[?.!]*$/.test(s)) {
           return '';
         }
         if (/^(?:이것만은|이건|이\s*점만은|여기만은)?\s*(?:꼭\s*)?(?:주의하세요|기억하세요|확인하세요|챙기세요)$/.test(s)) {
@@ -32806,17 +32806,21 @@ async function triggerRealPublish(payloadData = null) {
         sbLines.forEach((ln, i) => fitTextLine(c, ln, 363, 56 + i * 30, 212, 21, 13.5, '800'));
         c.restore();
 
-        // Top-right Callout Box
-        const coLines = String(p.side_callout || '핵심 내용을\n한 장으로\n완벽 정리!').split('\n').slice(0, 3);
+        // Top-right Callout Box (supports 3 lines normally, or 4 lines cleanly without mid-sentence cutoff)
+        const rawCoLines = String(p.side_callout || '핵심 내용을\n한 장으로\n완벽 정리!').split('\n').map(s => s.trim()).filter(Boolean);
+        const coLines = rawCoLines.slice(0, rawCoLines.length === 4 ? 4 : 3);
         c.save();
         rrect(c, 854, 46, 200, 152, 20);
         c.fillStyle = 'rgba(255,255,255,0.92)'; c.fill();
         c.strokeStyle = pal.tint; c.lineWidth = 2; c.stroke();
         c.textAlign = 'center';
+        const is4Co = coLines.length === 4;
         coLines.forEach((ln, i) => {
           const isLast = i === coLines.length - 1;
           c.fillStyle = isLast ? pal.primary : '#1E293B';
-          fitTextLine(c, ln, 954, 92 + i * 36, 178, isLast ? 25 : 21, 14, isLast ? '900' : '800');
+          const yPos = is4Co ? (79 + i * 31) : (92 + i * 36);
+          const maxSz = is4Co ? (isLast ? 21 : 18) : (isLast ? 25 : 21);
+          fitTextLine(c, ln, 954, yPos, 178, maxSz, 13, isLast ? '900' : '800');
         });
         c.restore();
 

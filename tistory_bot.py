@@ -801,6 +801,14 @@ class DatabaseManager:
                     "환급금·세무·보험 주제는 연령/구비서류 문구 대신 본인 명의 인증·입금 계좌·공식 통합 포털 항목을 사용하고, 해시태그 절단 시 '-로/으로' 부사격 어절 및 미완결 병렬 명사구('A와 B1')를 정리",
                     "지원 대상·연령 확인,신청 기간·구비서류",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 우상단 강조 문구(side_callout) 3줄 초과 잘림 및 썸네일 의문형 해시태그(~갈아탈까) 노출",
+                    "포스터 우상단 side_callout이 4줄 이상이거나 마지막 줄이 '~챙기면' 등 조건절에서 끊기고, 썸네일 해시태그에 '#교통카드로 갈아탈까' 같은 미완결 의문형 어절이 노출됨",
+                    "side_callout은 반드시 완결된 3줄(최대 4줄)로 작성하고 '~면/~다면/~는데' 등 미완결 종결을 금지하며, 썸네일 해시태그는 '~갈아탈까/~할까/~될까' 같은 의문형 어절 대신 완결 명사구만 사용",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6478,6 +6486,26 @@ class InfographicPosterDataEngine:
             elif is_rail_topic:
                 poster["category_badge"] = "교통 · 이동 꿀팁"
 
+        # side_callout / speech_bubble 줄 수·미완결 조건절(~면/~다면/~는데 등) 보정
+        dangling_clause_re = re.compile(r"(?:다면|라면|으면|면|는데|지만|거나|하고|해서|하여|하며|니까|거든|면서|다가|할|될|볼|위한|대한|미리|함께|더|꼭)$")
+        co_raw = str(poster.get("side_callout") or "")
+        co_lines = [ln.strip() for ln in co_raw.splitlines() if ln.strip()]
+        if len(co_lines) > 4:
+            co_lines = co_lines[:4]
+        if not co_lines or dangling_clause_re.search(co_lines[-1]):
+            kw_short = cls._clean_short_phrase(str(poster.get("main_keyword") or topic or "핵심 내용"))[:12]
+            if len(co_lines) >= 2 and not dangling_clause_re.search(co_lines[0]) and not dangling_clause_re.search(co_lines[1]):
+                poster["side_callout"] = "\n".join(co_lines[:2] + ["핵심 요약 정리!"])
+            else:
+                poster["side_callout"] = f"한눈에 정리하는\n{kw_short}\n핵심 포인트!"
+        else:
+            poster["side_callout"] = "\n".join(co_lines)
+
+        sb_raw = str(poster.get("speech_bubble") or "")
+        sb_lines = [ln.strip() for ln in sb_raw.splitlines() if ln.strip()][:2]
+        if sb_lines and not dangling_clause_re.search(sb_lines[-1]):
+            poster["speech_bubble"] = "\n".join(sb_lines)
+
         # panel1 steps 아이콘 의미 교정
         p1 = poster.get("panel1")
         if isinstance(p1, dict):
@@ -7414,7 +7442,7 @@ class InfographicPosterDataEngine:
 {{
   "category_badge": "{cat_badge}",
   "speech_bubble": "독자가 공감하는 짧은 질문 2줄 (각 10자 내외, \\n으로 줄바꿈)",
-  "side_callout": "주제 핵심 한줄 강조 3줄 (각 9자 내외, \\n으로 줄바꿈)",
+  "side_callout": "주제 핵심 한줄 강조 정확히 3줄 (각 9자 내외, \\n 줄바꿈, 4줄 초과 및 '~면/~다면' 미완결 끊김 금지)",
   "main_keyword": "가장 큰 포스터 메인 핵심어 (4~16자 완결 구문, 단어 중간 절단 금지 — 예: 파킹통장, 갤럭시 통화녹음 텍스트 변환)",
   "sub_headline": "호기심을 끄는 짧은 부제목 (12~22자 완결 문장, 긴 원고 제목 복사 금지!)",
   "subtitle": "부제목 아래 친근한 한 줄 설명 (22~36자)",
@@ -7705,6 +7733,11 @@ class HourlySelfResearchEngine:
         if dangling_hits:
             score -= 10
             issues.append(f"포스터 문구 중간 잘림 의심: {', '.join(dangling_hits[:3])}")
+
+        co_lines_chk = [ln.strip() for ln in str(poster.get("side_callout") or "").splitlines() if ln.strip()]
+        if len(co_lines_chk) > 4 or (co_lines_chk and re.search(r"(?:다면|라면|으면|면|는데|지만|거나|하고|해서|하여|하며|니까|거든|면서|다가|미리|함께|더|꼭)$", co_lines_chk[-1])):
+            score -= 12
+            issues.append(f"포스터 우상단 강조 문구(side_callout) 미완결/절단: '{co_lines_chk[-1] if co_lines_chk else ''}'")
 
         p3_title = str((poster.get("panel3") or {}).get("title") or "").strip()
         p3_cols = (poster.get("panel3") or {}).get("cols") or []
