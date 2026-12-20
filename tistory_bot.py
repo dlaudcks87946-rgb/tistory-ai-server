@@ -793,6 +793,14 @@ class DatabaseManager:
                     "해시태그 추출 시 선행 수식어('챙겨야 할·확인해야 할·살펴볼·피해야 할')와 '자주 막히는' 앞부분을 제거하고, 주제어 일부 토큰이 앞머리에 중복될 때도 뒤의 핵심어가 잘리지 않도록 정리",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "생활금융·환급금 포스터에 '지원 대상·연령 확인'·'신청 기간·구비서류' 오매칭 및 해시태그 '서비스로'·'과 휴대폰' 절단",
+                    "통신비 미환급금·과오납금 조회 포스터 6패널에 일반 지원금용 '지원 대상·연령 확인', '신청 기간·구비서류'가 출력되고, 썸네일 해시태그가 '#스마트초이스 조회 서비스로', '#유선전화 미환급금과 휴대폰'처럼 조사·병렬구 중간에서 잘림",
+                    "환급금·세무·보험 주제는 연령/구비서류 문구 대신 본인 명의 인증·입금 계좌·공식 통합 포털 항목을 사용하고, 해시태그 절단 시 '-로/으로' 부사격 어절 및 미완결 병렬 명사구('A와 B1')를 정리",
+                    "지원 대상·연령 확인,신청 기간·구비서류",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6403,6 +6411,40 @@ class InfographicPosterDataEngine:
         )
         return s
 
+    @staticmethod
+    def _policy_benefit_p6_meta(topic: str) -> tuple:
+        low = (topic or "").lower()
+        if any(w in low for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"]):
+            return (
+                "이용·등록 확인",
+                ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"],
+                "※ 지원 구간·연령 기준은 공식 안내를 확인하세요.",
+            )
+        if any(w in low for w in ["미환급", "환급금", "환급액", "과오납", "스마트초이스", "휴면예금", "통신비"]):
+            portal_lbl = "스마트초이스 공식 포털" if any(w in low for w in ["통신", "스마트초이스", "과오납"]) else "공식 통합 조회 포털"
+            return (
+                "조회·수령 확인",
+                [portal_lbl, "본인 명의 인증 필수", "입금 계좌 번호 준비", "신청 후 순차 입금 확인"],
+                "※ 조회·신청은 본인 명의로만 가능합니다.",
+            )
+        if any(w in low for w in ["증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "절세", "비과세", "국세", "지방세", "종합소득세", "세액공제", "소득공제"]):
+            return (
+                "신고·공제 확인",
+                ["국세청 홈택스·손택스", "공제 요건·한도 확인", "증빙 서류·영수증 준비", "신고 기한·경정청구"],
+                "※ 세법·공제 기준은 귀속 연도별 공식 안내를 확인하세요.",
+            )
+        if any(w in low for w in ["건보료", "피부양자", "보험", "실비", "실손"]):
+            return (
+                "기준·청구 확인",
+                ["공단·보험사 공식 앱", "소득·보장 기준 확인", "필요 서류·청구 접수", "처리 결과·고지 확인"],
+                "※ 세부 기준은 공단·보험사 공식 안내를 확인하세요.",
+            )
+        return (
+            "공식 확인 채널",
+            ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"],
+            "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요.",
+        )
+
     @classmethod
     def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str, plain_text: str = "", html_rows: List = None) -> Dict:
         if not isinstance(poster, dict):
@@ -6664,6 +6706,8 @@ class InfographicPosterDataEngine:
             bad_policy_generic_buls = ("공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인")
             bad_product_leaks = ("제조사 공식 스펙", "A/S 및 보증", "정품 판매처", "에너지효율 등급")
             is_transit_card = any(w in (topic or "").lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
+            is_non_subsidy_policy = any(w in (topic or "").lower() for w in ["미환급", "환급금", "환급액", "과오납", "스마트초이스", "휴면예금", "통신비", "증여세", "상속세", "양도세", "취득세", "종부세", "연말정산", "세금", "세무", "절세", "국세", "지방세", "종합소득세", "세액공제", "소득공제", "건보료", "피부양자", "보험", "실비", "실손"])
+            bad_subsidy_leaks = ("지원 대상·연령", "연령 확인", "신청 기간·구비서류") if is_non_subsidy_policy else ()
             p6_cur_all = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
             is_non_product_scene = scene_type in ("travel_trip", "health_wellness", "weather_daily", "policy_benefit", "parking_finance", "finance_asset", "sports_player", "social_issue", "public_brief")
             is_food_spot = any(w in (topic or "") for w in ["맛집", "카페", "식당", "레스토랑", "빵집", "베이커리", "브런치", "디저트"])
@@ -6672,12 +6716,13 @@ class InfographicPosterDataEngine:
             is_product_cmp = (not is_non_product_scene and not is_food_spot) and (has_hw_product or bool(re.search(r"추천|비교|top\s*\d|best\s*\d|순위", topic or "", flags=re.I)))
             is_ergo_health = bool(re.search(r"손목|허리|거북목|관절|디스크|통증|증후군|자세|수면|식도염|건강|영양", topic or ""))
             has_leaked_product_buls = (not is_product_cmp and not is_appliance_topic) and any(any(lw in b for lw in bad_product_leaks) for b in p6_cur_all)
-            if scene_type == "policy_benefit" and (not p6_cur_all or has_leaked_product_buls or sum(1 for b in p6_cur_all if any(bw in b for bw in (bad_generic_buls + bad_policy_generic_buls))) >= 2):
-                if is_transit_card:
-                    p6["list_title"] = "이용·등록 확인"
-                    p6["bullets"] = ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"]
-                else:
-                    p6["bullets"] = ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"]
+            has_subsidy_leak = bool(bad_subsidy_leaks) and any(any(sw in b for sw in bad_subsidy_leaks) for b in p6_cur_all)
+            if scene_type == "policy_benefit" and (not p6_cur_all or has_leaked_product_buls or has_subsidy_leak or sum(1 for b in p6_cur_all if any(bw in b for bw in (bad_generic_buls + bad_policy_generic_buls))) >= 2):
+                p6_lt, p6_buls_def, p6_note_def = cls._policy_benefit_p6_meta(topic)
+                p6["list_title"] = p6_lt
+                p6["bullets"] = p6_buls_def
+                if is_non_subsidy_policy:
+                    p6["note"] = p6_note_def
             elif scene_type == "health_wellness":
                 if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
                     poster["disclaimer"] = "※ 본 요약은 건강 관리 참고 정보이며, 증상이 지속되면 전문의와 상담하세요."
@@ -6792,11 +6837,10 @@ class InfographicPosterDataEngine:
                         p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
                     else:
                         p6["bullets"] = ["제조사 공식 스펙 확인", "에너지효율 등급 확인", "설치 공간·소음 점검", "공식 고객센터 안내"]
-                elif is_transit_card:
-                    p6["list_title"] = "이용·등록 확인"
-                    p6["bullets"] = ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"]
-                elif scene_type == "policy_benefit":
-                    p6["bullets"] = ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "사후 환급·결과 조회"]
+                elif is_transit_card or scene_type == "policy_benefit":
+                    p6_lt, p6_buls_def, _ = cls._policy_benefit_p6_meta(topic)
+                    p6["list_title"] = p6_lt
+                    p6["bullets"] = p6_buls_def
                 elif scene_type in ("parking_finance", "finance_asset"):
                     p6["bullets"] = ["공식 앱·금리 공시", "우대조건·한도 확인", "예금자보호·세제", "만기·해지 규정 점검"]
                 elif is_ergo_health and is_product_cmp:
@@ -6993,20 +7037,32 @@ class InfographicPosterDataEngine:
                     "p3_title": "핵심 혜택 포인트 3가지",
                     "p6_title": "이용·등록 핵심 정리",
                     "p6_lead": "실물·모바일 카드 등록 순서와 부가 옵션을 먼저 챙기면 할인 누락을 막을 수 있습니다.",
-                    "p6_list_title": "이용·등록 확인",
-                    "p6_bullets": ["티머니 공식 앱·웹", "사전 등록·충전 순서", "따릉이·부가 옵션", "만료일·환급 신청"],
-                    "p6_note": "※ 지원 구간·연령 기준은 공식 안내를 확인하세요."
+                    "p6_list_title": cls._policy_benefit_p6_meta(clean_topic)[0],
+                    "p6_bullets": cls._policy_benefit_p6_meta(clean_topic)[1],
+                    "p6_note": cls._policy_benefit_p6_meta(clean_topic)[2],
                 }
                 if any(w in clean_topic.lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
-                else {
-                    "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
-                    "p3_title": "핵심 점검 포인트 3가지",
-                    "p6_title": "공식 기준 꼭 확인하세요",
-                    "p6_lead": "제도 기준과 신청 전 자격 요건을 공식 포털에서 확인하면 반려를 막을 수 있습니다.",
-                    "p6_list_title": "공식 확인 채널",
-                    "p6_bullets": ["공식 포털·앱 안내", "지원 대상·연령 확인", "신청 기간·구비서류", "처리 결과·환급 조회"],
-                    "p6_note": "※ 신청 전 공식 홈페이지 최신 공지를 확인하세요."
-                }
+                else (
+                    {
+                        "steps": [{"icon": "desktop", "label": "공식 조회"}, {"icon": "shield", "label": "본인 인증"}, {"icon": "money", "label": "계좌 환급"}],
+                        "p3_title": "핵심 조회 포인트 3가지",
+                        "p6_title": "조회·신청 최종 정리",
+                        "p6_lead": "공식 통합 조회 포털에서 본인 명의로 확인한 뒤 입금 계좌를 입력하면 바로 신청됩니다.",
+                        "p6_list_title": cls._policy_benefit_p6_meta(clean_topic)[0],
+                        "p6_bullets": cls._policy_benefit_p6_meta(clean_topic)[1],
+                        "p6_note": cls._policy_benefit_p6_meta(clean_topic)[2],
+                    }
+                    if any(w in clean_topic.lower() for w in ["미환급", "환급금", "환급액", "과오납", "스마트초이스", "휴면예금", "통신비"])
+                    else {
+                        "steps": [{"icon": "book", "label": "자격 확인"}, {"icon": "phone", "label": "온라인 신청"}, {"icon": "check", "label": "결과 조회"}],
+                        "p3_title": "핵심 점검 포인트 3가지",
+                        "p6_title": "공식 기준 꼭 확인하세요",
+                        "p6_lead": "제도 기준과 신청 전 자격 요건을 공식 포털에서 확인하면 반려를 막을 수 있습니다.",
+                        "p6_list_title": cls._policy_benefit_p6_meta(clean_topic)[0],
+                        "p6_bullets": cls._policy_benefit_p6_meta(clean_topic)[1],
+                        "p6_note": cls._policy_benefit_p6_meta(clean_topic)[2],
+                    }
+                )
             ),
             "parking_finance": {
                 "steps": [{"icon": "money", "label": "금리 비교"}, {"icon": "car_coin", "label": "우대 조건"}, {"icon": "hand_money", "label": "이자 수령"}],
@@ -7317,10 +7373,10 @@ class InfographicPosterDataEngine:
   * **절대로** 범죄 사건 문구('사건 발단', '수사·쟁점')나 시험 문구('응시 연령', '원서 접수')를 쓰지 말고, '임용 자격'·'최소 연령'·'추천·임명 절차' 등 공식 제도 용어만 사용하세요!"""
         elif scene_type == "policy_benefit":
             scene_extra_guide = """
-- **[정책·교통할인·지원금 브리핑 전용 지침]**:
+- **[정책·교통할인·지원금·환급금·세무 브리핑 전용 지침]**:
   * `panel3.cols`(핵심 조건·기준 3가지)와 `panel4.grid`(실제 신청·등록·환급 절차 4가지)가 같은 항목(예: `'모바일 등록'`, `'따릉이 옵션/결합'`)을 중복 나열하지 않도록 역할을 나누어 작성하세요!
-  * `panel6.bullets`에 `'공식 안내 확인'`, `'세부 조건 점검'`, `'핵심 기준 비교'`, `'최신 변경사항 확인'` 같은 추상적 상투어를 쓰지 말고, 본문에 나온 실제 확인 행동(예: `'티머니 공식 앱·웹'`, `'사전 등록 후 충전'`, `'따릉이 옵션 선택'`, `'사후 환급 신청'`)으로 구체화하세요.
-  * `panel6.note`에는 블로그 본문 끝의 `'댓글로 문의하세요'`를 절대 섞지 말고(`'공식 홈페이지 댓글'` 금지!), `'※ 지원 구간·연령 기준은 공식 안내를 확인하세요.'`처럼 객관적인 안내 문구만 작성하세요."""
+  * `panel6.bullets`에 `'공식 안내 확인'`, `'세부 조건 점검'`, `'핵심 기준 비교'`, `'최신 변경사항 확인'` 같은 추상적 상투어를 쓰지 말고, 원고 주제에 맞는 실제 확인 행동으로 구체화하세요. 특히 **미환급금·과오납금·휴면예금·연말정산·보험 글에는 `'지원 대상·연령 확인'`, `'신청 기간·구비서류'`처럼 해당 없는 지원금 문구를 절대 쓰지 마세요!**
+  * `panel6.note`에는 블로그 본문 끝의 `'댓글로 문의하세요'`를 절대 섞지 말고(`'공식 홈페이지 댓글'` 금지!), `'※ 지원 구간·연령 기준은 공식 안내를 확인하세요.'` 또는 `'※ 조회·신청은 본인 명의로만 가능합니다.'`처럼 주제에 맞는 객관적인 안내 문구만 작성하세요."""
         elif scene_type == "travel_trip" and any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"]):
             scene_extra_guide = """
 - **[열차·교통·승차권 비교 전용 지침]**:

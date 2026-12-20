@@ -30329,7 +30329,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
           if (truncated && /[가-힣]{2,}에$/.test(w) && !/(?:아틀리에)$/.test(w)) return true;
-          if (truncated && /[가-힣]{2,}(?:소|간|방|법|점|쪽)로$/.test(w)) return true;
+          if (truncated && !/(?:도로|경로|통로|진로|원로|항로|선로)$/.test(w) && !/^(?:가로|세로|제로|프로|유로|킬로|매크로|마이크로|솔로|멜로|알로|텔로)$/.test(w) && /[가-힣]{2,}(?:으)?로$/.test(w)) return true;
           if (truncated && !/^(?:하나|누나|코로나|사우나|바나나|안테나)$/.test(w) && /[가-힣]+(?:이나|나)$/.test(w)) return true;
           if (truncated && /[가-힣]{2,}마다$/.test(w)) return true;
           if (truncated && /^(?:가까운|새로운|어려운|비교적|공용|고민|발받침대|장거리|조용히|많이|자주|스마트한|똑똑한|편리한|깔끔한|완벽한|유용한)$/.test(w)) return true;
@@ -30337,6 +30337,20 @@ async function triggerRealPublish(payloadData = null) {
         };
         while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
           picked.pop();
+        }
+        // '유선전화 미환급금과 휴대폰 [과오납금...]'처럼 A과/와 B 중간에서 B가 짤린 미완결 병렬 명사구 정리
+        const nextWordAfterCut = wasTruncated && picked.length < words.length ? words[picked.length] : '';
+        if (
+          wasTruncated &&
+          picked.length >= 3 &&
+          !/^(?:외과|내과|피부과|치과|안과|정신과|산부인과|소아과|이비인후과|비뇨기과|신경과|의학과|학과)$/.test(picked[picked.length - 2]) &&
+          /[가-힣]{2,}(?:과|와)$/.test(picked[picked.length - 2]) &&
+          !/^(?:차이|차이점|비교|구분|장단점|종류|종류별|방법|기준|정리|설정|추천|요약)/.test(nextWordAfterCut)
+        ) {
+          picked.pop();
+          while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], true)) {
+            picked.pop();
+          }
         }
         // '설정할 때', '확인할 것', '체크할 점'처럼 관형형+의존명사 미완결 절로 끝나면 제거
         while (
