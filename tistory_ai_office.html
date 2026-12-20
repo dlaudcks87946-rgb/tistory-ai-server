@@ -30535,6 +30535,14 @@ async function triggerRealPublish(payloadData = null) {
           }
         }
         if (s.length > maxChars) {
+          const leadSoftModRe = /^(?:(?:밤마다|매일|아침마다|저녁마다|주말마다|자주|항상|계속|매번|가끔)\s+|[가-힣]{2,}(?:스러운|로운|짜증나는|답답한|불편한|괴로운|심한)\s+)/;
+          for (let i = 0; i < 3 && s.length > maxChars; i++) {
+            const next = s.replace(leadSoftModRe, '').trim();
+            if (next === s || next.replace(/\s+/g, '').length < 4) break;
+            s = next;
+          }
+        }
+        if (s.length > maxChars) {
           const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|챙기는|날리는|만드는|피하는|막는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|놓치는|착각하는|헷갈리는|궁금한|설치하는|선택하는|구매하는|구입하는|사용하는|활용하는|벗겨내는|없애는|지우는|씻어내는|닦아내는|풀어내는|잡아주는|막아주는|높여주는|줄여주는|바꿔주는|채워주는|지켜주는|챙겨주는|해결하는|알아둘|챙겨둘|기억해둘|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와|세\s*가지|두\s*가지|네\s*가지|다섯\s*가지)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
@@ -32912,8 +32920,16 @@ async function triggerRealPublish(payloadData = null) {
         // PANEL ③ (Left Mid): 3 Side-by-Side Color-Coded Comparison Cards
         // ============================================================
         const P3Y = 842;
-        drawPanelHeader(3, p.panel3?.title || '유형·인기 3가지 비교', LX, P3Y, PW);
         const cols3 = (Array.isArray(p.panel3?.cols) && p.panel3.cols.length >= 3) ? p.panel3.cols.slice(0, 3) : [];
+        let p3TitleSafe = String(p.panel3?.title || '유형·인기 3가지 비교').trim();
+        if (cols3.length <= 3 && /(?:[4-9]\s*(?:가지|대|선|개|포인트)|(?:네|다섯|여섯|일곱)\s*가지)/.test(p3TitleSafe)) {
+          p3TitleSafe = p3TitleSafe
+            .replace(/\s*(?:[4-9]\s*(?:가지|선|개|포인트)|(?:네|다섯|여섯|일곱)\s*가지)\s*/g, ' ')
+            .replace(/\s*[4-9]\s*대\s*/g, ' 주요 ')
+            .replace(/\s{2,}/g, ' ')
+            .trim() || '핵심 선택 기준';
+        }
+        drawPanelHeader(3, p3TitleSafe, LX, P3Y, PW);
         const toneStyles = {
           gray: { hdr: '#E2E8F0', hdrTxt: '#1E293B', tagBg: '#FEE2E2', tagTxt: '#B91C1C' },
           pink: { hdr: '#F1F5F9', hdrTxt: '#1E293B', tagBg: '#FCE7F3', tagTxt: '#BE185D' },
