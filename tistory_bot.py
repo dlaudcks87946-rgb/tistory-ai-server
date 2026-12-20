@@ -721,6 +721,14 @@ class DatabaseManager:
                     "style 정화 시 한글 font-굵기/크기는 font-weight/font-size로 복원하거나 콜론 뒤 값까지 함께 제거해 CSS 손상을 막고, 기후동행카드·K-패스·교통카드 포스터 6패널은 '티머니 공식 앱·웹', '사전 등록·충전 순서', '따릉이·부가 옵션', '만료일·환급 신청' 등 주제 맞춤형 항목을 적용",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "포스터 3번 패널 개수 불일치(4가지 vs 3가지) 및 2번 비교표 셀 끝말 절단",
+                    "원고 소제목·본문에 '선택 기준 4가지 포인트'처럼 4개 이상 항목이 제시되었는데 포스터 3번 패널(3칸) 제목에 '실패 없는 기준 3가지'라고 표기해 수치 불일치가 발생하고, 포스터 2번 비교표 셀이 글자수 제한으로 '꺼내기 편하고 수납력'처럼 끝단어가 잘림",
+                    "원고에 4가지·5가지 등 다른 개수가 명시된 경우 포스터 3번 패널 제목에 '3가지'/'3대'를 쓰지 말고 '실패 없는 핵심 기준'·'주요 선택 포인트'처럼 수치가 충돌하지 않는 제목으로 보정하며, 비교표 셀이 원고 표 셀의 앞부분만 남기고 잘린 경우(18자 이내) 원문 완결구로 복원",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6159,7 +6167,8 @@ class InfographicPosterDataEngine:
         valid = {"money", "hand_money", "car_coin", "bank", "calendar", "wallet", "alarm", "home", "chart", "plane", "phone", "desktop", "mic", "sparkle", "heart", "shield", "clock", "sun", "droplet", "gear", "book", "check", "star", "gavel", "news"}
 
         # 텍스트에 명시적 도메인 키워드가 있으면 현재 아이콘이 불일치할 때 교정 (구체적 의미 우선, '누리집'에 '집', '아이콘'에 '아이', '비행기 모드'에 'plane', '자동 운전'에 'car_coin' 오매칭 방지)
-        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥|자동\s*운전|연속\s*운전|제습\s*운전|냉방\s*운전|난방\s*운전|시험\s*운전|시운전)", " ", t)
+        t_clean = re.sub(r"주거래", "주 거래", t)
+        t_clean = re.sub(r"(?:누리집|맛집|집중|수집|편집|모집|특집|아이콘|아이폰|아이패드|와이파이|아이디|아이맥|자동\s*운전|연속\s*운전|제습\s*운전|냉방\s*운전|난방\s*운전|시험\s*운전|시운전)", " ", t_clean)
         if any(w in t_clean for w in ["비행기 모드", "비행기모드", "데이터 연결", "네트워크 연결"]):
             return "gear" if ("모드" in t_clean or "설정" in t_clean) else ("phone" if not is_pc_topic else "desktop")
         is_device_charge = any(w in t_clean for w in ["배터리", "단자", "방전", "케이블", "무선충전", "고속충전", "충전기", "전원"]) or scene_type in ("mobile_fix", "smartphone_ai")
@@ -6379,8 +6388,16 @@ class InfographicPosterDataEngine:
                             cur_nums = re.findall(r"\d+", cur_cell)
                             freq_m = re.search(r"(?:주|월|일|년)\s*\d+\s*회|\d+\s*(?:주|월|일|년)\s*\d+\s*회", cur_cell)
                             freq_hallucinated = bool(freq_m and plain_text and freq_m.group(0) not in plain_text and re.sub(r"\s+", "", freq_m.group(0)) not in re.sub(r"\s+", "", plain_text))
-                            if (orig_nums and cur_nums and orig_nums != cur_nums) or freq_hallucinated:
-                                norm[col_i] = orig_cell[:14].strip() if len(orig_cell) > 14 and " " not in orig_cell else orig_cell
+                            max_restore_len = 14 if col_i == 0 else 18
+                            cur_compact = re.sub(r"\s+", "", cur_cell)
+                            orig_compact = re.sub(r"\s+", "", orig_cell)
+                            prefix_truncated = (
+                                len(orig_cell) <= max_restore_len
+                                and len(cur_compact) < len(orig_compact)
+                                and orig_compact.startswith(cur_compact)
+                            )
+                            if (orig_nums and cur_nums and orig_nums != cur_nums) or freq_hallucinated or prefix_truncated:
+                                norm[col_i] = orig_cell[:14].strip() if (col_i == 0 and len(orig_cell) > 14 and " " not in orig_cell) else orig_cell
                     cleaned_rows.append(norm[:3])
             p2["rows"] = cleaned_rows
 
@@ -6388,8 +6405,30 @@ class InfographicPosterDataEngine:
         is_appliance_topic = any(w in (topic or "").lower() for w in ["음식물처리기", "음식물 처리기", "제습기", "세탁기", "건조기", "에어컨", "청소기", "로봇청소기", "공기청정기", "가습기", "냉장고", "식기세척기", "가전", "미닉스"])
         p3 = poster.get("panel3")
         if isinstance(p3, dict):
-            if isinstance(p3.get("title"), str) and (scene_type == "social_issue" or not re.search(r"top\s*\d|best\s*\d|인기순위|순위|추천", topic or "", flags=re.I)):
-                p3["title"] = re.sub(r"\s*(?:TOP|BEST)\s*3", " 3가지", p3["title"], flags=re.I).strip()
+            if isinstance(p3.get("title"), str):
+                if scene_type == "social_issue" or not re.search(r"top\s*\d|best\s*\d|인기순위|순위|추천", topic or "", flags=re.I):
+                    p3["title"] = re.sub(r"\s*(?:TOP|BEST)\s*3", " 3가지", p3["title"], flags=re.I).strip()
+                p3_t = p3["title"].strip()
+                if plain_text and re.search(r"(?:3\s*가지|3\s*대|3\s*선|세\s*가지|TOP\s*3|BEST\s*3)", p3_t, flags=re.I):
+                    higher_cnt_matches = re.findall(r"[^\n]{0,30}(?:[4-9]\s*(?:가지|대|개|포인트)|(?:네|다섯|여섯|일곱)\s*가지)[^\n]{0,20}", plain_text)
+                    has_three_in_plain = bool(re.search(r"(?:3\s*(?:가지|대|선)|세\s*가지)", plain_text))
+                    p3_toks = {w for w in re.split(r"[\s·,/]+", re.sub(r"(?:3\s*가지|3\s*대|3\s*선|세\s*가지|TOP\s*3|BEST\s*3)", "", p3_t, flags=re.I)) if len(w) >= 2}
+                    conflicts_higher = any(
+                        (not has_three_in_plain) or any(tok in m for tok in p3_toks)
+                        for m in higher_cnt_matches
+                    ) if higher_cnt_matches else False
+                    if conflicts_higher:
+                        stripped_p3 = re.sub(r"\s*(?:TOP\s*3|BEST\s*3|3\s*가지|3\s*선|세\s*가지)\s*", " ", p3_t, flags=re.I)
+                        stripped_p3 = re.sub(r"\s*3\s*대\s*", " 주요 ", stripped_p3).strip()
+                        stripped_p3 = re.sub(r"\s{2,}", " ", stripped_p3).strip()
+                        if not stripped_p3 or len(stripped_p3) < 4:
+                            p3["title"] = "핵심 선택 기준"
+                        elif any(w in stripped_p3 for w in ["핵심", "주요", "요약", "체크"]):
+                            p3["title"] = stripped_p3
+                        elif re.search(r"(?:기준|포인트|방법|습관|수칙|팁|요령|실수|설정|조건|항목)$", stripped_p3):
+                            p3["title"] = re.sub(r"(기준|포인트|방법|습관|수칙|팁|요령|실수|설정|조건|항목)$", r"핵심 \1", stripped_p3)
+                        else:
+                            p3["title"] = f"{stripped_p3} 요약"
         if isinstance(p3, dict) and isinstance(p3.get("cols"), list):
             used_p3_icons = set()
             if scene_type == "social_issue":
@@ -7141,10 +7180,10 @@ class InfographicPosterDataEngine:
    - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
    - `panel4.grid`(활용 상황·실전 팁)와 `panel5.checks`(주의사항·사전 점검)는 서로 똑같은 문구를 그대로 반복하지 않도록 역할을 나누어, 본문에서 비중 있게 다룬 핵심 포인트·수치·우선순위를 균형 있게 반영하세요.
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
-   - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 3가지(예: 사건 핵심 쟁점 3가지, 자격 탈락 3대 실수, 핵심 관리 습관 3가지, 주요 설정 3가지)를 넣으세요!
+   - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 포인트 3칸을 넣으세요! **단, 원고 소제목이나 본문에서 '4가지', '5가지' 등으로 다른 개수를 명시한 주제를 요약할 때는 절대 제목에 `'3가지'`·`'3대'`를 붙여 원고 수치와 모순되게 쓰지 말고 `'실패 없는 핵심 기준'`, `'주요 선택 포인트'`, `'핵심 기준 요약'`처럼 개수가 충돌하지 않는 제목을 쓰세요!**
    - `panel6`의 `title`은 안전·보험·건강·예금자보호 주제가 아닌 한 절대로 `'안전·핵심 기준 확인'`을 그대로 복사하지 말고 주제에 맞는 제목(예: `'예매 전 마지막 체크'`, `'실전 활용 최종 정리'`)으로 작성하세요!
    - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 공식 확인 채널·예매/적용 팁·주의할 예외·사후 확인 등 주제에 맞는 보완적인 확인 항목 4가지를 쓰세요!{scene_extra_guide}
-3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 단, 글자 수에 맞추려다 **명사나 핵심 키워드를 중간에서 절단하지 마세요**(예: `'고급 인텔리전스'`를 `'고급 인텔리'`로 자르기 금지, `'갤럭시 통화녹음 텍스트 변환'`을 `'텍스트'`까지만 쓰기 금지, `'세탁기'`를 `'세기'`로 오타 금지)! 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(12자 이내 완결 명사구, 절대 '계기판 사진 미리'처럼 '미리/함께/더/꼭/~할'로 문장 중간이 끊기게 쓰지 말고 '계기판 사진 촬영'처럼 완결형으로 작성!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요.
+3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 단, 글자 수에 맞추려다 **명사나 핵심 키워드, 끝말을 중간에서 절단하지 마세요**(예: `'고급 인텔리전스'`를 `'고급 인텔리'`로 자르기 금지, `'갤럭시 통화녹음 텍스트 변환'`을 `'텍스트'`까지만 쓰기 금지, `'칸막이 속옷 정리함'`을 `'칸막이 속옷'`으로 자르기 금지, `'꺼내기 편하고 수납력 좋음'`을 `'꺼내기 편하고 수납력'`으로 자르기 금지, `'세탁기'`를 `'세기'`로 오타 금지)! 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(16자 이내 완결구, 절대 '계기판 사진 미리'나 '꺼내기 편하고 수납력'처럼 끝말이 잘리게 쓰지 말고 원고 표 문구를 완결형으로 유지!), `panel5.checks`(각 15자 이내 완결 명사구 예: '3년 이내 진료분 확인')는 중간에 잘리지 않게 간결히 작성하세요.
 4. 마크다운 기호(`**`, `##`) 절대 금지!
 5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `desktop`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 자동차·운전은 `car_coin`/`clock`, 상해·보장·보호는 `shield`, 스마트폰·앱은 `phone`, 윈도우·PC·모니터·작업표시줄은 `desktop`/`gear`, 주택·월세는 `home`, 항공·여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!
 6. 반드시 순수 JSON만 출력하세요:
@@ -7170,13 +7209,13 @@ class InfographicPosterDataEngine:
     "title": "핵심 비교표 제목 (14자 이내)",
     "headers": ["구분", "원고표열2(8자이내)", "원고표열3(8자이내)"],
     "rows": [
-      ["항목1", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
-      ["항목2", "짧은완결구(12자이내)", "짧은완결구(12자이내)"],
-      ["항목3", "짧은완결구(12자이내)", "짧은완결구(12자이내)"]
+      ["항목1(14자이내)", "짧은완결구(16자이내)", "짧은완결구(16자이내)"],
+      ["항목2(14자이내)", "짧은완결구(16자이내)", "짧은완결구(16자이내)"],
+      ["항목3(14자이내)", "짧은완결구(16자이내)", "짧은완결구(16자이내)"]
     ]
   }},
   "panel3": {{
-    "title": "핵심 포인트 3가지 제목 (14자 이내)",
+    "title": "핵심 포인트 제목 (14자 이내, 본문이 4가지 이상이면 '3가지' 표기 금지)",
     "cols": [
       {{"header": "항목1(10자이내 완결명사)", "icon": "항목1 의미 아이콘", "desc": "핵심특징\\n2줄(각8자)", "tag": "핵심배지(8자)", "tone": "gray"}},
       {{"header": "항목2(10자이내 완결명사)", "icon": "항목2 의미 아이콘", "desc": "핵심특징\\n2줄(각8자)", "tag": "핵심배지(8자)", "tone": "pink"}},
@@ -7431,6 +7470,11 @@ class HourlySelfResearchEngine:
         if dangling_hits:
             score -= 10
             issues.append(f"포스터 문구 중간 잘림 의심: {', '.join(dangling_hits[:3])}")
+
+        p3_title = str((poster.get("panel3") or {}).get("title") or "").strip()
+        if p3_title and re.search(r"(?:3\s*가지|3\s*대|3\s*선|세\s*가지)", p3_title) and re.search(r"(?:[4-9]\s*(?:가지|대)|(?:네|다섯|여섯)\s*가지)", plain or "") and not re.search(r"(?:3\s*(?:가지|대|선)|세\s*가지)", plain or ""):
+            score -= 12
+            issues.append(f"포스터 panel3 제목 수치 불일치 ('{p3_title}' vs 본문 4가지 이상)")
 
         score = max(0, min(100, score))
         main_kw = poster.get("main_keyword") or topic[:12]
