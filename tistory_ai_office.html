@@ -30321,7 +30321,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && picked.length > 1 && /^[가-힣]{2,}는$/.test(w)) return true;
           if (/[가-힣]+(?:았|었|였)?다가$/.test(w)) return true;
           if (picked.length > 1 && /[가-힣]{2,}(?:해|체크해|확인해|알아보)$/.test(w)) return true;
-          if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도)$/.test(w)) return true;
+          if (truncated && /^(?:필요|세부|추가|기존|신규|단독|별도|속|안|중|내|밖|위|아래|앞|뒤|옆|사이)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
           if (truncated && !genuineHanNouns.test(w) && /[가-힣]{2,}(?:한|된|진|운)$/.test(w) && /(?:억울한|치밀한|계획한|엄중한|심각한|씌워진|가혹한|무거운|안타까운|끔찍한)$/.test(w)) return true;
           if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
@@ -30400,6 +30400,21 @@ async function triggerRealPublish(payloadData = null) {
             raw = qParts[0];
           }
         }
+        // 느낌표(!) 앞이 비유·감탄 훅이고 뒤에 실질 명사구가 오면('지갑은 가볍게, 혜택은 든든하게! 청년권 가격과 등록 팁') 뒷부분 우선 선택
+        if (raw.includes('!')) {
+          const eParts = raw.split('!').map(p => p.replace(/[!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+          if (eParts.length >= 2) {
+            const eHead = eParts[0];
+            const eTail = eParts.slice(1).join(' ').replace(/^[,\s]+/, '').trim();
+            const eTailIsWeak = /(?:해요|예요|이에요|네요|군요|거든요|잖아요|답니다|세요|어요|아요|죠|다|요|손해예요|필수예요|중요해요|좋아요|쉬워요|어려워요)$/.test(eTail);
+            const eHeadIsHook = eHead.includes(',') || /(?:게|요|다|죠|네|야|자|지|화이팅|파이팅|필독|꿀팁|주목|완벽|초간단|한눈에)$/.test(eHead);
+            if (eTail.length >= 4 && !eTailIsWeak && (eHeadIsHook || eHead.length <= 16)) {
+              raw = eTail;
+            } else if (eHead.length >= 4 && eTailIsWeak) {
+              raw = eHead;
+            }
+          }
+        }
         // 콜론(:)이 있으면 앞의 명사구와 뒤의 부연/질문절 중 더 완결된 핵심 절을 선택
         if (raw.includes(':')) {
           const colParts = raw.split(':').map(p => p.replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -30421,7 +30436,7 @@ async function triggerRealPublish(payloadData = null) {
             const p0 = commaParts[0];
             const p1 = commaParts[1];
             const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|나을까|나을까요|될까|될까요|할까|할까요|을까|을까요|일까|일까요|있을까|있을까요|없을까|없을까요|좋을까|좋을까요|필요할까|필요할까요|중요할까|중요할까요|맞을까|맞을까요|괜찮을까|괜찮을까요|쉬울까|쉬울까요|어려울까|어려울까요|다를까|다를까요|알아볼까|알아볼까요|살펴볼까|살펴볼까요|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:복잡하지\s*않게|쉽고\s*빠르게|쉽게|간단하게|간편하게|알뜰하게|똑똑하게|한눈에)\s*(?:끝내는|해결하는|정리하는|챙기는|찾는|고르는|알아보는)\s*(?:법|방법|팁|꿀팁)|(?:끝내는|해결하는)\s*법|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
-            const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요)$/.test(p0);
+            const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요|가볍게|든든하게|알차게|똑똑하게|깔끔하게|빠르게|쉽게|편하게|안전하게|확실하게|완벽하게|저렴하게|유리하게|현명하게)$/.test(p0);
             const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
             const p0WithoutTopic = topicCleanTmp ? p0.replace(topicCleanTmp, '').replace(/^(?:막상\s*찾아보면|제일\s*헷갈리는|은근히\s*헷갈리는|헷갈리는|알아두면\s*좋은)\s+/g, '').trim() : p0;
@@ -30574,6 +30589,10 @@ async function triggerRealPublish(payloadData = null) {
           }
         }
         if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out) || (!/\s/.test(out) && /(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|알아볼|살펴볼)$/.test(out)) || /(?:하나씩|집집마다)$/.test(out)) {
+          return '';
+        }
+        // '지갑은 가볍게' -> '지갑은'처럼 절단 후 단일 단어+주격/보조사('은/는/을/를/이/가')만 남은 경우 무의미 조각 차단
+        if (!/\s/.test(out) && out.length < s.length && /^[가-힣]{2,}(?:은|는|을|를|이|가)$/.test(out) && !/^(?:기준|확인|할인|원인|요인|개인|법인|성인|노인|청년|어린이|고양이|강아지|마을|가을|거울|겨울|하늘|마늘|그늘|비늘|이슬|구슬|과일|차이|높이|길이|크기|넓이|깊이|무게|나이|의미|범위|지위|권리|이유|시계|미래|국가|물가|휴가|허가|증가|평가|추가|부가|.*(?:율|률|술|물|분|금|권|선|전|편|년|월|일))$/.test(out)) {
           return '';
         }
         return out;
