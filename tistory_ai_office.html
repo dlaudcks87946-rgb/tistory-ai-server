@@ -31880,10 +31880,10 @@ async function triggerRealPublish(payloadData = null) {
             shortsLabel: '🏆 4컷 — 선택 기준 3선 순차 팝업 (13.6~18.6초)',
             shortsIcon: '🏆',
             fallbackItems: [
-              { title: '핵심 스펙·특징 우선 비교', desc: '가장 자주 쓰게 될 핵심 기능과 특징부터 기준을 잡으면 선택이 쉬워집니다.' },
-              { title: '예산 대비 가성비 점검', desc: '가격대별 차이점을 한눈에 비교해 불필요한 지출을 줄여보세요.' },
-              { title: '실사용자 장단점 확인', desc: '광고 문구보다 실제 사용 후기에서 반복되는 장단점을 참고하는 게 정확합니다.' },
-              { title: '내 생활 패턴과 궁합', desc: '남들이 좋다는 제품보다 내 사용 환경에 꼭 맞는 옵션을 고르는 것이 최선입니다.' }
+              { title: '핵심 기능·특징 비교', desc: '가장 자주 쓰는 기능 위주로 먼저 비교하세요.' },
+              { title: '가격 대비 실용성 점검', desc: '가격대와 내구성을 함께 비교해 고르세요.' },
+              { title: '실사용자 장단점 확인', desc: '실제 후기에서 반복되는 단점을 확인하세요.' },
+              { title: '내 생활 동선과 궁합', desc: '내 사용 공간과 패턴에 맞는 제품이 최선입니다.' }
             ]
           };
         }
@@ -33059,7 +33059,7 @@ async function triggerRealPublish(payloadData = null) {
           drawMiniIcon(c, it.icon || 'star', gx + 36, gy + 46, 42);
           c.fillStyle = pal.deep; c.textAlign = 'left';
           fitTextLine(c, it.title || '', gx + 68, gy + 36, gW - 78, 17.5, 13, '900');
-          drawAutoWrapLines(it.desc || '', gx + 68, gy + 58, gW - 78, 2, [14, 13, 12], 19, '600', '#475569');
+          drawAutoWrapLines(it.desc || '', gx + 68, gy + 58, gW - 78, 2, [13.5, 12.5, 11.5, 10.5], 19, '600', '#475569');
         });
         // Bottom Tip Pill (auto-fit font so full Korean sentence never gets cut off!)
         rrect(c, RX, gStartY + 206, PW, 40, 12);
@@ -33397,23 +33397,49 @@ async function triggerRealPublish(payloadData = null) {
         if (!/faq|자주 묻는 질문|질의응답|궁금하셨나요/i.test(titleTxt)) {
           sections.push({ title: titleTxt, desc: descTxt || secLis[0] || `${titleTxt} 핵심 내용을 알기 쉽게 정리했습니다.` });
         }
-        if (/요약|정리|팁|꿀팁|기준|포인트|실천|주의|옷차림|외출|체크포인트|체크리스트|준비사항|점검|마치며/i.test(titleTxt) && secLis.length > 0) {
-          checkpointH2Idx = idx;
-          checkpointH2Title = titleTxt;
-          secLis.forEach(raw => {
-            if (isTechOrHealth && hasBadFinanceLeak(raw)) return;
-            const cleaned = cleanCardStr(raw);
-            if (cleaned.includes(':')) {
-              const [t, ...rest] = cleaned.split(':');
-              const tClean = cleanCardStr(t);
-              const dClean = cleanCardStr(rest.join(':'));
-              if (!isGenericMiniLabel(tClean) && dClean.length >= 8) {
-                extractedChecklist.push({ title: tClean, desc: dClean });
+        if (/요약|정리|팁|꿀팁|기준|포인트|실천|주의|옷차림|외출|체크포인트|체크리스트|준비사항|점검|마치며/i.test(titleTxt)) {
+          if (secLis.length > 0) {
+            checkpointH2Idx = idx;
+            checkpointH2Title = titleTxt;
+            secLis.forEach(raw => {
+              if (isTechOrHealth && hasBadFinanceLeak(raw)) return;
+              const cleaned = cleanCardStr(raw);
+              if (cleaned.includes(':')) {
+                const [t, ...rest] = cleaned.split(':');
+                const tClean = cleanCardStr(t);
+                const dClean = cleanCardStr(rest.join(':'));
+                if (!isGenericMiniLabel(tClean) && dClean.length >= 8) {
+                  extractedChecklist.push({ title: tClean, desc: dClean });
+                }
+              } else if (cleaned.length >= 12) {
+                extractedChecklist.push({ title: makeCleanCardTitle(cleaned), desc: cleaned });
               }
-            } else if (cleaned.length >= 12) {
-              extractedChecklist.push({ title: makeCleanCardTitle(cleaned), desc: cleaned });
+            });
+          } else {
+            // '첫 번째는 ... 두 번째는 ...' 서수형 문단에서 핵심 기준 추출
+            const ordMatches = [];
+            let pCur = h2.nextElementSibling;
+            while (pCur && pCur.tagName !== 'H2') {
+              if (pCur.tagName === 'P') {
+                const pTxt = cleanCardStr(pCur.textContent);
+                const ordRe = /(?:첫|두|세|네|다섯)\s*번째(?:는|로)?\s*['"‘“]([^'"’”]{3,28})['"’”]([^.!?]{0,60})/g;
+                let om;
+                while ((om = ordRe.exec(pTxt)) !== null) {
+                  const oT = cleanCardStr(om[1]);
+                  const oD = cleanCardStr(om[2]).replace(/^(?:이에요|입니다|인데요|인데|예요)\s*/, '').trim();
+                  if (oT.length >= 3) {
+                    ordMatches.push({ title: oT, desc: oD.length >= 8 ? oD : `${oT} 여부를 먼저 확인하세요.` });
+                  }
+                }
+              }
+              pCur = pCur.nextElementSibling;
             }
-          });
+            if (ordMatches.length >= 3) {
+              checkpointH2Idx = idx;
+              checkpointH2Title = titleTxt;
+              ordMatches.forEach(it => extractedChecklist.push(it));
+            }
+          }
         }
       });
 
@@ -33626,7 +33652,10 @@ async function triggerRealPublish(payloadData = null) {
           const fit = sents.find(s => s.length >= 14 && s.length <= maxLen + 14);
           if (fit) return fit;
           if (sents[0]) {
-            const clause = sents[0].split(/,\s*/).find(c => c.length >= 14 && c.length <= maxLen + 8);
+            const clause = sents[0].split(/,\s*/).find(c => {
+              const t = c.replace(/[,]+$/, '').trim();
+              return t.length >= 14 && t.length <= maxLen + 8 && !/(?:면|다면|라면|으면|는데|지만|거나|고|서|니까|며)$/.test(t);
+            });
             if (clause) return clause.replace(/[,]+$/, '').trim();
           }
           return fallbackTxt || trimSafe(clean, maxLen);
@@ -33669,6 +33698,7 @@ async function triggerRealPublish(payloadData = null) {
                 : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')
                   ? ['bank', 'star', 'shield']
                   : (instantScene === 'weather_daily' ? ['sun', 'calendar', 'check'] : ['sparkle', 'star', 'check']))))));
+        const isStorageLivingInstant = instantScene === 'shopping_living' && /정리|수납|다이소|주방|냉장고|옷장|팬트리|살림/.test(safeTopic);
         const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
         const instantP6Bullets = instantScene === 'social_issue'
           ? ['사건 발생 경위', '수사·진실 규명', '법원 선고 형량', '제도적 보완점']
@@ -33696,7 +33726,11 @@ async function triggerRealPublish(payloadData = null) {
                     ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
                     : (isApplianceInstant
                       ? ['정품·호환 부품 확인', '권장 교체·세척 주기', '전원 분리 후 관리', '공식 고객센터 안내']
-                      : ['핵심 배경 요약', '주요 변화 포인트', '주의할 예외 상황', '최신 공식 자료 확인'])))))));
+                      : (isStorageLivingInstant
+                        ? ['배치 공간 치수 실측', '규격·디자인 통일', '소재·밀폐력 확인', '라벨링으로 정리 유지']
+                        : (instantScene === 'shopping_living'
+                          ? ['사용 공간·규격 확인', '소재·내구성 체크', '실사용 장단점 비교', '관리·보관 편의성']
+                          : ['핵심 배경 요약', '주요 변화 포인트', '주의할 예외 상황', '최신 공식 자료 확인'])))))))));
         const isCompareIntent = /비교|차이|추천|순위|top|best/i.test(safeTopic);
         const instantSubHeadRaw = normAcr(rawH2Texts[0] || safeTopic);
         const instantSubHead = instantSubHeadRaw.length <= 32
@@ -33718,9 +33752,11 @@ async function triggerRealPublish(payloadData = null) {
           ? instantChecklistSrc.map(x => toCompactNoun(x.title, 16))
           : (instantScene === 'travel_trip' && isRailTravel
             ? ['공식 예매처 요금 확인', '탑승 후 승급 불가 확인', '할인·특실 서비스 확인', '혼잡 시간대 사전 예매']
-            : (sections.length >= 3 && !instantChecklistSrc.every(x => !x.title)
-              ? instantP6Bullets.map(b => b)
-              : instantChecklistSrc.map(x => toCompactNoun(x.title, 16))));
+            : (isStorageLivingInstant
+              ? ['눈대중 구매 피하기', '뚜껑 밀폐력·소재 확인', '자주 쓰는 물건 동선 유지', '작은 구역부터 시작']
+              : (instantScene === 'shopping_living'
+                ? ['사용 목적 먼저 정하기', '실사용자 단점 확인', '크기·호환성 점검', '무리한 일괄 구매 주의']
+                : instantChecklistSrc.map(x => toCompactNoun(x.title, 16)))));
         const instantPoster = {
           category_badge: instantCatBadge,
           speech_bubble: instantSpeechBubble,
@@ -33732,11 +33768,26 @@ async function triggerRealPublish(payloadData = null) {
           panel1: { title: `${instantShortKw} 핵심 요약`, desc: firstCompleteSent(firstP, 54, `${instantShortKw}의 핵심 포인트를 본문 기준으로 알기 쉽게 정리했습니다.`), steps: instantSteps, footnote: '※ 본문 핵심 내용을 바탕으로 한눈에 정리했습니다.' },
           panel2: { title: instantScene === 'social_issue' ? '사건 핵심 한눈에 정리' : '한눈에 보는 핵심 비교', headers: instantP2Headers, rows: instantP2Rows },
           panel3: { title: instantScene === 'social_issue' ? '핵심 쟁점 포인트 3가지' : '핵심 포인트 3가지', cols: top3Cols.length >= 3 ? top3Cols.map((x, i) => ({ header: trimSafe((x.cells && x.cells[0]) ? x.cells[0].replace(/\s*\([^)]*\)/g, '').trim() : x.title, 10), icon: instantP3Icons[i], desc: trimSafe((x.cells && x.cells[2]) ? x.cells[2] : x.desc, 16), tag: trimSafe((x.cells && x.cells[1]) ? x.cells[1] : x.badge, 12), tone: ['gray', 'pink', 'blue'][i] })) : [{ header: '포인트 1', icon: instantP3Icons[0], desc: '핵심 내용\n먼저 파악', tag: '핵심 확인', tone: 'gray' }, { header: '포인트 2', icon: instantP3Icons[1], desc: '주요 쟁점\n세부 정리', tag: '핵심 쟁점', tone: 'pink' }, { header: '포인트 3', icon: instantP3Icons[2], desc: '최종 결과\n핵심 요약', tag: isRankTopic ? '가장 추천' : '핵심 요약', tone: 'blue' }] },
-          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : (instantScene === 'sports_player' ? '기록으로 본 변화 흐름' : '실전 체크포인트')), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : (instantScene === 'sports_player' ? ['chart', 'star', 'calendar', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i])), title: toCompactNoun(x.title, 14), desc: firstCompleteSent(x.desc, 22, trimSafe(x.desc, 20)) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : (instantScene === 'sports_player' ? '공식 리그 기록과 시즌별 활약 흐름을 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 선택할 수 있습니다.') },
-          panel5: { title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : (instantScene === 'sports_player' ? '기록 해석 시 주의사항!' : '꼭 확인할 주의사항!'), lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : (instantScene === 'sports_player' ? '데이터를 해석할 때 함께 고려할 요소들입니다.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.'), checks: instantP5Checks, warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : (instantScene === 'sports_player' ? '단순 수치 너머 맥락 확인' : '세부 조건·최신 기준 확인은 필수!'), warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : (instantScene === 'sports_player' ? '부상·팀 상황·시즌 변수를 함께 살펴야 정확합니다.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.') },
-          panel6: { title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : (instantScene === 'sports_player' ? '기록 해석 핵심 정리' : (isRailTravel || isFlightTravel ? '예매 전 마지막 체크' : '최종 핵심 기준 체크')), lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : (instantScene === 'sports_player' ? '누적 기록과 결정적 활약 장면을 함께 보면 가치가 뚜렷해집니다.' : '공식 기준과 세부 조건을 함께 확인하면 실수 없이 선택할 수 있습니다.'), badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : (instantScene === 'sports_player' ? '핵심 분석' : '핵심 점검'), badge_big: instantScene === 'social_issue' ? '사건 요약' : (instantScene === 'sports_player' ? '기록 요약' : '필수 확인'), badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : (instantScene === 'sports_player' ? '(통계 기준)' : '(최신 기준)'), list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : (instantScene === 'sports_player' ? '핵심 관전 포인트' : (isRailTravel ? '예매 전 확인' : '확인할 포인트')), bullets: instantP6Bullets, note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : (instantScene === 'sports_player' ? '※ 공식 리그 통계 기준입니다.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.') },
+          panel4: { title: checkpointH2Title ? trimSafe(checkpointH2Title, 14) : (instantScene === 'social_issue' ? '사건 전개 핵심 4가지' : (instantScene === 'sports_player' ? '기록으로 본 변화 흐름' : '실전 체크포인트')), grid: instantChecklistSrc.map((x, i) => ({ icon: (instantScene === 'social_issue' ? ['news', 'alarm', 'gavel', 'shield'][i] : (instantScene === 'sports_player' ? ['chart', 'star', 'calendar', 'shield'][i] : ['calendar', 'check', 'shield', 'book'][i])), title: toCompactNoun(x.title, 14), desc: firstCompleteSent(x.desc, 20, trimSafe(x.desc, 20)) })), tip: instantScene === 'social_issue' ? '사건의 발단부터 수사·판결 결과를 중심으로 정리했습니다.' : (instantScene === 'sports_player' ? '공식 리그 기록과 시즌별 활약 흐름을 중심으로 정리했습니다.' : '위 기준을 순서대로 확인하면 실수 없이 선택할 수 있습니다.') },
+          panel5: {
+            title: instantScene === 'social_issue' ? '꼭 짚어볼 핵심 쟁점!' : (instantScene === 'sports_player' ? '기록 해석 시 주의사항!' : (instantScene === 'shopping_living' ? '구매·사용 전 주의사항!' : '꼭 확인할 주의사항!')),
+            lead: instantScene === 'social_issue' ? '이번 사건에서 주목할 4가지 핵심 사실입니다.' : (instantScene === 'sports_player' ? '데이터를 해석할 때 함께 고려할 요소들입니다.' : (instantScene === 'shopping_living' ? '실패 없는 선택을 위해 아래 4가지를 점검하세요.' : '아래 4가지 핵심 사항을 미리 점검해 보세요.')),
+            checks: instantP5Checks,
+            warning_title: instantScene === 'social_issue' ? '판결 및 후속 경과 확인' : (instantScene === 'sports_player' ? '단순 수치 너머 맥락 확인' : (isStorageLivingInstant ? '배치 공간 치수·용도 확인!' : (instantScene === 'shopping_living' ? '사용 공간과 목적 먼저 확인!' : '세부 조건·최신 기준 확인은 필수!'))),
+            warning_desc: instantScene === 'social_issue' ? '언론 보도와 공식 발표 내용을 기준으로 정리했습니다.' : (instantScene === 'sports_player' ? '부상·팀 상황·시즌 변수를 함께 살펴야 정확합니다.' : (isStorageLivingInstant ? '눈대중으로 사지 말고 실측 사이즈와 밀폐력을 살펴보세요.' : (instantScene === 'shopping_living' ? '실제 생활 환경과 규격에 맞는지 확인 후 선택하세요.' : '시점에 따라 조건이나 기준이 변동될 수 있습니다.')))
+          },
+          panel6: {
+            title: instantScene === 'social_issue' ? '사건 시사점 및 확인 사항' : (instantScene === 'sports_player' ? '기록 해석 핵심 정리' : (isRailTravel || isFlightTravel ? '예매 전 마지막 체크' : (instantScene === 'shopping_living' ? '실전 활용 최종 체크' : '최종 핵심 기준 체크'))),
+            lead: instantScene === 'social_issue' ? '유사 피해 예방과 제도적 보완점을 함께 살펴보는 것이 중요합니다.' : (instantScene === 'sports_player' ? '누적 기록과 결정적 활약 장면을 함께 보면 가치가 뚜렷해집니다.' : (instantScene === 'shopping_living' ? '실제 사용 공간과 생활 동선에 맞는 기준을 챙기면 실패를 줄일 수 있습니다.' : '공식 기준과 세부 조건을 함께 확인하면 실수 없이 선택할 수 있습니다.')),
+            badge_top: instantScene === 'social_issue' ? '핵심 브리핑' : (instantScene === 'sports_player' ? '핵심 분석' : '핵심 점검'),
+            badge_big: instantScene === 'social_issue' ? '사건 요약' : (instantScene === 'sports_player' ? '기록 요약' : '필수 확인'),
+            badge_sub: instantScene === 'social_issue' ? '(보도 기준)' : (instantScene === 'sports_player' ? '(통계 기준)' : (instantScene === 'shopping_living' ? '(핵심 정리)' : '(최신 기준)')),
+            list_title: instantScene === 'social_issue' ? '주요 확인 포인트' : (instantScene === 'sports_player' ? '핵심 관전 포인트' : (isRailTravel ? '예매 전 확인' : (isStorageLivingInstant ? '구매 전 체크' : '확인할 포인트'))),
+            bullets: instantP6Bullets,
+            note: instantScene === 'social_issue' ? '※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다.' : (instantScene === 'sports_player' ? '※ 공식 리그 통계 기준입니다.' : (isStorageLivingInstant ? '※ 매장·시점별 상품 구성과 재고가 다를 수 있습니다.' : (instantScene === 'shopping_living' ? '※ 실제 사용 환경과 목적에 맞게 선택해 보세요.' : '※ 이용 전 공식 안내를 한 번 더 확인하세요.')))
+          },
           takeaway: instantTakeaway,
-          disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : (instantScene === 'sports_player' ? '※ 본 요약은 공식 리그 기록과 공개된 보도 내용을 바탕으로 정리했습니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.')
+          disclaimer: instantScene === 'social_issue' ? '※ 본 요약은 공개된 언론 보도와 공식 발표 내용을 바탕으로 정리한 정보입니다.' : (instantScene === 'sports_player' ? '※ 본 요약은 공식 리그 기록과 공개된 보도 내용을 바탕으로 정리했습니다.' : (instantScene === 'shopping_living' ? '※ 본 요약은 본문 핵심 내용을 바탕으로 정리한 생활 정보 가이드입니다.' : '※ 세부 조건은 시점·기관별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요.'))
         };
         const instantPosterPng = BlogEditorialImageStudio.renderOnePageInfographicPng(instantPoster, activeTheme);
         const figPoster = createFigure(2, instantPosterPng, `▲ 한 장으로 끝내는 ${coverHeadline} 핵심 요약 포스터 (저장 추천!)`, '02_한장요약포스터', true);

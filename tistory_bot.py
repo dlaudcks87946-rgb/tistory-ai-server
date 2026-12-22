@@ -833,6 +833,14 @@ class DatabaseManager:
                     "통화녹음·음성 AI 썸네일 및 포스터 일러스트 배지는 주제 내 '음질'·'요약' 키워드 여부에 따라 '음질 최적화'·'통화 어시스트'·'텍스트 변환'을 구분 표기하고, 포스터 takeaway 문구 앞의 중복 '이것만 기억하세요!' 접두어는 제거",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "생활·정리수납 포스터 정책/금융 상투어 혼입 및 패널5/6 중복·문장 절단",
+                    "생활·수납 추천 글의 포스터 패널 5·6에 '예산 대비 가성비', '최신 공식 자료 확인', '세부 조건·시점별 변동', '핵심 배경 요약' 같은 정책/금융 상투어가 중복 출력되고 부제목/설명이 쉼표·어절 중간에서 잘림",
+                    "생활/살림/수납 포스터는 치수 실측·소재 내구성·동선 배치·라벨링 등 생활 맞춤 기준을 사용하고, 패널 5·6 중복 복사 및 쉼표 조건절('~면') 절단과 정책성 상투어('공식 자료 확인'·'시점별 변동') 혼입을 차단",
+                    "핵심 배경 요약,최신 공식 자료 확인,세부 조건·최신 기준 확인은 필수",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6761,6 +6769,10 @@ class InfographicPosterDataEngine:
                                     break
                         it["icon"] = chosen
                         used_p4_icons.add(chosen)
+                        if not str(it.get("title") or "").strip() and str(it.get("desc") or "").strip():
+                            desc_str = str(it.get("desc") or "").strip()
+                            words_d = [w for w in desc_str.split() if w]
+                            it["title"] = " ".join(words_d[:2])[:8].strip() or "핵심 포인트"
             if isinstance(p4.get("tip"), str):
                 p4["tip"] = re.sub(r"^하단\s*(?:\d+\s*[줄월]?\s*)?(?:꿀팁\s*[:\-]?\s*)?", "", p4["tip"]).strip()
 
@@ -6780,10 +6792,19 @@ class InfographicPosterDataEngine:
                     p6["note"] = "※ 공식 리그 통계 기준입니다."
                 elif scene_type == "social_issue":
                     p6["note"] = "※ 언론 보도 및 판결 내용을 바탕으로 정리했습니다."
+                elif scene_type == "shopping_living":
+                    p6["note"] = "※ 실제 사용 공간과 생활 동선에 맞게 선택해 보세요."
                 else:
                     p6["note"] = "※ 이용 전 공식 홈페이지 최신 공지를 확인하세요."
-            if isinstance(poster.get("disclaimer"), str) and "댓글" in poster["disclaimer"]:
-                poster["disclaimer"] = "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+            if isinstance(poster.get("disclaimer"), str) and (
+                "댓글" in poster["disclaimer"]
+                or (scene_type == "shopping_living" and ("기관별" in poster["disclaimer"] or "공식 안내" in poster["disclaimer"]))
+            ):
+                poster["disclaimer"] = (
+                    "※ 본 요약은 본문 핵심 내용을 바탕으로 정리한 생활 정보 가이드입니다."
+                    if scene_type == "shopping_living"
+                    else "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
+                )
             if isinstance(p4, dict) and isinstance(p4.get("tip"), str) and "댓글" in p4["tip"]:
                 p4["tip"] = "공식 앱·홈페이지 최신 안내를 확인하고 순서대로 진행하세요."
             if "99%" not in (topic or "") and "100%" not in (topic or ""):
@@ -6816,7 +6837,7 @@ class InfographicPosterDataEngine:
                 else:
                     p6["title"] = "실전 활용 최종 정리"
 
-            bad_generic_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "공식 자료 확인")
+            bad_generic_buls = ("핵심 배경 요약", "주요 변화 포인트", "주의할 예외 변수", "주의할 예외 상황", "공식 자료 확인", "최신 공식 자료 확인")
             bad_policy_generic_buls = ("공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "최신 변경사항 확인")
             bad_product_leaks = ("제조사 공식 스펙", "A/S 및 보증", "정품 판매처", "에너지효율 등급")
             is_transit_card = any(w in (topic or "").lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
@@ -6872,7 +6893,14 @@ class InfographicPosterDataEngine:
                 elif is_ergo_health and is_product_cmp:
                     p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
                 elif is_product_cmp:
-                    p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
+                    if any(w in (topic or "") for w in ["정리", "수납", "다이소", "주방", "냉장고", "옷장", "팬트리", "살림"]):
+                        p6["list_title"] = "구매 전 체크"
+                        p6["bullets"] = ["배치 공간 치수 실측", "규격·디자인 통일", "소재·밀폐력 확인", "라벨링으로 정리 유지"]
+                    else:
+                        p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
+                elif scene_type == "shopping_living":
+                    p6["list_title"] = "생활 적용 체크"
+                    p6["bullets"] = ["사용 공간·규격 확인", "소재·내구성 체크", "생활 동선 맞춤 배치", "관리·세척 편의성"]
                 else:
                     p6["bullets"] = ["핵심 개념·원리 파악", "적용 조건·예외 확인", "실제 사례·참고 정보", "최신 공식 안내 확인"]
             # 스포츠·이슈 글에서는 금융/서비스 문구(공식 안내 확인·세부 조건·이용 전 등) 잔존 방지
@@ -6944,11 +6972,15 @@ class InfographicPosterDataEngine:
                     p6["list_title"] = mf_lt
                     p6["bullets"] = mf_buls
                 elif is_appliance_topic:
+                    is_app_usage = any(w in (topic or "") for w in ["줄어", "수축", "옷감", "세탁", "사용법", "설정", "온도", "방지", "예방", "습관", "루틴"]) and not any(w in (topic or "") for w in ["추천", "비교", "순위", "구매", "고르는", "후기", "장단점"])
                     if any(w in (topic or "") for w in ["전기세", "전기요금", "소비전력", "누진세", "전력", "난방비", "가스비", "요금"]):
                         p6["list_title"] = "요금 절약 체크"
                         p6["bullets"] = ["소비전력(W) 라벨 확인", "누진세 구간·합산 점검", "에너지효율 등급 확인", "한전 파워플래너 조회"]
                     elif any(w in (topic or "") for w in ["필터", "소모품", "세척", "청소", "살균", "냄새", "곰팡이", "관리", "통세척"]):
                         p6["bullets"] = ["정품·호환 필터 확인" if "필터" in (topic or "") else "정품 소모품 확인", "권장 교체·관리 주기", "세척·건조 주의사항", "공식 고객센터 안내"]
+                    elif is_app_usage:
+                        p6["list_title"] = "사용 전 체크"
+                        p6["bullets"] = ["사용 설명서·코스 안내", "의류 취급 라벨 준수", "적정 용량·온도 유지", "정기 배수·열교환기 관리"]
                     else:
                         p6["bullets"] = ["제조사 공식 스펙 확인", "에너지효율 등급 확인", "설치 공간·소음 점검", "공식 고객센터 안내"]
                 elif is_transit_card or scene_type == "policy_benefit":
@@ -6960,7 +6992,14 @@ class InfographicPosterDataEngine:
                 elif is_ergo_health and is_product_cmp:
                     p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
                 elif is_product_cmp:
-                    p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
+                    if any(w in (topic or "") for w in ["정리", "수납", "다이소", "주방", "냉장고", "옷장", "팬트리", "살림"]):
+                        p6["list_title"] = "구매 전 체크"
+                        p6["bullets"] = ["배치 공간 치수 실측", "규격·디자인 통일", "소재·밀폐력 확인", "라벨링으로 정리 유지"]
+                    else:
+                        p6["bullets"] = ["제조사 공식 스펙 확인", "A/S 및 보증 기간 점검", "실사용 후기·단점 비교", "정품 판매처·가격 확인"]
+                elif scene_type == "shopping_living":
+                    p6["list_title"] = "생활 적용 체크"
+                    p6["bullets"] = ["사용 공간·규격 확인", "소재·내구성 체크", "생활 동선 맞춤 배치", "관리·세척 편의성"]
                 else:
                     p6["bullets"] = ["핵심 개념·원리 파악", "적용 조건·예외 확인", "실제 사례·참고 정보", "최신 공식 안내 확인"]
 
@@ -7058,13 +7097,22 @@ class InfographicPosterDataEngine:
 
         lis = [_txt(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", html or "", flags=re.S | re.I)]
         lis = [x for x in lis if len(x) >= 8]
-        # <p><b>1. 제목</b><br>설명</p> 형식의 번호별 핵심 항목도 함께 추출 (panel4/5 품질 보강)
+        # <p><b>1. 제목</b><br>설명</p> 및 '첫 번째는 ... 두 번째는 ...' 서수형 문단에서도 핵심 항목 추출 (panel4/5 품질 보강)
         bold_items = []
         for pm in re.findall(r"<p[^>]*>\s*(?:<b[^>]*>|<strong[^>]*>)(.*?)(?:</b>|</strong>)\s*(?:<br\s*/?>)?(.*?)</p>", html or "", flags=re.S | re.I):
             b_title = _txt(pm[0])
             b_desc = _txt(pm[1])
             if b_title and not b_title.startswith("Q.") and not b_title.startswith("📌") and len(b_title) >= 4:
                 bold_items.append(f"{b_title}: {b_desc}" if b_desc else b_title)
+        if len(bold_items) < 4:
+            for p_line in ps:
+                for om in re.finditer(r"(?:첫|두|세|네|다섯)\s*번째(?:는|로)?\s*['\"‘“]([^'\"’”]{3,28})['\"’”]([^.!?]{0,60})", p_line):
+                    o_title = _txt(om.group(1))
+                    o_tail = _txt(om.group(2))
+                    if o_title and len(o_title) >= 3:
+                        entry = f"{o_title}: {o_tail}" if len(o_tail) >= 6 else o_title
+                        if entry not in bold_items:
+                            bold_items.append(entry)
 
         # 실제 <table> 헤더/행 추출
         tbl_headers = []
@@ -7268,15 +7316,39 @@ class InfographicPosterDataEngine:
                 "p6_bullets": ["기상청 단기예보", "일교차·체감온도", "강수·우산 여부", "미세먼지 농도"],
                 "p6_note": "※ 외출 전 실시간 기상 정보를 확인하세요."
             },
-            "shopping_living": {
-                "steps": [{"icon": "book", "label": "핵심 파악"}, {"icon": "check", "label": "기준 비교"}, {"icon": "star", "label": "생활 적용"}],
-                "p3_title": "핵심 포인트 3가지",
-                "p6_title": "실전 적용 전 확인 사항",
-                "p6_lead": "내 생활 환경과 사용 목적에 맞는지 확인하고 안전하게 적용해 보세요.",
-                "p6_list_title": "핵심 확인 포인트",
-                "p6_bullets": ["정확한 사용 방법", "주의할 예외 상황", "보관·관리 팁", "최신 안내 확인"],
-                "p6_note": "※ 상황에 따라 세부 기준이 달라질 수 있습니다."
-            }
+            "shopping_living": (
+                {
+                    "steps": [{"icon": "book", "label": "동선 파악"}, {"icon": "check", "label": "규격 실측"}, {"icon": "star", "label": "공간 정리"}],
+                    "p3_title": "핵심 선택 기준",
+                    "p4_title": "실전 수납 체크포인트",
+                    "p4_tip": "구매 전 수납할 공간의 치수부터 정확히 재두면 실패를 줄일 수 있습니다.",
+                    "p5_title": "구매 전 주의사항!",
+                    "p5_lead": "수납함 구매 전 아래 4가지를 먼저 확인하세요.",
+                    "p5_warn_title": "배치 공간 치수·용도 확인!",
+                    "p5_warn_desc": "눈대중으로 사지 말고 실측 사이즈와 밀폐력을 살펴보세요.",
+                    "p6_title": "구매·정리 최종 체크",
+                    "p6_lead": "내 생활 동선과 수납 공간에 맞춰 선택하면 정리가 오래 유지됩니다.",
+                    "p6_badge_sub": "(핵심 정리)",
+                    "p6_list_title": "구매 전 체크",
+                    "p6_bullets": ["배치 공간 치수 실측", "규격·디자인 통일", "소재·밀폐력 확인", "라벨링으로 정리 유지"],
+                    "p6_note": "※ 매장·시점별 상품 구성과 재고가 다를 수 있습니다.",
+                    "disclaimer": "※ 본 요약은 본문 핵심 내용을 바탕으로 정리한 생활 정보 가이드입니다."
+                }
+                if any(w in clean_topic for w in ["정리", "수납", "다이소", "주방", "냉장고", "옷장", "팬트리", "살림"])
+                else {
+                    "steps": [{"icon": "book", "label": "핵심 파악"}, {"icon": "check", "label": "기준 비교"}, {"icon": "star", "label": "생활 적용"}],
+                    "p3_title": "핵심 포인트 3가지",
+                    "p5_warn_title": "사용 공간과 목적 먼저 확인!",
+                    "p5_warn_desc": "실제 생활 환경과 규격에 맞는지 확인 후 선택하세요.",
+                    "p6_title": "실전 적용 전 확인 사항",
+                    "p6_lead": "내 생활 환경과 사용 목적에 맞는지 확인하고 안전하게 적용해 보세요.",
+                    "p6_badge_sub": "(핵심 정리)",
+                    "p6_list_title": "핵심 확인 포인트",
+                    "p6_bullets": ["사용 공간·규격 확인", "소재·내구성 체크", "실사용 장단점 비교", "관리·보관 편의성"],
+                    "p6_note": "※ 실제 사용 환경과 목적에 맞게 선택해 보세요.",
+                    "disclaimer": "※ 본 요약은 본문 핵심 내용을 바탕으로 정리한 생활 정보 가이드입니다."
+                }
+            )
         }
         sd = scene_defaults.get(scene_type, scene_defaults["shopping_living"])
 
@@ -7599,17 +7671,20 @@ class InfographicPosterDataEngine:
   "disclaimer": "※ 세부 기준·조건은 시점별로 달라질 수 있으니 이용 전 공식 안내를 확인하세요."
 }}"""
 
-            for m in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-3-flash-preview"]:
+            for m in ["gemini-3-flash-preview", "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+                    gen_cfg = {
+                        "temperature": 0.25,
+                        "maxOutputTokens": 4096,
+                        "responseMimeType": "application/json"
+                    }
+                    if m.startswith("gemini-3-flash"):
+                        gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
                     res = requests.post(url, json={
                         "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {
-                            "temperature": 0.25,
-                            "maxOutputTokens": 4096,
-                            "responseMimeType": "application/json"
-                        }
-                    }, timeout=10)
+                        "generationConfig": gen_cfg
+                    }, timeout=9)
                     if res.status_code == 200:
                         raw_txt = res.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "").strip()
                         raw_txt = re.sub(r"^```(?:json)?\s*", "", raw_txt, flags=re.I)
@@ -7747,6 +7822,11 @@ class HourlySelfResearchEngine:
             if leaked_travel:
                 score -= 25
                 issues.append(f"비여행 주제 포스터에 엉뚱한 여행·드라이브 문구 혼입: {', '.join(leaked_travel)}")
+        if expected_scene not in ("policy_benefit", "parking_finance", "finance_asset", "public_brief"):
+            leaked_policy_tpl = [w for w in ["핵심 배경 요약", "최신 공식 자료 확인", "세부 조건·최신 기준 확인은 필수", "시점에 따라 조건이나 기준이 변동"] if w in poster_text_blob]
+            if leaked_policy_tpl:
+                score -= 25
+                issues.append(f"비정책 주제 포스터에 정책/금융 상투어 혼입: {', '.join(leaked_policy_tpl)}")
         p6_obj = poster.get("panel6") or {}
         if "댓글" in str(p6_obj.get("note") or "") or "댓글" in str(poster.get("disclaimer") or ""):
             score -= 15
