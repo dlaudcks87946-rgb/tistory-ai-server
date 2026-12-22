@@ -31623,14 +31623,18 @@ async function triggerRealPublish(payloadData = null) {
           c.fillText(line, 72, ly);
         });
 
-        // Clean real lead subtitle from article (pick a complete sentence, never cut mid-clause or greeting fragment)
+        // Clean real lead subtitle from article (pick a complete standalone sentence, never cut mid-clause or start with greeting/anaphoric connector)
         const subY = startY + titleLines.length * lineH + 22;
         const rawLead = (leadText || '핵심 기준부터 실전 체크포인트까지 한눈에 보기 쉽게 정리했습니다.').replace(/\s+/g, ' ').trim();
         const leadSents = rawLead.split(/(?<=[.!?])\s+/).filter(Boolean);
+        const anaphoricOrGreetRe = /^(?:안녕하세요|반갑습니다|그럴\s*때|그렇다면|이럴\s*때|이때|그래서|따라서|그러므로|하지만|그러나|그런데|게다가|특히|또한|다만|물론|사실|왜냐하면|즉|결국|그럼에도|이에\s*따라|이와\s*같이|그러니|그렇게|이런|저런|그런|그중|여기서)(?:\s|,|$)/;
+        const standaloneSents = leadSents.filter(s => !anaphoricOrGreetRe.test(s));
         const nonGreetSents = leadSents.filter(s => !/^(?:안녕하세요|반갑습니다)/.test(s));
-        let subText = (nonGreetSents[0] && nonGreetSents[0].length >= 14) ? nonGreetSents[0] : rawLead;
+        let subText = (standaloneSents[0] && standaloneSents[0].length >= 14)
+          ? standaloneSents[0]
+          : ((nonGreetSents[0] && nonGreetSents[0].length >= 14 && !anaphoricOrGreetRe.test(nonGreetSents[0])) ? nonGreetSents[0] : rawLead);
         if (subText.length > 52) {
-          const bestSent = nonGreetSents.find(s => s.length >= 16 && s.length <= 70) || leadSents.find(s => s.length >= 16 && s.length <= 70);
+          const bestSent = standaloneSents.find(s => s.length >= 16 && s.length <= 85) || nonGreetSents.find(s => !anaphoricOrGreetRe.test(s) && s.length >= 16 && s.length <= 85);
           if (bestSent) {
             subText = bestSent;
           }
@@ -31643,13 +31647,13 @@ async function triggerRealPublish(payloadData = null) {
           subLines = wrapLines(c, subText, 595, 2);
           if (!subLines.length || !subLines[subLines.length - 1].endsWith('…')) break;
         }
-        if ((subLines.length && subLines[subLines.length - 1].endsWith('…')) || /^(?:안녕하세요|반갑습니다)/.test(subText)) {
+        if ((subLines.length && subLines[subLines.length - 1].endsWith('…')) || anaphoricOrGreetRe.test(subText)) {
           const incompleteClauseTail = /(?:는데|인데|지만|해서|하여|하며|하면|되면|거나|도록|므로|니까|거든|면서|다가|이고|하고|였고|으며|듯이|려고|러|고)$/;
           const clauseParts = subText.split(/,\s+/).map(p => p.trim()).filter(Boolean);
           const cleanClause = clauseParts.find(p =>
-            !/^(?:안녕하세요|반갑습니다)/.test(p)
+            !anaphoricOrGreetRe.test(p)
             && p.length >= 14
-            && p.length <= 48
+            && p.length <= 54
             && !incompleteClauseTail.test(p)
             && /(?:[.!?]|요|다|죠|니다)$/.test(p)
           );
@@ -33649,12 +33653,13 @@ async function triggerRealPublish(payloadData = null) {
         const firstCompleteSent = (txt, maxLen, fallbackTxt) => {
           const clean = normAcr(String(txt || '').replace(/\s+/g, ' ').trim());
           const sents = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
-          const fit = sents.find(s => s.length >= 14 && s.length <= maxLen + 14);
+          const anaphoricRe = /^(?:안녕하세요|반갑습니다|그럴\s*때|그렇다면|이럴\s*때|이때|그래서|따라서|그러므로|하지만|그러나|그런데|게다가|특히|또한|다만|물론|사실|왜냐하면|즉|결국|그럼에도|이에\s*따라|이와\s*같이|그러니|그렇게|이런|저런|그런|그중|여기서)(?:\s|,|$)/;
+          const fit = sents.find(s => !anaphoricRe.test(s) && s.length >= 14 && s.length <= maxLen + 14);
           if (fit) return fit;
           if (sents[0]) {
             const clause = sents[0].split(/,\s*/).find(c => {
               const t = c.replace(/[,]+$/, '').trim();
-              return t.length >= 14 && t.length <= maxLen + 8 && !/(?:면|다면|라면|으면|는데|지만|거나|고|서|니까|며)$/.test(t);
+              return !anaphoricRe.test(t) && t.length >= 14 && t.length <= maxLen + 8 && !/(?:면|다면|라면|으면|는데|지만|거나|고|서|니까|며)$/.test(t);
             });
             if (clause) return clause.replace(/[,]+$/, '').trim();
           }
