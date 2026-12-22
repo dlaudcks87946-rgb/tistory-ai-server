@@ -30772,6 +30772,9 @@ async function triggerRealPublish(payloadData = null) {
           const tLow = String(topic || '').toLowerCase();
           const isPcDesktop = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/.test(tLow) || /(?:^|[^a-z])pc(?:[^a-z]|$)/.test(tLow)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/.test(tLow);
           const isVoiceAi = /통화|녹음|음성|음질|텍스트\s*변환|받아쓰기|ai\s*요약/.test(tLow);
+          const isSoundQualityTopic = /음질|노이즈|소음|마이크|잡음/.test(tLow);
+          const isCallTranscribeTopic = /통화|녹음|텍스트\s*변환|받아쓰기/.test(tLow);
+          const isSummaryAiTopic = /ai\s*요약|요약/.test(tLow);
           const isNotifChat = /알림|푸시|방해금지|집중\s*모드|무음|벨소리|진동|배지|뱃지/.test(tLow);
           const isPhotoChat = !isNotifChat && (/사진|이미지|갤러리|동영상|영상|파일|전송|첨부|다운로드/.test(tLow) || (/카톡|카카오톡|메시지|채팅/.test(tLow) && !/알림|로그인|잠금|인증|탈퇴|차단|복구/.test(tLow)));
           const isAudioTroubleshoot = /에어팟|이어폰|버즈|헤드폰|스피커|블루투스|안들림|한쪽|초기화/.test(tLow);
@@ -30872,9 +30875,10 @@ async function triggerRealPublish(payloadData = null) {
             // Clean transcribed summary lines inside phone
             rrect(c, -66, -4, 132, 118, 16);
             c.fillStyle = '#FFFFFF'; c.fill();
-            c.fillStyle = '#2563EB'; rrect(c, -52, 12, 46, 16, 8); c.fill();
+            const showTranscribePill = isCallTranscribeTopic && !isSummaryAiTopic;
+            c.fillStyle = '#2563EB'; rrect(c, -52, 12, showTranscribePill ? 58 : 46, 16, 8); c.fill();
             c.fillStyle = '#FFFFFF'; c.font = '800 9.5px Pretendard, sans-serif'; c.textAlign = 'center';
-            c.fillText('AI 요약', -29, 23);
+            c.fillText(showTranscribePill ? '텍스트 변환' : 'AI 요약', showTranscribePill ? -23 : -29, 23);
             c.fillStyle = '#CBD5E1';
             rrect(c, -52, 40, 104, 8, 4); c.fill();
             rrect(c, -52, 58, 88, 8, 4); c.fill();
@@ -30979,9 +30983,11 @@ async function triggerRealPublish(payloadData = null) {
           c.fillStyle = isVoiceAi ? '#2563EB' : '#10B981'; c.beginPath(); c.arc(58, 81, 14, 0, Math.PI * 2); c.fill();
           c.fillStyle = '#FFFFFF'; c.font = '900 14px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('✓', 58, 86);
           c.fillStyle = '#0F172A'; c.textAlign = 'left';
-          fitTextLine(c, isVoiceAi ? '음질 최적화' : (isNotifChat ? '푸시 알림 해결' : (isPhotoChat ? '전송 오류 해결' : (isTelecomTopic ? '번호이동 체크' : (isAudioTroubleshoot ? '오류 · 연결 해결' : '설정 핵심 점검')))), 80, 77, 88, 13, 10.5, '800');
+          const voiceBadgeTitle = isSoundQualityTopic ? '음질 최적화' : (isCallTranscribeTopic ? '통화 어시스트' : 'AI 요약 ON');
+          const voiceBadgeSub = (isCallTranscribeTopic || isSoundQualityTopic) ? '텍스트 변환 ON' : '핵심 자동 요약';
+          fitTextLine(c, isVoiceAi ? voiceBadgeTitle : (isNotifChat ? '푸시 알림 해결' : (isPhotoChat ? '전송 오류 해결' : (isTelecomTopic ? '번호이동 체크' : (isAudioTroubleshoot ? '오류 · 연결 해결' : '설정 핵심 점검')))), 80, 77, 88, 13, 10.5, '800');
           c.fillStyle = '#64748B';
-          fitTextLine(c, isVoiceAi ? '텍스트 변환 ON' : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : (isTelecomTopic ? '요금제 · 유심 조건' : (isAudioTroubleshoot ? '블루투스 · 초기화' : '기기별 해결 가이드')))), 80, 95, 88, 11, 9.5, '600');
+          fitTextLine(c, isVoiceAi ? voiceBadgeSub : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : (isTelecomTopic ? '요금제 · 유심 조건' : (isAudioTroubleshoot ? '블루투스 · 초기화' : '기기별 해결 가이드')))), 80, 95, 88, 11, 9.5, '600');
 
         } else if (domainKey === 'finance') {
           // Layered Financial Analytics Card + Sleek Card + Golden Coin Stack
@@ -32591,9 +32597,10 @@ async function triggerRealPublish(payloadData = null) {
               c.fillStyle = i % 2 === 0 ? '#2563EB' : '#60A5FA';
               rrect(c, 450 + i * 15, 168 - bh / 2, 10, bh, 5); c.fill();
             });
-            c.fillStyle = '#2563EB'; rrect(c, 456, 226, 88, 28, 14); c.fill();
+            const isCallOnlyVoice = /통화|녹음|텍스트\s*변환/.test(sceneText) && !/요약/.test(sceneText);
+            c.fillStyle = '#2563EB'; rrect(c, isCallOnlyVoice ? 448 : 456, 226, isCallOnlyVoice ? 104 : 88, 28, 14); c.fill();
             c.fillStyle = '#FFFFFF'; c.font = '800 14px Pretendard, sans-serif'; c.textAlign = 'center';
-            c.fillText('AI 요약 ON', 500, 245);
+            c.fillText(isCallOnlyVoice ? '통화 어시스트' : 'AI 요약 ON', 500, 245);
             // Floating summary note on right
             c.fillStyle = '#FFFFFF'; rrect(c, 608, 120, 190, 140, 20); c.fill(); c.stroke();
             c.fillStyle = '#DBEAFE'; rrect(c, 628, 142, 76, 22, 11); c.fill();
@@ -33196,7 +33203,7 @@ async function triggerRealPublish(payloadData = null) {
         c.fillText('이것만 기억하세요!', 130, TY + 56);
         // Vertical separator
         c.fillStyle = pal.tint; c.fillRect(398, TY + 18, 2, 56);
-        const tkText = String(p.takeaway || '').trim();
+        const tkText = String(p.takeaway || '').replace(/^\s*(?:✔\s*)?이것만\s*기억하세요[!.:·\s]*/g, '').trim();
         c.fillStyle = '#1E293B';
         let tkSz = 17.5;
         let tkLines = [];
