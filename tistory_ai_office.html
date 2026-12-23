@@ -30706,7 +30706,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|앱|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|윈도우|안드로이드|ios|와이파이|유튜브|인스타|크롬|어플|알뜰폰|번호이동|자급제|셀프개통|유심|통신사|요금제/.test(t)) {
           return DOMAIN_META.phone;
         }
-        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압|거북목|스트레칭|체형|디스크|허리|통증|근육|운동|교정/.test(t)) {
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압|거북목|일자목|스트레칭|체형|디스크|허리|손목|터널증후군|증후군|통증|근육|운동|교정|치아|잇몸|안구건조|시력/.test(t)) {
           return DOMAIN_META.health;
         }
         if (/ai|gpt|제미나이|클로드|파이썬|코딩|블로그|티스토리|애드센스|cpc|cursor|노션|자동화|프롬프트/.test(t)) {
@@ -31891,7 +31891,7 @@ async function triggerRealPublish(payloadData = null) {
             ]
           };
         }
-        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|스트레칭|혈압|레시피|요리|효능|건강/.test(low) || /음식(?!물|점)/.test(low)) {
+        if (/식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|스트레칭|혈압|거북목|일자목|손목|터널증후군|증후군|체형|디스크|허리|근육|통증|교정|치아|잇몸|안구건조|시력|레시피|요리|효능|건강/.test(low) || /음식(?!물|점)/.test(low)) {
           return {
             eyebrow: 'DAILY PRACTICE · 일상 실천 포인트',
             titleSuffix: '핵심 실천 팁',
@@ -33604,7 +33604,7 @@ async function triggerRealPublish(payloadData = null) {
           if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승|ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic)) return 'travel_trip';
           if (/갤럭시|아이폰|스마트폰|휴대폰|핸드폰|배터리|카톡|카카오톡|윈도우|맥북|안드로이드|ios|와이파이|저장공간|블루투스|애플워치|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|어플|유튜브|인스타|알뜰폰|번호이동|자급제|셀프개통|유심|통신사|요금제/.test(sLow) || /(?:^|[^가-힣a-z])(?:앱|pc|it)(?:[^가-힣a-z]|$)/i.test(sLow)) return 'mobile_fix';
           if (isApplianceInstant) return 'shopping_living';
-          if (/식도염|수면|영양제|혈당|다이어트|건강|거북목|스트레칭|관절|디스크|체형|허리|통증|운동|교정/.test(safeTopic)) return 'health_wellness';
+          if (/식도염|수면|영양제|혈당|다이어트|건강|거북목|일자목|스트레칭|관절|디스크|체형|허리|손목|터널증후군|증후군|통증|근육|운동|교정|치아|잇몸|안구건조|시력/.test(safeTopic)) return 'health_wellness';
           return 'shopping_living';
         })();
         const instantCatBadge = (() => {
@@ -33712,7 +33712,9 @@ async function triggerRealPublish(payloadData = null) {
             : ((instantScene === 'parking_finance' || instantScene === 'finance_asset')
             ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
             : (instantScene === 'health_wellness'
-              ? ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담']
+              ? (/손목|터널|증후군|거북목|일자목|허리|디스크|관절|체형|스트레칭|근육|통증|교정|마우스|버티컬/.test(safeTopic)
+                ? ['바른 자세·사용 습관', '주기적 스트레칭·휴식', '내 손·체형 맞춤 선택', '증상 지속 시 전문의 상담']
+                : ['규칙적 생활 습관', '주의할 자극 요인', '적정량·타이밍', '지속 시 전문의 상담'])
               : ((instantScene === 'smartphone_ai' || instantScene === 'mobile_fix')
                 ? (isAiToolTopic
                   ? ['맞춤형 지침 설정', '구체적 프롬프트', '사실 여부 재검증', '기밀 입력 주의']

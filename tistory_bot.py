@@ -857,6 +857,14 @@ class DatabaseManager:
                     "인천공항 스마트패스는 만 7세 이상부터 등록·이용 가능하며(만 14세 미만은 법정대리인/보호자 동의 필요), 만 7세 미만 유아는 등록·이용이 불가함을 정확히 안내하고 근거 없는 '오류의 90% 예방' 식 백분율 단정을 피함",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "손목터널증후군·거북목 등 건강/인체공학 글 생활(커피잔) 오분류 및 스마트폰 아이콘 혼입",
+                    "손목터널증후군 방지 마우스·거북목 등 건강·인체공학 주제가 health 도메인에서 누락되어 1번 썸네일에 생활(SMART LIFE GUIDE)·커피잔 일러스트가 그려지고 포스터 상단 배지가 '생활 · 핵심정리'로 출력되며, '버튼 설정' 항목에 스마트폰(phone) 아이콘이 섞여 들어감",
+                    "손목·터널증후군·거북목·일자목·디스크·허리·관절·교정 등 인체공학·통증 예방 키워드를 건강(health/health_wellness) 도메인으로 분류하고, 비모바일 주제의 '버튼·설정' 항목에는 스마트폰 아이콘(phone) 대신 기어(gear)·체크(check) 아이콘을 배치",
+                    "SMART LIFE GUIDE,생활 · 핵심정리",
+                    "health"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1720,8 +1728,8 @@ class AgentKimPlanner:
         # 0-1. 스포츠 / 선수 기록 / 경기 통계
         if self.is_sports_topic(t):
             return "sports"
-        # 1. 건강 / 웰빙 / 의학 / 식습관 (역류성 식도염, 영양제 등)
-        if any(w in t for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "건강", "탈모", "두통", "통증", "소화", "마그네슘"]):
+        # 1. 건강 / 웰빙 / 의학 / 식습관 / 인체공학 자세·통증 (역류성 식도염, 영양제, 손목터널증후군, 거북목 등)
+        if any(w in t for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "건강", "탈모", "두통", "통증", "소화", "마그네슘", "손목", "터널증후군", "증후군", "거북목", "일자목", "디스크", "체형", "교정", "허리", "근육", "치아", "잇몸", "안구건조", "시력"]):
             return "health_wellness"
         # 2. 여행 / 항공 / 공항 ('배터리' 포함 기내 반입 글이 tech_life로 오분류되지 않도록 비행기 모드 제외 후 우선 판별)
         is_airplane_mode = any(m in t for m in ["비행기 모드", "비행기모드", "비행기 탑승 모드", "비행기탑승모드", "에어플레인 모드"])
@@ -2083,7 +2091,7 @@ class AgentLeeWriter:
   2) 가격대, 핵심 특징, 추천 대상을 한눈에 비교할 수 있는 표(<table>)를 포함하세요.
   3) 내 상황에 맞는 선택 기준을 4가지 핵심 포인트로 정리하세요."""
 
-        elif category == "health_wellness" or any(w in low for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "레시피", "요리", "효능"]) or bool(re.search(r"음식(?!물|점)", low)):
+        elif category == "health_wellness" or any(w in low for w in ["식도염", "역류", "베개", "위산", "속쓰림", "혈당", "당뇨", "영양제", "비타민", "오메가", "유산균", "다이어트", "수면", "불면증", "관절", "스트레칭", "혈압", "손목", "터널증후군", "증후군", "거북목", "일자목", "디스크", "체형", "교정", "허리", "근육", "치아", "잇몸", "안구건조", "시력", "레시피", "요리", "효능"]) or bool(re.search(r"음식(?!물|점)", low)):
             section_style_guide = """- [키워드 맞춤 구성 — 건강·웰빙·생활실천형]:
   * 기계적인 '사전 체크리스트' 대신 '일상에서 바로 실천하는 관리 포인트' 또는 '오늘부터 바꾸는 핵심 습관 4가지' 같은 따뜻한 소제목을 사용하세요."""
             category_specific_guide = """- [건강/의학/웰빙 전문 지침]:
@@ -6282,7 +6290,7 @@ class InfographicPosterDataEngine:
             return ("shopping_living", "생활 · 가전")
         if any(w in low for w in ["맛집", "카페"]):
             return ("travel_trip", "여행 · 나들이")
-        if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "운동", "위산", "병원", "스트레칭"]) or bool(re.search(r"음식(?!물|점)", low)):
+        if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "운동", "위산", "병원", "스트레칭", "손목", "터널증후군", "증후군", "거북목", "일자목", "디스크", "체형", "관절", "허리", "통증", "교정", "근육", "치아", "잇몸", "안구건조", "시력"]) or bool(re.search(r"음식(?!물|점)", low)):
             return ("health_wellness", "건강 · 생활습관")
         if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
             return ("weather_daily", "날씨 · 데일리")
@@ -6360,6 +6368,7 @@ class InfographicPosterDataEngine:
             (["악취", "탄내", "시큼", "냄새", "부패", "열판", "눌어붙"], "alarm", {"alarm", "sparkle", "droplet", "gear"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone", "desktop"}),
             (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook"], "desktop", {"desktop", "gear", "check", "sparkle"}),
+            (["마우스", "버티컬", "그립", "버튼", "클릭", "dpi", "커스텀", "인체공학", "키보드"], "gear", {"gear", "check", "shield", "desktop"}),
             (["언어팩", "언어 팩", "데이터 저장", "한국어 데이터", "새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "숨기기", "레지스트리", "합치기", "결합", "위젯", "검색창", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "desktop", "phone", "clock"}),
             (["시간 절약", "시간절약", "시간 단축", "시간을 절약", "소요 시간", "분 만에", "분 안에", "만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm", "check"}),
             (["비용", "보험료", "수수료", "할인", "환급", "차액", "금액", "원금", "현금", "지출", "가격", "가성비", "비용 절감", "비용 절약", "요금 절약", "요금 절감"], "money", {"money", "hand_money", "wallet", "bank", "phone", "shield"}),
@@ -6370,15 +6379,18 @@ class InfographicPosterDataEngine:
             (["날짜", "일정", "달력", "기간", "연간", "예약", "신청일", "10년", "합산", "개월", "말일", "시즌", "여정", "커리어", "동행", "4년", "연도"], "calendar", {"calendar", "clock", "chart"}),
             (["비교", "견적", "점수", "순위", "통계", "수익", "그래프", "등급", "데이터", "분석"], "chart", {"chart", "star", "check", "phone", "desktop"}),
             (["상해", "보장", "보험", "보호", "보안", "안전", "사고", "피해", "위험", "담보", "방지", "미끄럼", "논슬립", "밀착", "고정", "걸림", "수비", "멘탈", "보관", "선반", "좌석", "휴대"], "shield", {"shield", "car_coin", "check", "phone", "desktop", "alarm"}),
-            (["건강", "질병", "병원", "진료", "수면", "식도", "자녀", "가족", "부부", "아이", "학생", "청소년", "팬", "헌신", "리더십", "팀워크", "혈당", "식단", "음식", "채소", "과일", "사과", "견과류", "오트밀", "브로콜리", "귀리", "영양", "섭취", "공복", "식초", "인슐린"], "heart", {"heart", "shield", "sun", "clock", "check", "sparkle"}),
+            (["건강", "질병", "병원", "진료", "수면", "식도", "손목", "터널", "거북목", "일자목", "허리", "디스크", "관절", "스트레칭", "통증", "인체공학", "자녀", "가족", "부부", "아이", "학생", "청소년", "팬", "헌신", "리더십", "팀워크", "혈당", "식단", "음식", "채소", "과일", "사과", "견과류", "오트밀", "브로콜리", "귀리", "영양", "섭취", "공복", "식초", "인슐린"], "heart", {"heart", "shield", "sun", "clock", "check", "sparkle"}),
             (["서류", "약관", "내역", "조회", "확인", "점검", "준비", "체크", "가입", "해제", "인증", "전환", "유저", "등록", "신청"], "check", {"check", "book", "phone", "desktop", "shield", "wallet"}),
         ]
+        is_explicit_mobile_text = any(w in t_clean for w in ["앱", "모바일", "스마트폰", "휴대폰", "핸드폰", "전화", "문자", "카톡", "아이폰", "갤럭시", "인증"])
         for kws, preferred, ok_set in semantic_rules:
             if any(k in t_clean for k in kws):
                 if is_pc_topic and preferred == "phone":
                     preferred = "desktop"
                 if is_pc_topic and cur == "phone":
                     return "desktop" if "desktop" in ok_set else preferred
+                if cur == "phone" and scene_type not in ("mobile_fix", "smartphone_ai") and not is_explicit_mobile_text:
+                    return preferred
                 if cur not in ok_set or cur not in valid:
                     return preferred
                 return cur
@@ -6887,9 +6899,17 @@ class InfographicPosterDataEngine:
                 if "이용 전" in str(poster.get("disclaimer") or "") or "세부 기준·조건" in str(poster.get("disclaimer") or ""):
                     poster["disclaimer"] = "※ 본 요약은 건강 관리 참고 정보이며, 증상이 지속되면 전문의와 상담하세요."
                 bad_health_buls = bad_generic_buls + ("공식 안내 확인", "세부 조건 점검")
+                is_ergo_posture = bool(re.search(r"손목|터널|증후군|거북목|일자목|허리|디스크|관절|체형|스트레칭|근육|통증|교정|마우스|버티컬", topic or ""))
                 if not p6_cur_all or has_leaked_product_buls or sum(1 for b in p6_cur_all if any(bw in b for bw in bad_health_buls)) >= 2:
                     p6["list_title"] = p6.get("list_title") or "건강 관리 기준"
-                    p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
+                    if is_ergo_posture:
+                        p6["bullets"] = (
+                            ["올바른 자세·사용 습관", "제품 규격·그립감 확인", "주기적 스트레칭·휴식", "증상 지속 시 전문의 상담"]
+                            if is_product_cmp
+                            else ["바른 자세·각도 유지", "1시간마다 가벼운 휴식", "무리 없는 스트레칭", "증상 지속 시 전문의 상담"]
+                        )
+                    else:
+                        p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
             elif (
                 scene_type not in ("sports_player", "social_issue", "public_brief", "parking_finance", "finance_asset", "policy_benefit")
                 and (not p6_cur_all or has_leaked_product_buls or sum(1 for b in p6_cur_all if any(bw in b for bw in bad_generic_buls)) >= 2)
@@ -6974,7 +6994,15 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["임명·선출 절차", "법정 자격 요건", "공식 기관 발표", "향후 일정 확인"]
                 elif scene_type == "health_wellness":
                     p6["list_title"] = "건강 관리 기준"
-                    p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
+                    is_ergo_posture = bool(re.search(r"손목|터널|증후군|거북목|일자목|허리|디스크|관절|체형|스트레칭|근육|통증|교정|마우스|버티컬", topic or ""))
+                    if is_ergo_posture:
+                        p6["bullets"] = (
+                            ["올바른 자세·사용 습관", "제품 규격·그립감 확인", "주기적 스트레칭·휴식", "증상 지속 시 전문의 상담"]
+                            if is_product_cmp
+                            else ["바른 자세·각도 유지", "1시간마다 가벼운 휴식", "무리 없는 스트레칭", "증상 지속 시 전문의 상담"]
+                        )
+                    else:
+                        p6["bullets"] = ["규칙적 생활 리듬", "자극적 요소 피하기", "적정량·식사 순서", "지속 시 전문의 상담"]
                 elif is_rail_topic:
                     p6["list_title"] = "예매 전 확인"
                     p6["bullets"] = ["공식 예매 앱 확인", "할인·마일리지 적용", "좌석 위치 미리 지정", "변경·취소 수수료"]
