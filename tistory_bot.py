@@ -881,6 +881,14 @@ class DatabaseManager:
                     "썸네일 해시태그 추출 시 '~이자/~이며/~이면서/~이므로/~이라서' 앞의 수식 훅을 버리고 뒤의 실질 명사구('불필요한 아이콘 숨기기' 등)를 우선 선택하며, 절단 말미가 서술격 연결어미로 끝나지 않도록 차단함",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "국회의원·의원·장관·도지사·시장·정치인·프로필·의정활동·지역구",
+                    "의원 프로필·정치인·의정활동 주제가 public_brief 도메인에서 누락되어 1번 썸네일에 생활(SMART LIFE GUIDE)·커피잔 일러스트가 그려지고 포스터 상단 배지가 '생활 · 핵심정리'로 출력됨",
+                    "의원·국회의원·의정활동·지역구·정당·장관·도지사·시장·청문회 등 정치/인물/공공 브리핑 주제는 반드시 public_brief 도메인으로 분류해 'POLITICS & PROFILE'·'정치 · 인물 브리핑' 배지와 브리핑 보드 일러스트를 사용하고, 커피잔·생활 핵심정리 배지는 절대 사용하지 않음",
+                    "SMART LIFE GUIDE,생활 밀착 핵심 요약,생활 · 핵심정리",
+                    "public_brief"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2235,7 +2243,7 @@ class AgentLeeWriter:
    - ❌ 주제가 금융/정책이 아닌데 정부지원금, 서류 반려, 주민센터, 세액공제 같은 엉뚱한 단어 삽입 절대 금지.
 
 2. 술술 읽히는 따뜻한 티스토리 개인 블로거 스타일:
-   - [말투]: 처음부터 끝까지 **다정하고 편안한 구어체 존댓말(`~해요`, `~거든요`, `~더라고요`, `~잖아요`, `~하시면 훨씬 편해요`)**로 쓰세요. 옆에서 아는 지인이 친절하게 알려주는 느낌이면 완벽합니다!
+   - [말투]: 처음부터 끝까지 **다정하고 편안한 구어체 존댓말(`~해요`, `~거든요`, `~더라고요`, `~잖아요`, `~하시면 훨씬 편해요`)**로 쓰세요. 옆에서 아는 지인이 친절하게 알려주는 느낌이면 완벽합니다! **인물·정치·시사·뉴스·정보 글이라도 뉴스 기사나 백과사전처럼 '~입니다/~했습니다/~있습니다'로 쓰지 말고**, 반드시 '~이에요/~예요/~했어요/~있어요/~거든요/~더라고요' 같은 친근한 블로그 구어체로 작성하세요!
    - [도입부 — 첫 3줄 역피라미드 결론]: 날씨·인사 잡담 절대 금지! 실제 공감 질문 1문장 직후 **바로 핵심 결론·해결 메뉴·핵심 기준을 첫 3줄 안에 먼저 제시**해서 모바일 독자가 뒤로가기 없이 끝까지 읽게 만드세요. (예: `"갑자기 이 오류가 뜨면 대부분 [설정 → 해당 메뉴] 한 곳만 꺼져 있어서 생기는 문제예요. 먼저 이 경로만 10초 안에 확인해 보세요!"`)
    - [호흡과 줄바꿈]: 모바일 티스토리에서 눈이 편하도록 **한 문단(`<p>`)은 반드시 1~2문장(최대 3줄 이내)**으로 짧고 경쾌하게 끊어 쓰세요!
    - [바쁜 분들을 위한 가벼운 요약 메모]: 도입부 아래에 딱딱한 보고서 박스 대신, 부드러운 톤의 `📌 바쁘신 분들을 위한 한눈에 요약` 3줄 메모를 넣으세요.
@@ -2471,6 +2479,8 @@ class AgentLeeWriter:
         # 비금융/비구독 주제 안내 문구에 '가입 전' 템플릿이 섞인 경우 '이용 전'으로 자동 순화
         if not re.search(r"가입|통장|적금|예금|대출|보험|카드|청약|요금제|구독|멤버십|연금|펀드|계좌|금융|지원금|청년", clean_topic or ""):
             html = re.sub(r"(※[^<\n]{0,140})가입\s*전", r"\1이용 전", html)
+        # <p>·<li> 본문 내 딱딱한 뉴스/보고서 종결어미('~했습니다/~입니다/~있습니다')를 자연스러운 블로그 구어체로 안전하게 순화 (blockquote/table 제외)
+        html = AgentLeeWriter._soften_formal_tone_in_html(html)
         
         # 최상위 wrapper div 점검
         if not html.startswith('<div class="tistory-content-wrapper"'):
@@ -2524,6 +2534,56 @@ class AgentLeeWriter:
         html = re.sub(r'<figure[^>]*>.*?(?:unsplash\.com|pollinations\.ai|picsum\.photos|flaticon\.com).*?</figure>', '', html, flags=re.IGNORECASE | re.DOTALL)
         html = re.sub(r'<img[^>]*src=["\']https?://[^>]*>', '', html, flags=re.IGNORECASE | re.DOTALL)
         return html
+
+    @staticmethod
+    def _soften_formal_tone_in_html(html: str) -> str:
+        """<p>·<li> 문단에서 딱딱한 보고서 어미(~했습니다/~입니다/~있습니다 등)만 문법 오류 없이 친근한 구어체(~했어요/~이에요/~예요/~있어요)로 순화"""
+        if not html:
+            return html
+
+        def _soften_text(seg: str) -> str:
+            s = seg
+            s = re.sub(r"(알아|살펴|정리해|파헤쳐|확인해|비교해|짚어)\s*보겠습니다([.!?])", r"\1 볼게요\2", s)
+            s = re.sub(r"하겠습니다([.!?])", r"할게요\1", s)
+            s = re.sub(
+                r"([가-힣])습니다([.!?])",
+                lambda m: (f"{m.group(1)}어요{m.group(2)}" if ("가" <= m.group(1) <= "힣" and ((ord(m.group(1)) - 0xAC00) % 28) == 20) else m.group(0)),
+                s,
+            )
+            s = re.sub(r"(?<![가-힣])없습니다([.!?])", r"없어요\1", s)
+            s = re.sub(r"(?<![가-힣])됩니다([.!?])", r"돼요\1", s)
+            s = re.sub(r"(?<![가-힣])합니다([.!?])", r"해요\1", s)
+            s = re.sub(r"(?<![가-힣])아닙니다([.!?])", r"아니에요\1", s)
+            s = re.sub(r"(?<![가-힣])겁니다([.!?])", r"거예요\1", s)
+            s = re.sub(r"(유명|중요|필요|가능|간단|편리|유용|안전|적합|비슷|충분|다양|꼼꼼|복잡|위험|깔끔|확실|자연스럽|부족|유리|불리|편안|친숙|분명|딱딱|만족스럽|실용적|효과적|합리적|대표적|인상적|핵심적|필수적)합니다([.!?])", r"\1해요\2", s)
+            for v_stem, v_soft in (("보", "보여요"), ("쓰", "쓰여요"), ("놓", "놓여요"), ("쌓", "쌓여요"), ("줄", "줄여요"), ("높", "높여요")):
+                s = re.sub(rf"({v_stem})입니다([.!?])", rf"{v_soft}\2", s)
+
+            def _copula_repl(m):
+                word, punct = m.group(1), m.group(2)
+                last_ch = word[-1]
+                if "가" <= last_ch <= "힣":
+                    ending = "이에요" if ((ord(last_ch) - 0xAC00) % 28) != 0 else "예요"
+                else:
+                    ending = "이에요"
+                return f"{word}{ending}{punct}"
+
+            noun_tails = (
+                "의원|위원|선생|학생|교수|대표|장관|시장|지사|대통령|후보|기자|작가|블로거|전문가|"
+                "사람|분|것|거|곳|때|점|수|편|중|층|형|식|용|법|기|율|률|자|가|권|대|선|개|명|생|급|"
+                "기준|방법|핵심|특징|결과|이유|장점|단점|포인트|역할|수준|상태|경우|단계|비결|의미|목표|사실|문제|상황|부분|정도|하나|"
+                "원인|조건|절차|기간|한도|금리|혜택|서비스|기능|설정|메뉴|화면|모델|제품|상품|브랜드|"
+                "지역|고향|출신|학력|경력|활동|성과|이력|인물|프로필|요약|정리|가이드|추천|비교|선택|필수|적용|대상|내용|정보|사례|현황|추이|변화|차이|효과|도움|참고|확인"
+            )
+            s = re.sub(rf"([가-힣0-9]*(?:{noun_tails}))입니다([.!?])", _copula_repl, s)
+            return s
+
+        def _proc_block(m_blk):
+            open_tag, inner, close_tag = m_blk.group(1), m_blk.group(2), m_blk.group(3)
+            inner_new = re.sub(r"(^|>)([^<]+)(?=<|$)", lambda mm: mm.group(1) + _soften_text(mm.group(2)), inner)
+            return f"{open_tag}{inner_new}{close_tag}"
+
+        return re.sub(r"(<(?:p|li)\b[^>]*>)(.*?)(</(?:p|li)>)", _proc_block, html, flags=re.I | re.S)
 
     @staticmethod
     def inject_ai_images(html: str, topic: str) -> str:
@@ -6273,13 +6333,30 @@ class InfographicPosterDataEngine:
     """원고 본문을 '사회한장' 스타일의 6패널 한 장 요약 인포그래픽 포스터 JSON으로 초고속 구조화하는 엔진"""
 
     @staticmethod
+    def _is_political_figure_topic(topic: str) -> bool:
+        t = (topic or "").lower()
+        if any(w in t for w in [
+            "국회의원", "국회", "의정 활동", "의정활동", "지역구", "비례대표",
+            "더불어민주당", "국민의힘", "조국혁신당", "개혁신당", "정의당", "진보당",
+            "정당", "당대표", "원내대표", "최고위원", "국정감사", "공천", "총선",
+            "지방선거", "보궐선거", "대통령 선거", "대선 후보", "국무총리", "장관",
+            "차관", "도지사", "광역시장", "구청장", "정치인", "법제사법", "행정안전위",
+            "상임위", "청문회"
+        ]):
+            return True
+        t_clean = re.sub(r"(?:한|치과|내과|피부과|안과|이비인후과|소아과|산부인과|정형외과|신경과|비뇨기과|가정의학과|재활의학과|성형외과|정신건강의학과|요양|동물|의료)\s*의원", " ", t)
+        return bool(re.search(r"(?:^|[\s,(])(?:[가-힣]{2,4}\s+)?의원(?:\s|$|프로필|나이|학력|고향|지역구|경력|의정|활동|발언|질의|법안|논란)", t_clean))
+
+    @staticmethod
     def _detect_scene(topic: str) -> tuple:
         low = (topic or "").lower()
         if AgentKimPlanner.is_social_issue_topic(low):
             return ("social_issue", "사회 · 이슈 브리핑")
         if AgentKimPlanner.is_sports_topic(low):
             return ("sports_player", "스포츠 · 기록 분석")
-        if any(w in low for w in ["대법관", "헌법재판관", "사법부", "국회의원", "국회", "청문회", "국무총리", "법무부", "헌법재판소"]):
+        if InfographicPosterDataEngine._is_political_figure_topic(low):
+            return ("public_brief", "정치 · 인물 브리핑")
+        if any(w in low for w in ["대법관", "헌법재판관", "사법부", "법무부", "헌법재판소", "대법원장", "검찰총장", "감사원", "선관위", "중앙선거관리위원회"]):
             return ("public_brief", "공공 · 사법 브리핑")
         if any(w in low for w in ["파킹통장", "파킹"]):
             return ("parking_finance", "금융 · 재테크")
@@ -7031,7 +7108,10 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["사건 발생 경위", "수사·진실 규명", "법원 선고 형량", "제도적 개선 과제"]
                 elif scene_type == "public_brief":
                     p6["list_title"] = "주요 확인 포인트"
-                    p6["bullets"] = ["임명·선출 절차", "법정 자격 요건", "공식 기관 발표", "향후 일정 확인"]
+                    if cls._is_political_figure_topic(topic):
+                        p6["bullets"] = ["경력·학력 요약", "지역구·정당 확인", "주요 의정·발의 활동", "최신 보도·공식 프로필"]
+                    else:
+                        p6["bullets"] = ["임명·선출 절차", "법정 자격 요건", "공식 기관 발표", "향후 일정 확인"]
                 elif scene_type == "health_wellness":
                     p6["list_title"] = "건강 관리 기준"
                     is_ergo_posture = bool(re.search(r"손목|터널|증후군|거북목|일자목|허리|디스크|관절|체형|스트레칭|근육|통증|교정|마우스|버티컬", topic or ""))
@@ -7241,6 +7321,54 @@ class InfographicPosterDataEngine:
             tbl_rows.append([_fit_words(head_part, 10), _fit_words(body_part, 14), "필수 확인"])
 
         scene_defaults = {
+            "public_brief": (
+                {
+                    "steps": [{"icon": "book", "label": "기본 프로필"}, {"icon": "news", "label": "주요 경력"}, {"icon": "star", "label": "의정 활동"}],
+                    "p1_title": f"{short_kw}, 핵심 프로필",
+                    "p2_title": "핵심 정보 한눈에 정리",
+                    "p3_title": "주요 의정·경력 포인트",
+                    "p4_title": "핵심 활동과 이력",
+                    "p4_tip": f"{short_kw}의 기본 정보와 주요 활동 이력을 객관적으로 정리했습니다.",
+                    "p5_title": "프로필 확인 시 체크포인트!",
+                    "p5_lead": "공개된 공식 프로필과 의정 기록을 함께 살펴보세요.",
+                    "p5_warn_title": "공식 국회·선관위 이력 기준",
+                    "p5_warn_desc": "소속 상임위와 직책은 회기·시점에 따라 변동될 수 있습니다.",
+                    "p6_title": "프로필 핵심 요약",
+                    "p6_lead": "출신·학력·지역구와 주요 의정 활동 이력을 한눈에 정리했습니다.",
+                    "p6_badge_top": "인물 브리핑",
+                    "p6_badge_big": "핵심 요약",
+                    "p6_badge_sub": "(프로필 기준)",
+                    "p6_list_title": "주요 확인 포인트",
+                    "p6_bullets": ["경력·학력 요약", "지역구·정당 확인", "주요 의정·발의 활동", "최신 보도·공식 프로필"],
+                    "p6_note": "※ 공개된 공식 프로필 및 언론 보도 기준입니다.",
+                    "bubble": f"{short_kw},\n누구인지 궁금했나요?",
+                    "callout": f"한눈에 정리하는\n{short_kw}\n프로필 요약!",
+                    "takeaway": f"{short_kw}의 기본 프로필과 학력·경력, 지역구 및 주요 의정 활동 핵심을 한 장으로 정리했습니다.",
+                    "disclaimer": "※ 본 요약은 작성 시점의 공개된 프로필과 언론 보도를 바탕으로 정리한 정보입니다."
+                }
+                if cls._is_political_figure_topic(clean_topic)
+                else {
+                    "steps": [{"icon": "book", "label": "제도 개요"}, {"icon": "gavel", "label": "자격·절차"}, {"icon": "check", "label": "공식 기준"}],
+                    "p1_title": f"{short_kw}, 핵심 개요",
+                    "p2_title": "핵심 기준 한눈에 정리",
+                    "p3_title": "주요 제도 포인트",
+                    "p4_title": "절차·요건 핵심 4가지",
+                    "p4_tip": f"{short_kw} 관련 법정 요건과 공식 절차를 정리했습니다.",
+                    "p5_title": "꼭 확인할 제도 기준!",
+                    "p5_lead": "공식 법령 및 기관 안내 기준을 확인하세요.",
+                    "p5_warn_title": "공식 기관 발표 기준 확인",
+                    "p5_warn_desc": "세부 일정과 절차는 공식 발표에 따라 진행됩니다.",
+                    "p6_title": "제도 브리핑 핵심 정리",
+                    "p6_lead": "법정 자격 요건과 임명·심의 절차를 한눈에 정리했습니다.",
+                    "p6_badge_top": "공공 브리핑",
+                    "p6_badge_big": "제도 요약",
+                    "p6_badge_sub": "(공식 기준)",
+                    "p6_list_title": "주요 확인 포인트",
+                    "p6_bullets": ["임명·선출 절차", "법정 자격 요건", "공식 기관 발표", "향후 일정 확인"],
+                    "p6_note": "※ 공식 기관 안내 및 공개 자료 기준입니다.",
+                    "disclaimer": "※ 본 요약은 공개된 공식 자료와 언론 보도를 바탕으로 정리한 정보입니다."
+                }
+            ),
             "sports_player": {
                 "steps": [{"icon": "news", "label": "활약 배경"}, {"icon": "chart", "label": "주요 지표"}, {"icon": "star", "label": "기록 가치"}],
                 "p1_title": f"{short_kw}, 핵심 기록",
@@ -7661,7 +7789,14 @@ class InfographicPosterDataEngine:
   * `panel5`: 꼭 짚어볼 핵심 쟁점 4가지 + 판결/경과 요약
   * `panel6`: 제도적 시사점·피해 예방 또는 사건 핵심 요약 (예: badge_top="핵심 브리핑", badge_big="사건 요약", badge_sub="(보도 기준)")"""
         elif scene_type == "public_brief":
-            scene_extra_guide = """
+            if cls._is_political_figure_topic(clean_topic + " " + clean_title):
+                scene_extra_guide = """
+- **[정치인·국회의원 프로필·의정 활동 브리핑 전용 지침]**:
+  * 정치인/의원 프로필 및 의정 활동 정보 글입니다.
+  * **절대로** 범죄 사건 문구('사건 발단', '수사·쟁점', '형량')나 생활/상품 문구('사용 공간·규격', '가성비', '생활 · 핵심정리')를 쓰지 말고, 출신·학력·지역구·선수·상임위·입법·의정 활동 등 본문에 나오는 객관적 사실만 간결하게 정리하세요!
+  * `panel6`: `badge_top="인물 브리핑"`, `badge_big="핵심 요약"`, `badge_sub="(프로필 기준)"`, `disclaimer="※ 본 요약은 작성 시점의 공개된 프로필과 언론 보도를 바탕으로 정리했습니다."`"""
+            else:
+                scene_extra_guide = """
 - **[공공·사법·헌법기관 브리핑 전용 지침]**:
   * 대법관·헌법재판관·국회·제도 등 공공/사법 제도 정보 글입니다.
   * **절대로** 범죄 사건 문구('사건 발단', '수사·쟁점')나 시험 문구('응시 연령', '원서 접수')를 쓰지 말고, '임용 자격'·'최소 연령'·'추천·임명 절차' 등 공식 제도 용어만 사용하세요!"""

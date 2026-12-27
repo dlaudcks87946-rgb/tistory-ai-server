@@ -30658,6 +30658,20 @@ async function triggerRealPublish(payloadData = null) {
         return /증권|주식|주가|목표가|목표주가|증시|코스피|코스닥|나스닥|s&p|etf|리포트|배당|채권|펀드|공모주|ipo|환율|비트코인|코인|가상화폐|시황|영업이익|매수|매도|하이닉스|삼성전자|엔비디아|모건스탠리|노무라|골드만삭스|수급/.test(t);
       }
 
+      function isPoliticalFigureTopic(topic) {
+        const t = String(topic || '').toLowerCase();
+        if (/국회의원|국회|의정\s*활동|지역구|비례대표|더불어민주당|국민의힘|조국혁신당|개혁신당|정의당|진보당|정당|당대표|원내대표|최고위원|국정감사|공천|총선|지방선거|보궐선거|대통령\s*선거|대선\s*후보|국무총리|장관|차관|도지사|광역시장|구청장|정치인|법제사법|행정안전위|상임위|청문회/.test(t)) {
+          return true;
+        }
+        const cleanedMedical = t.replace(/(?:한|치과|내과|피부과|안과|이비인후과|소아과|산부인과|정형외과|신경과|비뇨기과|가정의학과|재활의학과|성형외과|정신건강의학과|요양|동물|의료)\s*의원/g, ' ');
+        return /(?:^|[\s,(])(?:[가-힣]{2,4}\s+)?의원(?:\s|$|프로필|나이|학력|고향|지역구|경력|의정|활동|발언|질의|법안|논란)/.test(cleanedMedical);
+      }
+
+      function isPublicBriefTopic(topic) {
+        const t = String(topic || '').toLowerCase();
+        return isPoliticalFigureTopic(t) || /대법관|헌법재판관|사법부|법무부|헌법재판소|대법원장|검찰총장|감사원|선관위|중앙선거관리위원회/.test(t);
+      }
+
       function detectVisualDomain(topic, titleHint = '') {
         const t = `${topic || ''} ${titleHint || ''}`.trim().toLowerCase();
         const isInsuranceTopic = /보험|실손|실비|건보|건강보험|피부양자/.test(t);
@@ -30673,9 +30687,10 @@ async function triggerRealPublish(payloadData = null) {
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
         const isDomesticTelecomTopic = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신비|요금제|통신사/.test(t) && !/해외|여행|로밍|출국|공항/.test(t);
         const isApplianceTopic = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|전기세|전기요금|소비전력|누진세|난방비|미닉스/.test(t);
+        const isPolBrief = isPoliticalFigureTopic(t);
         const DOMAIN_META = {
           social_issue: { key: 'social_issue', kicker: 'NEWS & ISSUE BRIEF', pill: '사회 · 이슈 핵심 브리핑' },
-          public_brief: { key: 'public_brief', kicker: 'PUBLIC & LAW BRIEF', pill: '공공 · 사법 핵심 브리핑' },
+          public_brief: { key: 'public_brief', kicker: isPolBrief ? 'POLITICS & PROFILE' : 'PUBLIC & LAW BRIEF', pill: isPolBrief ? '정치 · 인물 핵심 브리핑' : '공공 · 사법 핵심 브리핑' },
           sports: { key: 'sports', kicker: 'SPORTS & STATS BRIEF', pill: '스포츠 · 기록 핵심 분석' },
           phone: { key: 'phone', kicker: isPcDesktopTopic ? 'PC & WINDOWS GUIDE' : (isDomesticTelecomTopic ? 'MOBILE & TELECOM GUIDE' : (isSmartDeviceTopic ? 'SMART TECH & DEVICE' : 'SMART TECH & MOBILE')), pill: isDomesticTelecomTopic ? '생활 · 통신 절약 가이드' : (isSmartDeviceTopic ? 'IT · 디지털 실전 가이드' : '스마트폰 실전 가이드') },
           health: { key: 'health', kicker: 'HEALTH & WELLNESS', pill: '건강 관리 핵심 가이드' },
@@ -30689,7 +30704,7 @@ async function triggerRealPublish(payloadData = null) {
         if (isSocialIssueTopic(t)) {
           return DOMAIN_META.social_issue;
         }
-        if (/대법관|헌법재판관|사법부|국회의원|국회|청문회|국무총리|법무부|헌법재판소/.test(t)) {
+        if (isPublicBriefTopic(t)) {
           return DOMAIN_META.public_brief;
         }
         if (isSportsTopic(t)) {
@@ -30713,7 +30728,7 @@ async function triggerRealPublish(payloadData = null) {
           for (const r of rules) {
             if (r && r.category === 'image_mismatch' && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
               if (r.preferred_domain === 'phone' && isExplicitNonPhoneDomain) continue;
-              if (r.preferred_domain === 'living' && (isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || hasPhoneSignal || hasHealthSignal || isStockMarketTopic) && !isApplianceTopic) continue;
+              if (r.preferred_domain === 'living' && (isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || hasPhoneSignal || hasHealthSignal || isStockMarketTopic || isPublicBriefTopic(t) || isSocialIssueTopic(t) || isSportsTopic(t)) && !isApplianceTopic) continue;
               if (r.preferred_domain === 'health' && (!hasHealthSignal || (hasPhoneSignal && !/손목|터널증후군|거북목|일자목|건강|통증|교정/.test(t)))) continue;
               if (r.preferred_domain === 'finance' && (hasPhoneSignal || hasHealthSignal) && !isStockMarketTopic && !/금리|대출|예금|적금|연금|파킹통장|카드|주식|증권|투자|etf|irp|cma/.test(t)) continue;
               const cleanRuleTopic = r.topic.toLowerCase().replace(/\([^)]*\)/g, ' ');
@@ -31416,9 +31431,10 @@ async function triggerRealPublish(payloadData = null) {
           c.restore();
 
           // Header badge
+          const isPolBrief = domainKey === 'public_brief' && isPoliticalFigureTopic(topic);
           rrect(c, -122, -104, 122, 24, 12); c.fillStyle = '#DBEAFE'; c.fill();
           c.fillStyle = '#1E40AF'; c.font = '800 11px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(domainKey === 'public_brief' ? '공공 · 사법 브리핑' : '핵심 경위 브리핑', -61, -88);
+          c.fillText(domainKey === 'public_brief' ? (isPolBrief ? '정치 · 인물 브리핑' : '공공 · 사법 브리핑') : '핵심 경위 브리핑', -61, -88);
 
           // Timeline nodes
           const tlColors = ['#3B82F6', '#F59E0B', '#DC2626'];
@@ -31457,7 +31473,7 @@ async function triggerRealPublish(payloadData = null) {
           c.strokeStyle = '#CBD5E1'; c.lineWidth = 1.5; c.stroke();
           c.restore();
           c.fillStyle = '#1E293B'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('사실 관계 요약', -50, 123);
+          c.fillText(isPolBrief ? '핵심 프로필 요약' : '사실 관계 요약', -50, 123);
 
         } else if (/음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|전기세|전기요금|소비전력|누진세|난방비|가전|습도|미닉스/.test(String(topic || '').toLowerCase())) {
           // Smart Home Appliance & Utility/Care Card (replaces coffee cup for appliance/energy/care topics!)
@@ -32779,11 +32795,12 @@ async function triggerRealPublish(payloadData = null) {
           rrect(c, 428, 202, 138, 11, 5.5); c.fill();
           rrect(c, 428, 226, 150, 11, 5.5); c.fill();
           rrect(c, 428, 250, 110, 11, 5.5); c.fill();
-          // Gavel card on right
+          // Briefing badge card on right
+          const isPolPoster = sceneType === 'public_brief' && isPoliticalFigureTopic(sceneText);
           c.fillStyle = '#EFF6FF'; rrect(c, 638, 134, 182, 146, 20); c.fill(); c.stroke();
-          drawMiniIcon(c, 'gavel', 729, 194, 72);
+          drawMiniIcon(c, isPolPoster ? 'book' : 'gavel', 729, 194, 72);
           c.fillStyle = '#1E3A8A'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText(sceneType === 'public_brief' ? '사법 · 제도 요약' : '사건 · 판결 요약', 729, 256);
+          c.fillText(sceneType === 'public_brief' ? (isPolPoster ? '프로필 · 의정 요약' : '사법 · 제도 요약') : '사건 · 판결 요약', 729, 256);
           drawMiniIcon(c, 'news', 368, 232, 54);
         } else if (sceneType === 'sports_player') {
           // Sports stats scoreboard + performance chart + star badge
@@ -33317,6 +33334,8 @@ async function triggerRealPublish(payloadData = null) {
         setLastTopic: (t) => { lastRenderedTopic = t; },
         normalizeKoreanAcronyms,
         trimKoreanPhrase,
+        isPoliticalFigureTopic,
+        isPublicBriefTopic,
         getAdaptiveCardMeta,
         renderCoverPng,
         renderSummaryBentoPng,
@@ -33644,7 +33663,7 @@ async function triggerRealPublish(payloadData = null) {
         const instantScene = (() => {
           const sLow = safeTopic.toLowerCase();
           if (isIssueTopic) return 'social_issue';
-          if (/대법관|헌법재판관|사법부|국회의원|국회|청문회|국무총리|법무부|헌법재판소/.test(safeTopic)) return 'public_brief';
+          if (BlogEditorialImageStudio.isPublicBriefTopic(`${safeTopic} ${fullPreviewTitle}`)) return 'public_brief';
           if (isSportsInstant) return 'sports_player';
           if (/파킹/.test(safeTopic)) return 'parking_finance';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드|내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(sLow)) return 'policy_benefit';
@@ -33659,7 +33678,7 @@ async function triggerRealPublish(payloadData = null) {
         })();
         const instantCatBadge = (() => {
           if (instantScene === 'social_issue') return '사회 · 이슈 브리핑';
-          if (instantScene === 'public_brief') return '공공 · 사법 브리핑';
+          if (instantScene === 'public_brief') return BlogEditorialImageStudio.isPoliticalFigureTopic(`${safeTopic} ${fullPreviewTitle}`) ? '정치 · 인물 브리핑' : '공공 · 사법 브리핑';
           if (instantScene === 'sports_player') return '스포츠 · 기록 분석';
           if (instantScene === 'parking_finance' || instantScene === 'finance_asset') {
             if (/청년도약|청년미래/.test(safeTopic)) return '청년금융 · 정책';
@@ -42176,6 +42195,7 @@ function closeAllModals() {
                 <option value="health">🌿 건강·웰빙 테마</option>
                 <option value="travel">✈️ 여행·교통 테마</option>
                 <option value="ai_blog">🤖 AI·디지털 테마</option>
+                <option value="public_brief">🏛️ 공공·정치·인물 브리핑</option>
                 <option value="living">🌤️ 생활·날씨·노트 테마</option>
               </select>
             </div>
@@ -48560,6 +48580,7 @@ function closeAllModals() {
             <option value="health">🌿 건강 · 음식 · 웰빙</option>
             <option value="travel">✈️ 여행 · 항공 · 교통</option>
             <option value="ai_blog">🤖 AI · 코딩 · 블로그·생산성</option>
+            <option value="public_brief">🏛️ 공공 · 사법 · 정치 인물</option>
             <option value="living">🌤️ 날씨 · 살림 · 일반 노트</option>
           </select>
         </div>
