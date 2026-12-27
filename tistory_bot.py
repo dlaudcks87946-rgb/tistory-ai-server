@@ -913,6 +913,14 @@ class DatabaseManager:
                     "알림/푸시 주제 포스터 6패널은 알림 허용·집중 모드 해제·업데이트·재부팅 등 본문 기반 항목을 우선 사용하고 본문에 없는 저장공간/고객센터 문구 혼입을 차단하며, PC 항목은 desktop 아이콘을 우선 배정하고 썸네일 해시태그는 '~안 뜰' 같은 관형형 절단과 '비교 가이드' 단독 접미어를 방지함",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "대중교통·지하철·국내 당일치기 여행 썸네일·포스터 '운전·규정' 및 ₩·자동차 아이콘 오매칭",
+                    "대중교통 여행 글 제목·본문의 '대중교통' 속 '교통' 부분 문자열 때문에 썸네일·포스터 상단이 'TRAFFIC RULE'·'운전·규정 핵심'·car_coin(₩) 아이콘으로 오분류되고, 도보·대중교통·여유 속도 항목에 자동차(car)·동전차(car_coin) 아이콘과 '힐링·드라이브' 문구가 노출됨",
+                    "썸네일·포스터의 교통법규 분기에서 '대중교통/지하철/전철/뚜벅이' 문맥은 제외하고 '대중교통 · 나들이' 배지·풍경 일러스트를 사용하며, 비용·과태료·할인 맥락이 없는 일반 대중교통 여행 항목에는 car_coin(₩)이나 car 아이콘 대신 phone/clock/sun/check 아이콘을 배치",
+                    "운전 · 규정 핵심,TRAFFIC RULE",
+                    "travel"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6483,7 +6491,7 @@ class InfographicPosterDataEngine:
         is_robot_or_ramp = any(w in t_clean for w in ["청소기", "로봇", "바퀴", "헛둠", "문턱", "경사", "경사로", "경사판", "단차", "자전거", "킥보드"])
         is_fin_car_ctx = (
             scene_type in ("parking_finance", "finance_asset", "policy_benefit")
-            or any(w in t_clean for w in ["비용", "요금", "과태료", "범칙금", "통행료", "주유비", "할인", "환급", "보험", "파킹", "마일리지", "블랙박스", "블박", "대중교통", "버스", "지하철", "gtx", "출퇴근"])
+            or any(w in t_clean for w in ["비용", "요금", "운임", "과태료", "범칙금", "통행료", "주유비", "할인", "환급", "보험", "파킹", "마일리지", "블랙박스", "블박", "교통비", "정기권", "패스", "결제"])
         )
         semantic_rules = [
             (["징역", "선고", "판결", "재판", "법원", "형량", "유죄", "무죄", "실형", "항소", "기소", "집행유예", "법률", "제도"], "gavel", {"gavel", "book", "shield"}),
@@ -6491,11 +6499,13 @@ class InfographicPosterDataEngine:
             (["부상", "징계", "퇴장", "결장", "교체", "이탈", "누명", "피해", "사망", "비극", "경고", "위험", "주의", "긴급", "범죄", "피싱", "사기", "금지", "불가", "압수", "폐기"], "alarm", {"alarm", "shield", "gavel", "news"}),
             (["타율", "홈런", "타격", "투구", "성적", "기록", "지표", "득점", "승률", "출루", "장타", "선발", "스탯", "컨택", "야구", "축구", "농구", "배구"], "chart", {"chart", "star", "check", "calendar"}),
             (["바퀴", "헛둠", "경사로", "경사판", "문턱", "단차", "등반", "라이다", "센서"] + (["주행"] if (scene_type == "shopping_living" or is_robot_or_ramp) else []), "gear", {"gear", "shield", "check"}),
-            (["블랙박스", "블박", "마일리지", "버스", "지하철", "대중교통", "gtx", "출퇴근", "교통"] + (["자동차", "차량", "운전", "주차", "드라이브", "주행"] if is_fin_car_ctx else []), "car_coin", {"car_coin", "car", "shield", "clock", "wallet"}),
+            (["블랙박스", "블박", "마일리지"] + (["버스", "지하철", "대중교통", "gtx", "출퇴근", "교통", "자동차", "차량", "운전", "주차", "드라이브", "주행"] if is_fin_car_ctx else []), "car_coin", {"car_coin", "car", "shield", "clock", "wallet"}),
+            (["도보", "걷기", "걸어서", "역세권", "산책로"], "sun", {"sun", "clock", "heart", "check", "star"}),
+            (["버스", "지하철", "대중교통", "전철", "배차", "막차", "노선"], "phone" if any(w in t_clean for w in ["앱", "실시간", "조회", "예매"]) else "clock", {"phone", "clock", "calendar", "check"}),
             (["드라이브", "자차", "렌터카", "주차", "자동차", "차량", "운전"] + (["주행"] if (scene_type != "shopping_living" and not is_robot_or_ramp) else []), "car", {"car", "clock", "shield", "check"}),
             (["여권 스캔", "여권 정보", "여권 사진", "여권 사본", "여권 확인", "여권 유효", "여권 갱신", "여권 발급"], "book", {"book", "shield", "check"}),
             (["항공", "비행", "공항", "수하물", "해외", "기내", "탑승", "출국", "면세"], "plane", {"plane", "calendar", "clock"}),
-            (["도로", "정체", "출발", "동선", "거리", "근교", "당일치기"] + (["이동"] if scene_type == "travel_trip" else []), "clock", {"clock", "car", "calendar", "check", "star"}),
+            (["도로", "정체", "출발", "동선", "거리", "근교", "당일치기"] + (["이동"] if scene_type == "travel_trip" else []), "clock", {"clock", "car", "calendar", "check", "star"} if any(w in t_clean for w in ["드라이브", "자차", "렌터카", "주차", "자동차", "차량", "운전", "도로", "정체"]) else {"clock", "calendar", "check", "star", "sun"}),
             (["산책", "풍경", "수목원", "잣나무", "숲", "호수", "강변", "자연", "힐링", "나들이", "꽃", "노을"], "sun", {"sun", "heart", "star", "sparkle", "check"}),
             (["카페", "맛집", "음식", "간식", "핫도그", "예술", "전시", "미술관", "갤러리", "명소", "코스"], "star", {"star", "sparkle", "heart", "check", "book"}),
             (["메뉴", "접속", "홈택스", "정부24", "복지로", "위택스", "누리집", "홈페이지", "웹사이트", "포털", "민원신고", "온라인 신청", "경정청구"], "desktop", {"desktop", "check", "gear", "phone"}),
@@ -6540,13 +6550,13 @@ class InfographicPosterDataEngine:
             return cur if cur in {"home", "shield", "money"} else "home"
         # 비금융·비정책 주제에서 항목 텍스트에 돈/금융/교통 키워드가 없으면 ₩ 금융 아이콘(money/bank/wallet/car_coin) 잔존 차단
         finance_icons = {"money", "hand_money", "bank", "wallet", "car_coin"}
-        fin_kw_list = ["비용", "금리", "이자", "통장", "예금", "적금", "대출", "환급", "할인", "요금", "가격", "원금", "만원", "금액", "지출", "절약", "수수료", "결제", "카드", "세금", "보험료", "교통", "버스", "지하철"]
+        fin_kw_list = ["비용", "금리", "이자", "통장", "예금", "적금", "대출", "환급", "할인", "요금", "운임", "가격", "원금", "만원", "금액", "지출", "절약", "수수료", "결제", "카드", "세금", "보험료", "교통비", "과태료", "범칙금", "통행료"]
         if scene_type != "travel_trip":
-            fin_kw_list += ["차량", "자동차"]
+            fin_kw_list += ["차량", "자동차", "교통", "버스", "지하철"]
         has_fin_kw = any(k in t_clean for k in fin_kw_list)
         if cur in finance_icons and scene_type not in ("parking_finance", "finance_asset", "policy_benefit") and not has_fin_kw:
             if cur == "car_coin" and scene_type == "travel_trip":
-                return "car"
+                return "car" if any(w in t_clean for w in ["드라이브", "자차", "렌터카", "주차", "자동차", "차량", "운전"]) else "clock"
             return "check" if scene_type != "social_issue" else "news"
         # 건강/생활·가전 주제에서 엉뚱한 아이콘(mic/phone/desktop/plane/car_coin/gavel/news) 오매칭 차단
         if scene_type == "health_wellness" and cur in {"phone", "desktop", "plane", "car_coin", "gavel", "news", "mic"}:
@@ -6866,6 +6876,15 @@ class InfographicPosterDataEngine:
 
         # panel3 cols 아이콘 의미 교정 및 동일 아이콘 반복 방지 (2개 이상 중복 시에도 다양화)
         is_appliance_topic = any(w in (topic or "").lower() for w in ["음식물처리기", "음식물 처리기", "제습기", "세탁기", "건조기", "에어컨", "청소기", "로봇청소기", "공기청정기", "가습기", "냉장고", "식기세척기", "가전", "미닉스"])
+        drive_blob = f"{topic or ''} {plain_text[:400]}".lower()
+        is_driving_topic = any(w in drive_blob for w in ["드라이브", "자차", "렌터카", "주차장", "자동차", "차량", "운전", "주정차"]) and "드라이브를 즐기지 않는" not in drive_blob
+        is_transit_trip = (
+            scene_type == "travel_trip"
+            and not is_flight_topic
+            and not is_rail_topic
+            and not is_driving_topic
+            and any(w in f"{topic or ''} {plain_text[:500]}".lower() for w in ["대중교통", "지하철", "전철", "뚜벅이", "도보"])
+        )
         p3 = poster.get("panel3")
         if isinstance(p3, dict):
             if isinstance(p3.get("title"), str):
@@ -6908,7 +6927,7 @@ class InfographicPosterDataEngine:
             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                 p3_pool = ["shield", "check", "money", "wallet", "calendar", "bank", "chart", "phone"]
             elif scene_type == "travel_trip":
-                p3_pool = ["plane", "shield", "check", "alarm", "clock", "calendar"] if is_flight_topic else ["sun", "car", "star", "clock", "check", "heart", "calendar"]
+                p3_pool = ["plane", "shield", "check", "alarm", "clock", "calendar"] if is_flight_topic else (["sun", "car", "star", "clock", "check", "heart", "calendar"] if is_driving_topic else ["sun", "clock", "star", "heart", "check", "calendar"])
             elif scene_type == "weather_daily":
                 p3_pool = ["sun", "calendar", "clock", "check", "shield"]
             elif is_appliance_topic:
@@ -6921,6 +6940,8 @@ class InfographicPosterDataEngine:
                     chosen = cls._pick_semantic_icon(blob, col.get("icon", ""), scene_type, is_pc_topic=is_pc_topic)
                     if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
                         chosen = "star"
+                    if scene_type == "travel_trip" and not is_driving_topic and chosen in ("car", "car_coin") and not any(w in blob for w in ["드라이브", "자차", "렌터카", "주차", "자동차", "차량", "운전"]):
+                        chosen = "phone" if any(w in blob for w in ["앱", "실시간"]) else "clock"
                     has_mobile_kw = any(w in blob for w in ["앱", "모바일", "스마트폰", "휴대폰", "전화", "문자", "인증"])
                     if chosen in used_p3_icons:
                         for cand in p3_pool:
@@ -6943,6 +6964,8 @@ class InfographicPosterDataEngine:
                         chosen = cls._pick_semantic_icon(blob, it.get("icon", ""), scene_type, is_pc_topic=is_pc_topic)
                         if scene_type == "travel_trip" and not is_flight_topic and chosen == "plane":
                             chosen = "clock"
+                        if scene_type == "travel_trip" and not is_driving_topic and chosen in ("car", "car_coin") and not any(w in blob for w in ["드라이브", "자차", "렌터카", "주차", "자동차", "차량", "운전"]):
+                            chosen = "phone" if any(w in blob for w in ["앱", "실시간"]) else "clock"
                         if chosen in used_p4_icons:
                             if scene_type == "social_issue":
                                 alt_pool = ["news", "alarm", "gavel", "shield", "book"]
@@ -6955,7 +6978,7 @@ class InfographicPosterDataEngine:
                             elif scene_type in ("parking_finance", "finance_asset", "policy_benefit"):
                                 alt_pool = ["check", "money", "wallet", "bank", "calendar", "shield", "phone", "star"]
                             elif scene_type == "travel_trip":
-                                alt_pool = ["plane", "shield", "check", "clock", "alarm", "book", "star", "calendar"] if is_flight_topic else ["car", "clock", "star", "sun", "check", "heart", "shield", "calendar"]
+                                alt_pool = ["plane", "shield", "check", "clock", "alarm", "book", "star", "calendar"] if is_flight_topic else (["car", "clock", "star", "sun", "check", "heart", "shield", "calendar"] if is_driving_topic else ["clock", "sun", "star", "heart", "check", "calendar", "shield", "book"])
                             elif scene_type == "weather_daily":
                                 alt_pool = ["sun", "calendar", "clock", "check", "shield", "book", "star"]
                             elif is_appliance_topic:
@@ -7093,7 +7116,11 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["영업시간·브레이크타임", "정기 휴무일 사전 체크", "전용 주차장·발렛 여부", "대기·예약 가능 확인"]
                 elif scene_type == "travel_trip":
                     p6["list_title"] = "출발 전 체크"
-                    p6["bullets"] = ["실시간 도로·교통 확인", "주차장 위치·요금 점검", "영업시간·휴무일 체크", "우천 시 실내 대체 코스"]
+                    p6["bullets"] = (
+                        ["지하철·버스 노선 확인", "역세권 도보 동선 체크", "주말 배차 간격 확인", "막차 시간 사전 점검"]
+                        if is_transit_trip
+                        else ["실시간 도로·교통 확인", "주차장 위치·요금 점검", "영업시간·휴무일 체크", "우천 시 실내 대체 코스"]
+                    )
                 elif scene_type == "weather_daily":
                     p6["list_title"] = "외출 전 체크"
                     p6["bullets"] = ["기상청 최신 예보 확인", "시간대별 강수·기온 체크", "일교차 대비 겉옷 준비", "미세먼지·자외선 점검"]
@@ -7200,7 +7227,11 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["영업시간·브레이크타임", "정기 휴무일 사전 체크", "전용 주차장·발렛 여부", "대기·예약 가능 확인"]
                 elif scene_type == "travel_trip":
                     p6["list_title"] = "출발 전 체크"
-                    p6["bullets"] = ["실시간 도로·교통 확인", "주차장 위치·요금 점검", "영업시간·휴무일 체크", "우천 시 실내 대체 코스"]
+                    p6["bullets"] = (
+                        ["지하철·버스 노선 확인", "역세권 도보 동선 체크", "주말 배차 간격 확인", "막차 시간 사전 점검"]
+                        if is_transit_trip
+                        else ["실시간 도로·교통 확인", "주차장 위치·요금 점검", "영업시간·휴무일 체크", "우천 시 실내 대체 코스"]
+                    )
                 elif scene_type == "weather_daily":
                     p6["list_title"] = "외출 전 체크"
                     p6["bullets"] = ["기상청 최신 예보 확인", "시간대별 강수·기온 체크", "일교차 대비 겉옷 준비", "미세먼지·자외선 점검"]
@@ -7900,7 +7931,14 @@ class InfographicPosterDataEngine:
   * 드라이브·당일치기 나들이 글이 아닌 기차·버스·승차권 이용/좌석/운임 비교 글입니다! **절대로** `힐링`, `드라이브`, `당일치기`, `주말 나들이`, `주차장`, `항공사` 문구를 넣지 마세요!
   * `panel6`는 안전과 무관한 글이므로 `안전·핵심 기준 확인` 대신 `예매 전 마지막 체크` 같은 제목을 쓰고, `panel4`의 선택 기준을 그대로 복사하지 말고 `공식 예매 앱 확인`, `할인·마일리지`, `좌석 위치 지정`, `변경·취소 수수료` 등 예매 실전 팁으로 작성하세요."""
         elif scene_type == "travel_trip" and not any(w in clean_topic for w in ["비행", "항공", "기내", "수하물", "공항", "여권", "출국", "탑승", "해외", "면세"]):
-            scene_extra_guide = """
+            is_transit_only = any(w in (clean_topic + " " + clean_title) for w in ["대중교통", "지하철", "전철", "뚜벅이"]) and not any(w in clean_topic for w in ["드라이브", "자차", "렌터카"])
+            if is_transit_only:
+                scene_extra_guide = """
+- **[국내 대중교통 여행·나들이 전용 지침]**:
+  * 비행기·공항 글도 아니고 자차 드라이브 글도 아닌 **대중교통(지하철·버스·도보) 당일치기/나들이 글**입니다!
+  * **절대로** `plane`·`car_coin`(₩ 동전차)·`car` 아이콘이나 `항공사`, `여권`, `운전·규정`, `주차장`, `드라이브 코스` 문구를 넣지 말고 `지하철·버스 노선`, `배차 간격`, `역세권 도보`, `막차 시간`, `clock`/`phone`/`sun`/`calendar` 아이콘만 사용하세요!"""
+            else:
+                scene_extra_guide = """
 - **[국내 여행·드라이브·나들이 전용 지침]**:
   * 비행기·공항·기내·여권 관련 글이 아닌 국내 여행·당일치기·드라이브 글입니다! **절대로** `plane` 아이콘이나 `항공사`, `운항`, `여권`, `반입 제한` 같은 항공/해외여행 문구를 넣지 말고 `주말 나들이`, `차량 이동`, `주차장`, `산책·맛집`, `운영시간` 등 본문에 맞는 국내 여행 문구만 작성하세요!"""
 
@@ -8150,6 +8188,11 @@ class HourlySelfResearchEngine:
             if leaked_drive:
                 score -= 20
                 issues.append(f"열차·교통 비교 포스터에 엉뚱한 드라이브/나들이 문구 혼입: {', '.join(leaked_drive)}")
+        if expected_scene == "travel_trip" and any(w in (topic + " " + title).lower() for w in ["대중교통", "지하철", "전철", "뚜벅이"]) and not any(w in (topic or "").lower() for w in ["드라이브", "자차", "렌터카", "주차", "운전", "면허"]):
+            leaked_rule_words = [w for w in ["운전 · 규정", "TRAFFIC RULE", "힐링 · 드라이브"] if w in poster_text_blob]
+            if leaked_rule_words:
+                score -= 20
+                issues.append(f"대중교통 여행 포스터에 부적절한 운전/드라이브 문구 혼입: {', '.join(leaked_rule_words)}")
         if expected_scene != "travel_trip":
             leaked_travel = [w for w in ["여행 · 나들이", "힐링 · 드라이브", "주말 나들이"] if w in poster_text_blob]
             if leaked_travel:
@@ -8180,7 +8223,10 @@ class HourlySelfResearchEngine:
             for it in ((poster.get("panel3") or {}).get("cols") or []) + ((poster.get("panel4") or {}).get("grid") or []):
                 if isinstance(it, dict) and str(it.get("icon") or "").lower() in fin_icons:
                     it_txt = f"{it.get('header', '')} {it.get('title', '')} {it.get('desc', '')}"
-                    if not any(k in it_txt for k in ["비용", "금리", "통장", "환급", "할인", "요금", "가격", "절약", "결제", "카드", "세금", "차량", "자동차", "교통"]):
+                    allowed_fin_words = ["비용", "금리", "통장", "환급", "할인", "요금", "운임", "가격", "절약", "결제", "카드", "세금", "교통비", "과태료"]
+                    if expected_scene != "travel_trip":
+                        allowed_fin_words += ["차량", "자동차", "교통"]
+                    if not any(k in it_txt for k in allowed_fin_words):
                         fin_items.append(f"{it.get('header') or it.get('title')}({it.get('icon')})")
             if fin_items:
                 score -= 12

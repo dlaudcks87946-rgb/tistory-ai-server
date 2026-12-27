@@ -30484,7 +30484,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)?\s*(?:포인트|부분|사항|곳|구간|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|(?:직접|미리)\s*(?:챙겨|써|해|알아)보면서\s*(?:알아둔|정리한|익힌)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|소소한|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)?\s*(?:포인트|부분|사항|곳|구간|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|(?:직접|미리)\s*(?:챙겨|써|해|알아)보면서\s*(?:알아둔|정리한|익힌)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|소소한|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|핫한|인기\s*있는|떠오르는|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -31144,7 +31144,8 @@ async function triggerRealPublish(payloadData = null) {
           const isTravelSim = /로밍|와이파이\s*도시락|포켓와이파이/.test(tLower) || (/이심|esim|유심|usim/.test(tLower) && /해외|여행|공항|출국|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩/.test(tLower) && !/알뜰폰|번호이동|자급제|셀프\s*개통/.test(tLower));
           const isFlightTravel = !isTravelSim && /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|교토|삿포로|오키나와|베트남|다낭|나트랑|태국|방콕|대만|타이베이|유럽|미국|괌|사이판|발리|싱가포르|홍콩/.test(tLower);
           const isRailMobility = !isTravelSim && !isFlightTravel && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실|운임/.test(tLower);
-          const isTrafficRule = !isTravelSim && !isFlightTravel && !isRailMobility && /주정차|운전|면허|단속|과태료|교통/.test(tLower);
+          const isPublicTransitTrip = !isTravelSim && !isFlightTravel && !isRailMobility && /대중교통|지하철|전철|뚜벅이|도보\s*여행/.test(tLower) && !/주정차|운전면허|면허\s*갱신|음주운전|단속|과태료|범칙금|교통법규|교통위반/.test(tLower);
+          const isTrafficRule = !isTravelSim && !isFlightTravel && !isRailMobility && !isPublicTransitTrip && /주정차|운전면허|면허\s*갱신|음주운전|단속|과태료|범칙금|교통법규|교통위반|교통사고|도로교통|(?:^|\s)운전(?:\s|$|규정|주의|수칙|요령|법규)|(?:^|\s)면허(?:\s|$|증|갱신|취소|정지)/.test(tLower);
           if (isTravelSim) {
             // Travel eSIM / USIM / Roaming Comparison Card
             c.save();
@@ -31322,9 +31323,10 @@ async function triggerRealPublish(payloadData = null) {
             });
 
             // Clean route & course summary lines below postcard image
-            rrect(c, -134, 42, 110, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            const isDriveTrip = /드라이브|자차|렌터카|자동차\s*여행/.test(tLower);
+            rrect(c, -134, 42, 118, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
             c.fillStyle = '#1D4ED8'; c.font = '800 12px Pretendard, sans-serif'; c.textAlign = 'center';
-            c.fillText('힐링 · 드라이브', -79, 58);
+            c.fillText(isPublicTransitTrip ? '대중교통 · 나들이' : (isDriveTrip ? '힐링 · 드라이브' : '국내 여행 · 나들이'), -75, 58);
             rrect(c, -134, 80, 180, 10, 5); c.fillStyle = '#CBD5E1'; c.fill();
             rrect(c, -134, 98, 130, 8, 4); c.fillStyle = '#E2E8F0'; c.fill();
 
@@ -32701,7 +32703,8 @@ async function triggerRealPublish(payloadData = null) {
           const isTravelSimScene = /로밍|와이파이\s*도시락|포켓와이파이/i.test(sceneText) || (/이심|esim|유심|usim/i.test(sceneText) && /해외|여행|공항|출국|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩/i.test(sceneText) && !/알뜰폰|번호이동|자급제|셀프\s*개통/.test(sceneText));
           const isFlightScene = !isTravelSimScene && /비행기|항공|기내|수하물|공항|여권|출국|탑승|해외|면세|일본|오사카|도쿄|후쿠오카|베트남|태국|대만|유럽|미국|괌|발리|싱가포르|홍콩/.test(sceneText);
           const isRailScene = !isTravelSimScene && !isFlightScene && /ktx|srt|기차|열차|철도|새마을호|무궁화호|itx|고속버스|시외버스|승차권|특실|일반실/i.test(sceneText);
-          const isTrafficScene = !isTravelSimScene && !isFlightScene && !isRailScene && /주정차|운전|면허|단속|교통/i.test(sceneText);
+          const isPublicTransitScene = !isTravelSimScene && !isFlightScene && !isRailScene && /대중교통|지하철|전철|뚜벅이/i.test(sceneText) && !/주정차|운전면허|면허\s*갱신|음주운전|단속|과태료|범칙금|교통법규|교통위반/i.test(sceneText);
+          const isTrafficScene = !isTravelSimScene && !isFlightScene && !isRailScene && !isPublicTransitScene && /주정차|운전면허|면허\s*갱신|음주운전|단속|과태료|범칙금|교통법규|교통위반|교통사고|도로교통|(?:^|\s)운전(?:\s|$|규정|주의|수칙|요령|법규)|(?:^|\s)면허(?:\s|$|증|갱신|취소|정지)/i.test(sceneText);
           if (isTravelSimScene) {
             c.fillStyle = '#FFFFFF'; rrect(c, 376, 120, 236, 166, 20); c.fill(); c.stroke();
             c.fillStyle = '#0284C7'; rrect(c, 376, 120, 236, 38, 20); c.fill(); c.stroke();
@@ -32777,8 +32780,9 @@ async function triggerRealPublish(payloadData = null) {
             c.beginPath(); c.moveTo(396, 218); c.quadraticCurveTo(462, 162, 528, 218); c.closePath(); c.fill();
             c.fillStyle = '#10B981';
             c.beginPath(); c.moveTo(476, 218); c.quadraticCurveTo(542, 152, 592, 218); c.closePath(); c.fill();
+            const isDriveScene = /드라이브|자차|렌터카|자동차\s*여행/i.test(sceneText);
             c.fillStyle = '#2563EB'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-            c.fillText('힐링 · 드라이브 코스', 494, 254);
+            c.fillText(isPublicTransitScene ? '대중교통 · 나들이 코스' : (isDriveScene ? '힐링 · 드라이브 코스' : '국내 여행 · 나들이 코스'), 494, 254);
             c.fillStyle = '#EFF6FF'; rrect(c, 634, 134, 182, 146, 20); c.fill(); c.stroke();
             drawMiniIcon(c, 'sun', 725, 192, 66);
             c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif';
@@ -33829,7 +33833,9 @@ async function triggerRealPublish(payloadData = null) {
                 : (instantScene === 'travel_trip' && isRailTravel
                   ? ['공식 예매 앱 확인', '할인·마일리지 적용', '좌석 위치 미리 지정', '변경·취소 수수료']
                   : (instantScene === 'travel_trip' && !isFlightTravel
-                    ? ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인']
+                    ? ((/대중교통|지하철|전철|뚜벅이/i.test(`${safeTopic} ${fullPreviewTitle}`) && !/드라이브|자차|렌터카/.test(safeTopic))
+                      ? ['지하철·버스 노선 확인', '역세권 도보 동선 체크', '주말 배차 간격 확인', '막차 시간 사전 점검']
+                      : ['오전 이른 출발', '주차장 위치 확인', '실내 대체 코스', '운영·휴무일 확인'])
                     : (isApplianceInstant
                       ? ['정품·호환 부품 확인', '권장 교체·세척 주기', '전원 분리 후 관리', '공식 고객센터 안내']
                       : (isStorageLivingInstant
