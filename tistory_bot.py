@@ -860,7 +860,7 @@ class DatabaseManager:
                 ),
                 (
                     "image_mismatch",
-                    "손목터널증후군·거북목 등 건강/인체공학 글 생활(커피잔) 오분류 및 스마트폰 아이콘 혼입",
+                    "손목터널증후군·거북목·일자목·디스크·자세교정",
                     "손목터널증후군 방지 마우스·거북목 등 건강·인체공학 주제가 health 도메인에서 누락되어 1번 썸네일에 생활(SMART LIFE GUIDE)·커피잔 일러스트가 그려지고 포스터 상단 배지가 '생활 · 핵심정리'로 출력되며, '버튼 설정' 항목에 스마트폰(phone) 아이콘이 섞여 들어감",
                     "손목·터널증후군·거북목·일자목·디스크·허리·관절·교정 등 인체공학·통증 예방 키워드를 건강(health/health_wellness) 도메인으로 분류하고, 비모바일 주제의 '버튼·설정' 항목에는 스마트폰 아이콘(phone) 대신 기어(gear)·체크(check) 아이콘을 배치",
                     "SMART LIFE GUIDE,생활 · 핵심정리",
@@ -868,24 +868,36 @@ class DatabaseManager:
                 ),
                 (
                     "image_mismatch",
-                    "증권·주식·목표가·리포트·반도체 종목 주제의 생활(커피잔) 오분류 및 예적금 문구 혼입",
+                    "증권·주식·주가·목표가·코스피·반도체·ETF",
                     "증권·주가·목표가·리포트·코스피·반도체 종목 주제가 finance 도메인에서 누락되어 1번 썸네일에 생활(SMART LIFE GUIDE)·커피잔 일러스트가 그려지고 포스터 상단 배지가 '생활 · 핵심정리'로 출력되거나 'BENEFIT CARD'·'금리·혜택 비교'가 혼입됨",
                     "증권·주식·주가·목표가·코스피·나스닥·ETF·리포트·반도체 종목 등 증시/투자 주제는 반드시 finance(finance_asset) 도메인으로 분류하고 'STOCK & MARKET BRIEF'·'증권 · 종목 분석' 배지와 주식 차트 일러스트를 사용하며, 'BENEFIT CARD'·'금리 · 혜택 비교'·'우대조건' 같은 예적금/카드 문구는 절대 넣지 않음",
                     "SMART LIFE GUIDE,생활 · 핵심정리,BENEFIT CARD,금리 · 혜택 비교",
                     "finance"
+                ),
+                (
+                    "image_mismatch",
+                    "썸네일 해시태그 서술격 연결어미 절단(#윈도우11 꿀팁이자)",
+                    "소제목 '윈도우11 꿀팁이자 불필요한 아이콘 숨기기'가 '#윈도우11 꿀팁이자'처럼 서술격 연결어미('~이자/~이며/~이면서')에서 잘려 썸네일 해시태그로 노출됨",
+                    "썸네일 해시태그 추출 시 '~이자/~이며/~이면서/~이므로/~이라서' 앞의 수식 훅을 버리고 뒤의 실질 명사구('불필요한 아이콘 숨기기' 등)를 우선 선택하며, 절단 말미가 서술격 연결어미로 끝나지 않도록 차단함",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
-                # 기존 DB에도 1번 규칙의 과도한 finance 고정 해제 및 KTX 특실 수면안대·귀마개 모순 규칙 갱신
+                # 기존 DB에도 1번 규칙의 과도한 finance 고정 해제, KTX 특실 모순 규칙 갱신 및 오답노트 topic 메타어('스마트폰' 등) 정제
                 try:
                     ktx_new_rule = "KTX 특실 서비스는 현재 공식 제공 품목(생수, 견과류·쿠키 간식 키트, 물티슈 등 열차·시점별 구성 변동 가능)만 안내하고 '눈 마사지기 대여'나 '수면 안대·귀마개 제공'은 절대 지어내지 않음"
                     ktx_new_avoid = "눈 마사지기 대여,수면 안대,귀마개"
                     if eng == "postgresql":
                         cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
                         cur.execute("UPDATE ai_mistake_notebook SET correct_rule = %s, avoid_words = %s WHERE topic LIKE 'KTX 특실%'", (ktx_new_rule, ktx_new_avoid))
+                        cur.execute("UPDATE ai_mistake_notebook SET topic = '손목터널증후군·거북목·일자목·디스크·자세교정' WHERE preferred_domain = 'health' AND topic LIKE '%스마트폰%'")
+                        cur.execute("UPDATE ai_mistake_notebook SET topic = '증권·주식·주가·목표가·코스피·반도체·ETF' WHERE preferred_domain = 'finance' AND topic LIKE '%커피잔%'")
                     else:
                         cur.execute("UPDATE ai_mistake_notebook SET preferred_domain = '' WHERE wrong_pattern LIKE 'TOP 5%' AND preferred_domain = 'finance'")
                         cur.execute("UPDATE ai_mistake_notebook SET correct_rule = ?, avoid_words = ? WHERE topic LIKE 'KTX 특실%'", (ktx_new_rule, ktx_new_avoid))
+                        cur.execute("UPDATE ai_mistake_notebook SET topic = '손목터널증후군·거북목·일자목·디스크·자세교정' WHERE preferred_domain = 'health' AND topic LIKE '%스마트폰%'")
+                        cur.execute("UPDATE ai_mistake_notebook SET topic = '증권·주식·주가·목표가·코스피·반도체·ETF' WHERE preferred_domain = 'finance' AND topic LIKE '%커피잔%'")
                 except Exception:
                     pass
                 for cat, top, wrong, rule, avoid, dom in defaults[5:]:

@@ -30327,6 +30327,7 @@ async function triggerRealPublish(payloadData = null) {
           if (truncated && /[가-힣]+(?:적|적인)$/.test(w)) return true;
           if (truncated && !genuineHanNouns.test(w) && /[가-힣]{2,}(?:한|된|진|운)$/.test(w) && /(?:억울한|치밀한|계획한|엄중한|심각한|씌워진|가혹한|무거운|안타까운|끔찍한)$/.test(w)) return true;
           if (truncated && !genuineGoNouns.test(w) && /[가-힣]{2,}고$/.test(w)) return true;
+          if (truncated && !/^(?:무|고|저|선|후|연|월|일|단리|복리|연체|대출|예금|적금|할부|차액|지연|신용|카드|미납|초과|중도|추가|법정|약정|실질|명목|산정|발생|수입|지급|기본|우대|보통|만기|세전|세후)?이자$/.test(w) && /[가-힣]{2,}(?:이자|이며|이면서|이므로|이라서|이거나)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:아야|어야|여야)$/.test(w)) return true;
           if (truncated && /[가-힣]+(?:해서|하여|하며|하고|돼서|되서|하면|되면|인데|는데|지만|거나|도록|하게|되게|있게|없게|날리게|만들게|받게|줄게|보게|면서|씌워|노리고)$/.test(w)) return true;
           if (truncated && (/[가-힣]+를$/.test(w) || (/[가-힣]+을$/.test(w) && !genuineEulNouns.test(w)))) return true;
@@ -30590,6 +30591,17 @@ async function triggerRealPublish(payloadData = null) {
           }
         }
         if (s.length > maxChars) {
+          const copulaHookM = s.match(/^(.+?)\s+([가-힣]{2,}(?:이자|이며|이면서))\s+(.+)$/);
+          if (copulaHookM) {
+            const hookWord = copulaHookM[2];
+            const hookTail = copulaHookM[3].trim();
+            const isInterestNoun = /^(?:무|고|저|선|후|연|월|일|단리|복리|연체|대출|예금|적금|할부|차액|지연|신용|카드|미납|초과|중도|추가|법정|약정|실질|명목|산정|발생|수입|지급|기본|우대|보통|만기|세전|세후)?이자$/.test(hookWord);
+            if (!isInterestNoun && hookTail.replace(/\s+/g, '').length >= 4) {
+              s = hookTail;
+            }
+          }
+        }
+        if (s.length > maxChars) {
           const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|아끼는|절약하는|지키는|살리는|키우는|모르는|궁금해하는|챙기는|날리는|만드는|피하는|막는|막히는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|놓치는|착각하는|헷갈리는|궁금한|설치하는|선택하는|구매하는|구입하는|사용하는|활용하는|벗겨내는|없애는|지우는|씻어내는|닦아내는|풀어내는|잡아주는|막아주는|높여주는|줄여주는|바꿔주는|채워주는|지켜주는|챙겨주는|해결하는|알아둘|챙겨둘|기억해둘|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와|세\s*가지|두\s*가지|네\s*가지|다섯\s*가지)?\s*/g;
           let m, bestTail = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
@@ -30688,16 +30700,24 @@ async function triggerRealPublish(payloadData = null) {
           '추천', '비교', '순위', '인기', '인기순위', '최신', '포스터', '썸네일', '리뷰', '정리', '요약', '방법', '가이드',
           '국내', '해외', '일반', '공통', '비금융', '통신', '기록', '통계', '생활', '절약', '오류', '해결', '설정',
           '꿀팁', '핵심', '이슈', '정책', '금융', '가전', '건강', '여행', '코스', '모바일', '스마트', '디지털',
-          '체크', '안내', '확인', '조회', '활용', '주의', '관리', '사용', '선택'
+          '체크', '안내', '확인', '조회', '활용', '주의', '관리', '사용', '선택',
+          '스마트폰', '아이콘', '혼입', '오분류', '오매칭', '누락', '배지', '배너', '일러스트', '문구', '텍스트',
+          '라벨', '해시태그', '절단', '중복', '출력', '노출', '제목', '부제목', '패널', '커피잔', '차트', '버튼',
+          '스토어', '동전', '예적금', '질문형', '단일', '관형어', '주제', '주제의', '본문', '단어', '인체공학'
         ]);
+        const hasHealthSignal = /식도염|역류|베개|위산|속쓰림|혈당|당뇨|영양제|비타민|오메가|유산균|다이어트|수면|불면증|관절|혈압|거북목|일자목|스트레칭|체형|디스크|허리|손목|터널증후군|증후군|통증|근육|운동|교정|치아|잇몸|안구건조|시력|건강|질병|병원|약물|피로/.test(t);
+        const hasPhoneSignal = /갤럭시|아이폰|통화|녹음|음질|배터리|카톡|카카오톡|스마트폰|애플워치|맥북|블루투스|저장공간|에어팟|이어폰|버즈|헤드폰|스피커|아이패드|태블릿|노트북|컴퓨터|윈도우|안드로이드|ios|와이파이|유튜브|인스타|크롬|어플|알뜰폰|번호이동|자급제|셀프개통|유심|통신사|요금제/.test(t);
         const isExplicitNonPhoneDomain = isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || isStockMarketTopic || isRailMobilityTopic || isTrafficRuleTopic || isApplianceTopic;
         try {
           const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
           for (const r of rules) {
             if (r && r.category === 'image_mismatch' && r.preferred_domain && DOMAIN_META[r.preferred_domain] && r.topic) {
               if (r.preferred_domain === 'phone' && isExplicitNonPhoneDomain) continue;
-              if (r.preferred_domain === 'living' && (isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic)) continue;
-              const toks = r.topic.toLowerCase().split(/[\s,·/|]+/).filter(w => w.length >= 2 && !genericStopToks.has(w));
+              if (r.preferred_domain === 'living' && (isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || hasPhoneSignal || hasHealthSignal || isStockMarketTopic) && !isApplianceTopic) continue;
+              if (r.preferred_domain === 'health' && (!hasHealthSignal || (hasPhoneSignal && !/손목|터널증후군|거북목|일자목|건강|통증|교정/.test(t)))) continue;
+              if (r.preferred_domain === 'finance' && (hasPhoneSignal || hasHealthSignal) && !isStockMarketTopic && !/금리|대출|예금|적금|연금|파킹통장|카드|주식|증권|투자|etf|irp|cma/.test(t)) continue;
+              const cleanRuleTopic = r.topic.toLowerCase().replace(/\([^)]*\)/g, ' ');
+              const toks = cleanRuleTopic.split(/[\s,·/|]+/).filter(w => w.length >= 2 && !genericStopToks.has(w));
               const matchedToks = toks.filter(tok => t.includes(tok));
               const strongHit = matchedToks.some(tok => tok.length >= 3) || matchedToks.length >= 2 || (toks.length === 1 && matchedToks.length === 1);
               if (strongHit) {
