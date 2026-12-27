@@ -32480,15 +32480,15 @@ async function triggerRealPublish(payloadData = null) {
           c.font = '800 12px Pretendard, sans-serif'; c.fillText('PARKING', 525, 116);
           // Bankbook gate on right
           c.fillStyle = '#FFFFFF'; rrect(c, 624, 136, 206, 150, 18); c.fill(); c.stroke();
-          c.fillStyle = '#E2E8F0'; rrect(c, 646, 166, 162, 16, 6); c.fill();
+          c.fillStyle = '#E2E8F0'; rrect(c, 648, 158, 158, 14, 6); c.fill();
           c.fillStyle = '#1E293B';
           const gateRaw = (mainKeyword || '파킹통장').trim();
           const gateTxt = trimKoreanPhrase(gateRaw, 10) || gateRaw;
           c.textAlign = 'center';
-          fitTextLine(c, gateTxt, 727, 224, 178, gateTxt.length > 5 ? 21 : 26, 13, '900');
-          // Striped barrier bar
-          c.fillStyle = '#EF4444'; rrect(c, 558, 224, 96, 16, 4); c.fill(); c.stroke();
-          c.fillStyle = '#FFFFFF'; c.fillRect(574, 226, 14, 12); c.fillRect(606, 226, 14, 12);
+          fitTextLine(c, gateTxt, 730, 210, 168, gateTxt.length > 5 ? 20 : 25, 12.5, '900');
+          // Striped barrier bar (positioned cleanly below gate text and ending at gate left edge)
+          c.fillStyle = '#EF4444'; rrect(c, 550, 238, 80, 15, 4); c.fill(); c.stroke();
+          c.fillStyle = '#FFFFFF'; c.fillRect(564, 240, 13, 11); c.fillRect(594, 240, 13, 11);
           // Cute blue car carrying giant gold ₩ coin!
           c.fillStyle = '#FACC15';
           c.beginPath(); c.arc(434, 174, 46, 0, Math.PI * 2); c.fill(); c.stroke();
@@ -33001,9 +33001,18 @@ async function triggerRealPublish(payloadData = null) {
         // PANEL ② (Right Top): Crisp Shaded Mini Comparison Table
         // ============================================================
         const P2Y = 528;
-        drawPanelHeader(2, p.panel2?.title || '핵심 비교표', RX, P2Y, PW);
         const hdrs = (Array.isArray(p.panel2?.headers) && p.panel2.headers.length >= 3) ? p.panel2.headers : ['구분', '핵심 기준', '세부 내용'];
         const rows = (Array.isArray(p.panel2?.rows) && p.panel2.rows.length >= 1) ? p.panel2.rows.slice(0, 3) : [['특징', '기본 기준', '세부 조건']];
+        let p2TitleSafe = String(p.panel2?.title || '핵심 비교표').trim();
+        if (rows.length <= 3 && /(?:[4-9]\s*(?:곳|가지|대|선|개|종|종류)|(?:네|다섯|여섯|일곱)\s*(?:곳|가지)|(?:TOP|BEST)\s*[4-9])/i.test(p2TitleSafe)) {
+          p2TitleSafe = p2TitleSafe
+            .replace(/\s*(?:TOP|BEST)\s*[4-9]\s*/gi, ' 주요 ')
+            .replace(/\s*(?:[4-9]\s*(?:곳|가지|선|개|종|종류)|(?:네|다섯|여섯|일곱)\s*(?:곳|가지))\s*/g, ' 주요 ')
+            .replace(/\s*[4-9]\s*대\s*/g, ' 주요 ')
+            .replace(/\s{2,}/g, ' ')
+            .trim() || '핵심 비교표';
+        }
+        drawPanelHeader(2, p2TitleSafe, RX, P2Y, PW);
         const tY = P2Y + 62;
         const colWs = [132, 168, 192];
         const colXs = [RX, RX + 132, RX + 300];

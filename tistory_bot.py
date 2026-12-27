@@ -889,6 +889,22 @@ class DatabaseManager:
                     "의원·국회의원·의정활동·지역구·정당·장관·도지사·시장·청문회 등 정치/인물/공공 브리핑 주제는 반드시 public_brief 도메인으로 분류해 'POLITICS & PROFILE'·'정치 · 인물 브리핑' 배지와 브리핑 보드 일러스트를 사용하고, 커피잔·생활 핵심정리 배지는 절대 사용하지 않음",
                     "SMART LIFE GUIDE,생활 밀착 핵심 요약,생활 · 핵심정리",
                     "public_brief"
+                ),
+                (
+                    "image_mismatch",
+                    "파킹통장·수시입출금·CMA",
+                    "파킹통장 포스터 6패널 확인 항목에 '만기·해지 규정 점검'처럼 정기 예·적금 전용 문구가 혼입됨",
+                    "파킹통장·수시입출금·CMA 주제는 만기가 없으므로 '만기·해지' 문구 대신 '이자 지급일·정산 시간', '이체 수수료·출금 한도' 등 파킹통장 특화 점검 항목만 사용함",
+                    "",
+                    "finance"
+                ),
+                (
+                    "image_mismatch",
+                    "비교표·3칸 카드 제목과 실제 표시 개수 불일치",
+                    "포스터 2번 표(3행)나 3번 카드(3칸) 제목에 본문 제목을 그대로 따와 '5곳 비교'·'4가지 포인트'처럼 표시 개수와 다른 숫자가 노출됨",
+                    "포스터 2번 표(최대 3행)와 3번 카드(3칸) 제목에는 실제 표시 개수(3개 이하)보다 큰 숫자('4가지', '5곳', 'TOP 5' 등)를 절대 쓰지 말고 '주요 비교'·'핵심 기준'으로 정리함",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6812,6 +6828,15 @@ class InfographicPosterDataEngine:
                                 norm[col_i] = orig_cell[:14].strip() if (col_i == 0 and len(orig_cell) > 14 and " " not in orig_cell) else orig_cell
                     cleaned_rows.append(norm[:3])
             p2["rows"] = cleaned_rows
+        if isinstance(p2, dict) and isinstance(p2.get("title"), str):
+            p2_rows_cnt = len(p2.get("rows") or [])
+            p2_t = p2["title"].strip()
+            if p2_rows_cnt <= 3 and re.search(r"(?:[4-9]\s*(?:곳|가지|대|선|개|종|종류)|(?:네|다섯|여섯|일곱)\s*(?:곳|가지)|(?:TOP|BEST)\s*[4-9])", p2_t, flags=re.I):
+                p2_t = re.sub(r"\s*(?:TOP|BEST)\s*[4-9]\s*", " 주요 ", p2_t, flags=re.I)
+                p2_t = re.sub(r"\s*(?:[4-9]\s*(?:곳|가지|선|개|종|종류)|(?:네|다섯|여섯|일곱)\s*(?:곳|가지))\s*", " 주요 ", p2_t)
+                p2_t = re.sub(r"\s*[4-9]\s*대\s*", " 주요 ", p2_t)
+                p2_t = re.sub(r"\s{2,}", " ", p2_t).strip()
+                p2["title"] = p2_t or "핵심 비교표"
 
         # panel3 cols 아이콘 의미 교정 및 동일 아이콘 반복 방지 (2개 이상 중복 시에도 다양화)
         is_appliance_topic = any(w in (topic or "").lower() for w in ["음식물처리기", "음식물 처리기", "제습기", "세탁기", "건조기", "에어컨", "청소기", "로봇청소기", "공기청정기", "가습기", "냉장고", "식기세척기", "가전", "미닉스"])
@@ -7160,8 +7185,14 @@ class InfographicPosterDataEngine:
                     p6_lt, p6_buls_def, _ = cls._policy_benefit_p6_meta(topic)
                     p6["list_title"] = p6_lt
                     p6["bullets"] = p6_buls_def
-                elif scene_type in ("parking_finance", "finance_asset"):
-                    p6["bullets"] = ["공식 앱·금리 공시", "우대조건·한도 확인", "예금자보호·세제", "만기·해지 규정 점검"]
+                elif scene_type == "parking_finance":
+                    p6["bullets"] = ["공식 앱·금리 공시", "이자 지급일·정산 시간", "세금·우대 구간 확인", "이체 수수료·출금 한도"]
+                elif scene_type == "finance_asset":
+                    is_stock_fin = any(w in (topic or "").lower() for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "리포트", "배당", "채권", "펀드", "공모주", "ipo", "환율", "비트코인", "코인", "가상화폐", "시황", "영업이익", "매수", "매도", "하이닉스", "삼성전자", "엔비디아", "모건스탠리", "노무라", "골드만삭스", "수급"])
+                    if is_stock_fin:
+                        p6["bullets"] = ["증권사 리포트 논거", "업황·실적 지표 확인", "포트폴리오 비중 점검", "분할 매수·리스크 관리"]
+                    else:
+                        p6["bullets"] = ["공식 앱·금리 공시", "우대조건·한도 확인", "예금자보호·세제", "중도해지·만기 규정"]
                 elif is_ergo_health and is_product_cmp:
                     p6["bullets"] = ["올바른 자세·사용 습관", "제품 규격·호환성 확인", "A/S 및 보증 기간 점검", "실사용 후기·반품 조건"]
                 elif is_product_cmp:
@@ -7175,6 +7206,16 @@ class InfographicPosterDataEngine:
                     p6["bullets"] = ["사용 공간·규격 확인", "소재·내구성 체크", "생활 동선 맞춤 배치", "관리·세척 편의성"]
                 else:
                     p6["bullets"] = ["핵심 개념·원리 파악", "적용 조건·예외 확인", "실제 사례·참고 정보", "최신 공식 안내 확인"]
+
+            if scene_type == "parking_finance" and isinstance(p6.get("bullets"), list):
+                cleaned_pf_buls = []
+                for b_pf in p6["bullets"]:
+                    s_pf = str(b_pf).strip()
+                    if any(w in s_pf for w in ["만기", "중도해지"]):
+                        s_pf = "이자 지급일·정산 시간" if "이자 지급일·정산 시간" not in p6["bullets"] else "이체 수수료·출금 한도"
+                    if s_pf and s_pf not in cleaned_pf_buls:
+                        cleaned_pf_buls.append(s_pf)
+                p6["bullets"] = cleaned_pf_buls[:4]
 
         if isinstance(poster.get("takeaway"), str):
             poster["takeaway"] = re.sub(r"^\s*(?:✔\s*)?이것만\s*기억하세요[!.:·\s]*", "", poster["takeaway"]).strip()
@@ -7865,7 +7906,7 @@ class InfographicPosterDataEngine:
     "footnote": "※ 간단한 보충 한 줄 (28자 이내)"
   }},
   "panel2": {{
-    "title": "핵심 비교표 제목 (14자 이내)",
+    "title": "핵심 비교표 제목 (14자 이내, 표가 3행이므로 '5곳'·'4가지'·'TOP 5' 표기 금지)",
     "headers": ["구분", "원고표열2(8자이내)", "원고표열3(8자이내)"],
     "rows": [
       ["항목1(14자이내)", "짧은완결구(16자이내)", "짧은완결구(16자이내)"],
@@ -8167,6 +8208,16 @@ class HourlySelfResearchEngine:
         elif p3_title and re.search(r"(?:3\s*가지|3\s*대|3\s*선|세\s*가지)", p3_title) and re.search(r"(?:[4-9]\s*(?:가지|대)|(?:네|다섯|여섯)\s*가지)", plain or "") and not re.search(r"(?:3\s*(?:가지|대|선)|세\s*가지)", plain or ""):
             score -= 12
             issues.append(f"포스터 panel3 제목 수치 불일치 ('{p3_title}' vs 본문 4가지 이상)")
+
+        p2_title = str((poster.get("panel2") or {}).get("title") or "").strip()
+        p2_rows = (poster.get("panel2") or {}).get("rows") or []
+        if p2_title and len(p2_rows) <= 3 and re.search(r"(?:[4-9]\s*(?:곳|가지|대|선|개|종|종류)|(?:네|다섯|여섯|일곱)\s*(?:곳|가지)|(?:TOP|BEST)\s*[4-9])", p2_title, flags=re.I):
+            score -= 12
+            issues.append(f"포스터 panel2 제목 수치 불일치 ('{p2_title}' vs {len(p2_rows)}행 표)")
+
+        if expected_scene == "parking_finance" and any(w in " ".join(p6_buls) for w in ["만기", "중도해지"]):
+            score -= 12
+            issues.append("파킹통장(수시입출금) 포스터 panel6에 부적절한 '만기·해지' 문구 혼입")
 
         score = max(0, min(100, score))
         main_kw = poster.get("main_keyword") or topic[:12]
