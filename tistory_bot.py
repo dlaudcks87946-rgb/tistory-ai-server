@@ -921,6 +921,14 @@ class DatabaseManager:
                     "썸네일·포스터의 교통법규 분기에서 '대중교통/지하철/전철/뚜벅이' 문맥은 제외하고 '대중교통 · 나들이' 배지·풍경 일러스트를 사용하며, 비용·과태료·할인 맥락이 없는 일반 대중교통 여행 항목에는 car_coin(₩)이나 car 아이콘 대신 phone/clock/sun/check 아이콘을 배치",
                     "운전 · 규정 핵심,TRAFFIC RULE",
                     "travel"
+                ),
+                (
+                    "content_mismatch",
+                    "공기청정기 · 가전 · 살림 · 미세먼지 · 자외선 (날씨·옷차림 오분류 및 본인인증·서류 문구 혼입 · 해시태그 절단)",
+                    "가전·생활 글('공기청정기 필터 교체 안하면') 제목에 '미세먼지'가 포함되면 날씨·기상 분기가 먼저 매칭되어 본문과 포스터에 엉뚱한 '기온별 외출 준비물(패딩·가디건)' 표가 생성되고, Q&A에 무관한 '본인 인증이나 서류 제출' 문구가 혼입되며, 썸네일 해시태그에 '#생기는 일들' 조각이 남음",
+                    "가전·살림·건강·IT·여행 등 비날씨 주제는 제목에 '미세먼지·황사·자외선'이 포함돼도 날씨·옷차림(weather_daily)으로 분류하지 않고 본래 주제 지침만 적용하며, 비금융·비행정 글에 '본인 인증·서류 제출' 표현을 넣지 않고, 썸네일 해시태그는 주제 제거 후 '생기는 일들' 같은 무주어 동사+더미명사 조각만 남지 않도록 앞 핵심 주어를 보존",
+                    "기온별 외출 준비물,추천 옷차림,본인 인증이나 서류 제출,생기는 일들",
+                    "living"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1044,20 +1052,24 @@ class DatabaseManager:
 
     @classmethod
     def get_relevant_mistakes(cls, topic: str, limit: int = 8, bump_hits: bool = True) -> List[Dict]:
-        """현재 작성할 주제와 가장 관련 높은 오답노트 규칙 + 공통 규칙을 우선 추출하고 적용 횟수 누적"""
+        """현재 작성할 주제와 가장 관련 높은 오답노트 규칙 + 공통 규칙만 우선 추출하고 무관한 타 도메인 규칙 혼입 방지"""
         all_items = cls.get_mistake_lessons(limit=60)
         if not all_items:
             return []
         t_low = (topic or "").lower()
-        t_tokens = [w for w in re.split(r"[\s,.\-!?/()·]+", t_low) if len(w) >= 2]
+        generic_toks = {"기준", "확인", "방법", "정리", "추천", "비교", "주의", "관리", "사용", "설정", "체크", "포스터", "이미지", "해시태그", "가이드", "요약", "꿀팁", "이유", "원인", "차이", "안하면", "하면"}
+        t_tokens = [w for w in re.split(r"[\s,.\-!?/()·]+", t_low) if len(w) >= 2 and w not in generic_toks]
         scored = []
         for it in all_items:
-            hay = f"{it['topic']} {it['wrong_pattern']} {it['correct_rule']} {it['avoid_words']}".lower()
-            score = sum(3 for tok in t_tokens if tok in hay)
-            # 일반 공통 규칙 가점
-            if not it["topic"] or any(g in it["topic"] for g in ["TOP", "추천", "금융", "날씨", "공통"]):
+            topic_hay = f"{it['topic']} {it['avoid_words']}".lower()
+            full_hay = f"{topic_hay} {it['wrong_pattern']}".lower()
+            score = sum(4 for tok in t_tokens if tok in topic_hay)
+            score += sum(2 for tok in t_tokens if tok not in topic_hay and tok in full_hay)
+            # 범용 공통 규칙만 가점 (타 도메인 특화 규칙의 무분별한 혼입 차단)
+            if not it["topic"] or any(g in it["topic"] for g in ["공통", "전체"]):
                 score += 1
-            scored.append((score, it))
+            if score > 0:
+                scored.append((score, it))
         scored.sort(key=lambda x: (x[0], x[1]["id"]), reverse=True)
         picked = [x[1] for x in scored[:limit]]
 
@@ -2111,6 +2123,20 @@ class AgentLeeWriter:
         is_living_appliance_topic = (category == "living_life" or any(w in low for w in living_appliance_kws)) and not any(w in low for w in tech_life_explicit_kws)
         is_other_domain_kw = any(w in low for w in ("ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬", "지원금", "청년", "연말정산", "환급", "세금", "건강보험", "피부양자", "청약", "대출", "애드센스", "블로그", "티스토리"))
 
+        weather_explicit_kws = ("날씨", "기온", "일기예보", "날씨예보", "기상", "비 예보", "눈 예보", "장마", "태풍", "일교차", "폭염", "한파", "옷차림", "주간날씨", "오늘날씨", "내일날씨")
+        weather_env_kws = ("미세먼지", "초미세먼지", "황사", "자외선")
+        non_weather_product_kws = ("공기청정기", "필터", "가습기", "제습기", "에어컨", "보일러", "청소기", "선풍기", "서큘레이터", "선크림", "차단제", "자외선 차단", "마스크", "환기", "세척", "피부", "눈 건강")
+        is_weather_topic = (
+            any(w in low for w in weather_explicit_kws)
+            or (
+                any(w in low for w in weather_env_kws)
+                and not is_living_appliance_topic
+                and not is_other_domain_kw
+                and category not in ("living_life", "health_wellness", "tech_life", "travel_flight", "sports", "social_issue", "finance_invest", "policy_youth")
+                and not any(w in low for w in non_weather_product_kws)
+            )
+        )
+
         # 키워드 성격(의도)별 맞춤 글 구조 및 마무리 섹션 스타일 자동 판별 (기계적 체크리스트·실천가이드 끼워넣기 완전 제거!)
         if category == "social_issue" or AgentKimPlanner.is_social_issue_topic(low):
             section_style_guide = """- [🚨 최우선 키워드 맞춤 구성 — 사회 이슈·사건·판결 브리핑형]:
@@ -2137,7 +2163,7 @@ class AgentLeeWriter:
   2) 각 상품마다 '장점', '주의할 우대조건/한도', '이런 분께 딱 맞아요'를 솔직하고 균형 있게 써주세요.
   3) 금리·가격 등 변동될 수 있는 숫자는 대표 범위로 적고, 표 바로 아래에 한 줄로만 `"※ 금리와 우대조건은 시점에 따라 달라질 수 있어 가입 전 각 공식 앱에서 최신 기준을 확인해 주세요."`라고 부드럽게 안내하세요."""
 
-        elif any(w in low for w in ["날씨", "기온", "비 예보", "눈 예보", "장마", "태풍", "미세먼지", "초미세먼지", "황사", "자외선", "일교차", "폭염", "한파", "옷차림", "기상", "날씨예보"]):
+        elif is_weather_topic:
             section_style_guide = """- [키워드 맞춤 구성 — 날씨·기상·생활예보형]:
   * '체크리스트'라는 단어를 억지로 쓰지 마세요! 날씨 글에 체크리스트는 어색합니다.
   * 자연스러운 소제목 흐름 예시: ① 시간대별 기온·강수·체감 흐름 → ② 기온대별 추천 옷차림·준비물 비교표 → ③ 오늘 외출·생활할 때 기억할 핵심 요약 4가지 → ④ 날씨 관련 자주 묻는 질문
@@ -2197,7 +2223,7 @@ class AgentLeeWriter:
             category_specific_guide = """- [살림/생활 꿀팁/쇼핑 전문 지침]:
   1) 살림 청소 원리(과탄산소다, 구연산, 베이킹소다 비율 등)나 가성비 제품·가전 효율 활용법을 정량적 수치로 제시하세요.
   2) 전후(Before & After) 효과와 시간·비용을 줄이는 단계별 루틴을 표로 정리하고, 변색·손상 방지 주의사항을 안내하세요.
-  3) [절대 금지]: 가전·살림 주제와 무관한 스마트폰 OS 안내(`'Play 스토어'`, `'앱스토어'`, `'설정 > ...'`)나 금융 용어(`'가입 전'`), 어색한 `'설정 적용 전'` 문구를 절대 섞지 마세요."""
+  3) [절대 금지]: 가전·살림 주제와 무관한 스마트폰 OS 안내(`'Play 스토어'`, `'앱스토어'`, `'설정 > ...'`), 금융/행정 문구(`'가입 전'`, `'본인 인증'`, `'서류 제출'`), 날씨 옷차림 안내(`'기온별 외출 준비물'`, `'추천 옷차림'`), 어색한 `'설정 적용 전'` 문구를 절대 섞지 마세요."""
 
         elif category == "tech_ai" or any(w in low for w in ["ai", "에디터", "gpt", "cursor", "프롬프트", "도구", "코딩", "파이썬"]):
             section_style_guide = """- [키워드 맞춤 구성 — AI·테크 실무형]:
@@ -6441,7 +6467,10 @@ class InfographicPosterDataEngine:
             return ("travel_trip", "여행 · 나들이")
         if any(w in low for w in ["식도염", "건강", "수면", "영양제", "비타민", "혈당", "다이어트", "운동", "위산", "병원", "스트레칭", "손목", "터널증후군", "증후군", "거북목", "일자목", "디스크", "체형", "관절", "허리", "통증", "교정", "근육", "치아", "잇몸", "안구건조", "시력"]) or bool(re.search(r"음식(?!물|점)", low)):
             return ("health_wellness", "건강 · 생활습관")
-        if any(w in low for w in ["날씨", "기온", "미세먼지", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차"]):
+        if any(w in low for w in ["날씨", "기온", "일기예보", "날씨예보", "비 예보", "강수", "우산", "눈 예보", "폭설", "소나기", "옷차림", "장마", "태풍", "일교차", "폭염", "한파"]) or (
+            any(w in low for w in ["미세먼지", "초미세먼지", "황사", "자외선"])
+            and not any(w in low for w in ["선크림", "자외선 차단", "차단제", "마스크", "필터", "청정기", "피부", "추천", "비교"])
+        ):
             return ("weather_daily", "날씨 · 데일리")
         return ("shopping_living", "생활 · 핵심정리")
 
@@ -8247,6 +8276,12 @@ class HourlySelfResearchEngine:
         if any(w in (topic or "") for w in ["전기세", "전기요금", "소비전력", "누진세"]) and any(w in poster_text_blob for w in ["정품 소모품 확인", "세척·건조 주의사항"]):
             score -= 12
             issues.append("전기요금·전력 주제 포스터에 엉뚱한 소모품·세척 상투어 혼입")
+
+        if expected_scene != "weather_daily":
+            leaked_weather = [w for w in ["기온별 외출", "추천 옷차림", "두꺼운 코트", "오늘 외출 준비물"] if w in poster_text_blob]
+            if leaked_weather:
+                score -= 22
+                issues.append(f"비날씨 주제 포스터에 엉뚱한 날씨·옷차림 문구 혼입: {', '.join(leaked_weather)}")
 
         # 6개 패널 핵심 항목 누락 검사
         missing_panels = []

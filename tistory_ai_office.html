@@ -21821,7 +21821,7 @@ ${P(`오늘 살펴본 <strong>${cleanMain}</strong>의 모든 핵심 내용을 �
       let topicSectionRule = `- 후반부 정리 섹션은 키워드 성격에 맞춰 가장 자연스러운 소제목(예: '핵심 요약', '알아두면 좋은 꿀팁', '상황별 선택 기준' 등)을 직접 정하고 4가지 핵심 포인트를 <ul><li><strong>소주제:</strong> 설명</li></ul>로 정리하세요. (신청·서류·준비물 글이 아닌데 억지로 '체크리스트'를 쓰지 마세요!)`;
       if (/top\s*\d|best\s*\d|인기순위|순위|추천 리스트|금리 높은/.test(tLow)) {
         topicSectionRule = `- [🚨 최우선: 추천 순위 · TOP 리스트형 구성]: '단계별 실천 가이드'나 '화면 보고 따라하기'를 절대 쓰지 마세요! 반드시 실제 한국 대표 상품 5개(예: 파킹통장이면 OK저축은행 OK짠테크통장, SC제일은행 하이통장, 케이뱅크 플러스박스, 토스뱅크 통장, 카카오뱅크 세이프박스 등)의 실명·금리·한도·장단점·추천 대상을 한눈에 보는 TOP 5 비교표와 함께 1위~5위까지 개별적으로 친절하게 추천해 주세요.`;
-      } else if (/날씨|기온|비 예보|눈 예보|장마|태풍|미세먼지|초미세먼지|황사|일교차|폭염|한파|옷차림|기상|예보/.test(tLow)) {
+      } else if (/날씨|기온|일기예보|날씨예보|비 예보|눈 예보|장마|태풍|일교차|폭염|한파|옷차림|기상/.test(tLow) || (/미세먼지|초미세먼지|황사|자외선/.test(tLow) && !/공기청정기|필터|가습기|제습기|에어컨|보일러|청소기|마스크|선크림|자외선\s*차단|차단제|피부|추천|비교/.test(tLow))) {
         topicSectionRule = `- [날씨·기상 맞춤 구성]: '체크리스트'라는 말을 절대 쓰지 마세요! 대신 ① 시간대별 기온·강수·체감 흐름 ② 기온별 추천 옷차림·준비물 표 ③ 오늘 외출·생활 핵심 요약 4가지 ④ 날씨 Q&A 순으로 자연스럽게 작성하세요.`;
       } else if (/추천|비교|후기|리뷰|장단점|순위|best|가성비|고르는|맛집|카페|꿀템/.test(tLow)) {
         topicSectionRule = `- [비교·추천·리뷰 맞춤 구성]: '체크리스트' 대신 '상황별 선택 기준' 또는 '이런 분께 추천해요' 소제목으로 4가지 선택 포인트를 정리하세요.`;
@@ -30505,7 +30505,8 @@ async function triggerRealPublish(payloadData = null) {
             .replace(/^(PC|모바일|아이폰|안드로이드|갤럭시)\s+(?:현상|문제|증상)(?:과|와|의)?\s+/i, '$1 ')
             .trim();
           const isBareModifier = /^[가-힣]+(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|필요한|중요한|유용한|다양한|대표적인|올바른|적절한|알아볼|살펴볼)$/.test(withoutTopic);
-          if (withoutTopic.replace(/\s+/g, '').length >= 4 && !isBareModifier) {
+          const isBarePredicateFragment = /^(?:[가-힣]+(?:기는|하는|되는|나는|오는|가는|지는|이는|벌어지는|생길|나타날|발생할|해야\s*할|알아둘|챙길|확인할|주의할)\s+)+(?:일들?|것들?|점들?|부분들?|문제들?|증상들?|현상들?|변화들?)$/.test(withoutTopic);
+          if (withoutTopic.replace(/\s+/g, '').length >= 4 && !isBareModifier && !isBarePredicateFragment) {
             const bareActionReasonM = withoutTopic.match(/^([가-힣]{2,4})(?:이|가)\s+(?:주목받는|늘어난|많아진|중요한|필요한|생기는|발생하는)\s*(이유|원인)$/);
             const lastTopicNoun = topicClean.split(/\s+/).filter(w => w.length >= 2).pop() || '';
             if (bareActionReasonM && lastTopicNoun && !withoutTopic.includes(lastTopicNoun)) {
@@ -30517,6 +30518,15 @@ async function triggerRealPublish(payloadData = null) {
               const next = s.replace(leadingHookRe, '').trim();
               if (next === s || next.length < 2) break;
               s = next;
+            }
+          } else if (isBarePredicateFragment) {
+            s = s.replace(/\s+(일|것|점|부분|문제|증상|현상|변화)들$/, ' $1').trim();
+            while (s.length > maxChars) {
+              const partsKeep = s.split(/\s+/).filter(Boolean);
+              if (partsKeep.length <= 2) break;
+              const shifted = partsKeep.slice(1).join(' ');
+              if (shifted.replace(/\s+/g, '').length < 5) break;
+              s = shifted;
             }
           } else if (/^(?:활용법|사용법|관리법|청소법|신청법|해결법|비교|원리|특징|주의사항|체크포인트|실전팁|비율|배합|순서|루틴|주기|온도|시간|용량|원인|이유|기준|조건|효과|장단점|종류|방법|과정|단계|절차|팁|꿀팁)$/.test(withoutTopic)) {
             s = `핵심 ${withoutTopic}`;
@@ -30641,7 +30651,7 @@ async function triggerRealPublish(payloadData = null) {
             out = trimKoreanPhrase(words.slice(1).join(' '), maxChars) || out;
           }
         }
-        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out) || (!/\s/.test(out) && /(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|알아볼|살펴볼)$/.test(out)) || /(?:하나씩|집집마다)$/.test(out)) {
+        if (/^(?:확인처|점검처|단계처|부분|사항|항목|단계|포인트|경우|이유|방법|내용|정보|곳|설정|점|차이)(?:은|는|이|가|을|를|도|만)?(?:\s*(?:하나|몇\s*가지|있음|없음))?$/.test(out) || /^(?:생기는|발생하는|나타나는|벌어지는|해야\s*할|알아둘|챙길|확인할|주의할)\s*(?:일들?|것들?|점들?|부분들?|문제들?|증상들?|현상들?|변화들?)$/.test(out) || /[가-힣]+(?:할|될|볼|갈|올|줄|쓸|한|된|본)\s+(?:때|것|수|점|곳|바|부분|이유|항목)(?:은|는|이|가|을|를|도|만)?$/.test(out) || (!/\s/.test(out) && /(?:받는|하는|되는|있는|없는|좋은|높은|낮은|많은|적은|싶은|알아볼|살펴볼)$/.test(out)) || /(?:하나씩|집집마다)$/.test(out)) {
           return '';
         }
         // '지갑은 가볍게' -> '지갑은'처럼 절단 후 단일 단어+주격/보조사('은/는/을/를/이/가')만 남은 경우 무의미 조각 차단
@@ -31929,7 +31939,7 @@ async function triggerRealPublish(payloadData = null) {
             ]
           };
         }
-        if (/날씨|기온|비 예보|눈 예보|장마|태풍|미세먼지|초미세먼지|황사|자외선|일교차|폭염|한파|옷차림|기상|예보/.test(low)) {
+        if (/날씨|기온|일기예보|날씨예보|비 예보|눈 예보|장마|태풍|일교차|폭염|한파|옷차림|기상/.test(low) || (/미세먼지|초미세먼지|황사|자외선/.test(low) && !/공기청정기|필터|가습기|제습기|에어컨|보일러|청소기|마스크|선크림|자외선\s*차단|차단제|피부|추천|비교/.test(low))) {
           return {
             eyebrow: 'DAILY WEATHER BRIEF · 오늘의 핵심 요약',
             titleSuffix: '핵심 요약',
@@ -47403,7 +47413,9 @@ function closeAllModals() {
           const low = (topic || '').toLowerCase();
           const ratio = isVertical ? 'vertical 9:16 portrait composition, clean dark bottom area for subtitles' : 'wide 16:9 editorial blog cover composition';
           let scene = 'modern cozy minimalist workspace with soft warm morning sunlight, clean aesthetic editorial photography';
-          if (/날씨|기온|비|눈|장마|미세먼지|옷차림|일교차|한파|폭염/.test(low)) {
+          if (/청소|살림|다이소|인테리어|정리|청소기|세탁기|에어컨|공기청정기|가습기|제습기|보일러|건조기|필터/.test(low)) {
+            scene = 'sparkling clean cozy sunlit minimalist Korean living room interior, warm beige tones, architectural magazine photography';
+          } else if (/날씨|기온|비\s*예보|눈\s*예보|폭우|폭설|강수|장마|미세먼지|옷차림|일교차|한파|폭염/.test(low)) {
             scene = 'scenic Seoul city skyline and street view in crisp atmospheric daylight, subtle weather mood, editorial lifestyle photography';
           } else if (/카페|커피|맛집|요리|레시피|음식/.test(low)) {
             scene = 'aesthetic Korean artisan cafe table with warm coffee and plated dish, natural window light, magazine food photography';
@@ -47415,8 +47427,6 @@ function closeAllModals() {
             scene = 'sleek modern smartphone and laptop on a warm wooden desk, soft ambient light, high-end tech editorial photography';
           } else if (/지원금|연말정산|세금|보험|대출|청약|피부양자|환급|자동차세|금융/.test(low)) {
             scene = 'clean modern Korean home desk with open notebook, pen, warm mug of tea and soft sunlight, trustworthy editorial photography';
-          } else if (/청소|살림|다이소|인테리어|정리|청소기|세탁기|에어컨/.test(low)) {
-            scene = 'sparkling clean cozy sunlit minimalist Korean living room interior, warm beige tones, architectural magazine photography';
           }
           return `${scene}, ${ratio}, ultra sharp, natural colors, no text, no watermark`;
         },
