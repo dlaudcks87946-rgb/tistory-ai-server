@@ -30436,7 +30436,7 @@ async function triggerRealPublish(payloadData = null) {
           const colParts = raw.split(':').map(p => p.replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
           if (colParts.length >= 2) {
             const c0 = colParts[0], c1 = colParts.slice(1).join(' ');
-            const c0IsOrdinalLabel = /^(?:(?:첫|두|세|네|다섯)\s*번째(?:\s*(?:설정|단계|방법|포인트|기준|이유|팁|핵심|주의사항|확인))?|(?:step|단계|설정|방법|팁|포인트)\s*\d+)$/i.test(c0);
+            const c0IsOrdinalLabel = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:설정|단계|방법|포인트|기준|이유|팁|핵심|주의사항|확인|구간|부분|곳|항목))?|(?:step|단계|설정|방법|팁|포인트)\s*\d+)$/i.test(c0);
             const c1IsQuestion = /(?:할까|일까요|될까요|있을까|알아볼까|필요할까|좋을까)\??$/.test(c1);
             if (!c0IsOrdinalLabel && c0.length >= 4 && (c1IsQuestion || c0.length <= 16)) {
               raw = c0;
@@ -30453,7 +30453,7 @@ async function triggerRealPublish(payloadData = null) {
             const p1 = commaParts[1];
             const isWeakTail = /(?:나와요|생겨요|좋아요|쉬워요|어려워요|알아봐요|살펴봐요|간단해요|편해요|중요해요|달라져요|충분해요|가능해요|유용해요|필요해요|괜찮아요|부족해요|복잡해요|위험해요|심해요|많아요|적어요|높아요|낮아요|같아요|달라요|있어요|없어요|놓치면|모르면|주의하세요|하세요|늘어날까|생길까|걸릴까|나을까|나을까요|될까|될까요|할까|할까요|을까|을까요|일까|일까요|있을까|있을까요|없을까|없을까요|좋을까|좋을까요|필요할까|필요할까요|중요할까|중요할까요|맞을까|맞을까요|괜찮을까|괜찮을까요|쉬울까|쉬울까요|어려울까|어려울까요|다를까|다를까요|알아볼까|알아볼까요|살펴볼까|살펴볼까요|해요|예요|이에요|네요|군요|거든요|잖아요|답니다|(?:복잡하지\s*않게|쉽고\s*빠르게|쉽게|간단하게|간편하게|알뜰하게|똑똑하게|한눈에)\s*(?:끝내는|해결하는|정리하는|챙기는|찾는|고르는|알아보는)\s*(?:법|방법|팁|꿀팁)|(?:끝내는|해결하는)\s*법|(?:점검|확인|살펴|체크)(?:할|해\s*볼)\s*(?:곳|점|부분|사항|항목)(?:은|는|이|가)?)\??$/.test(p1);
             const isQuestionHookHead = /(?:맞는지|될까요|할까요|있을까요|궁금한|헷갈리는|어떨까|알아볼까|볼까요|가볍게|든든하게|알차게|똑똑하게|깔끔하게|빠르게|쉽게|편하게|안전하게|확실하게|완벽하게|저렴하게|유리하게|현명하게)$/.test(p0);
-            const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
+            const isOrdinalIntroHead = /^(?:(?:첫|두|세|네|다섯|여섯)\s*번째(?:\s*(?:점검|확인|핵심|중요|체크)?\s*(?:포인트|단계|사항|방법|순서|구간|확인처|점검처|단계처|이유|원인|경우|부분|곳|항목|메뉴|질문|준비물|기준))?|(?:step|단계)\s*\d+|핵심\s*포인트\s*\d+|체크\s*포인트)$/i.test(p0);
             const topicCleanTmp = String(topicHint || '').replace(/에어\s+팟/g, '에어팟').replace(/[,!?:·.~()""'']+/g, ' ').replace(/\s+/g, ' ').trim();
             const p0WithoutTopic = topicCleanTmp ? p0.replace(topicCleanTmp, '').replace(/^(?:막상\s*찾아보면|제일\s*헷갈리는|은근히\s*헷갈리는|헷갈리는|알아두면\s*좋은)\s+/g, '').trim() : p0;
             const normStem = (w) => w.replace(/(?:은|는|이|가|을|를|의|에|에서|으로|로|도|만|와|과|때|법)$/g, '');
@@ -30479,7 +30479,7 @@ async function triggerRealPublish(payloadData = null) {
         if (/^(?:도대체|과연|대체)?\s*어떤\s*점이\s*다르/.test(s)) {
           return '핵심 차이 비교';
         }
-        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)\s*(?:포인트|부분|사항|곳|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|(?:직접|미리)\s*(?:챙겨|써|해|알아)보면서\s*(?:알아둔|정리한|익힌)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|소소한|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
+        const leadingHookRe = /^(?:(?:내가|나는|우리가|우리|나도|누구나|혹시\s*내가)\s+|(?:첫|두|세|네|다섯|여섯)\s*번째(?:로)?(?:\s*(?:점검|확인|의심|살펴|체크)(?:할|해\s*볼)?\s*(?:포인트|부분|사항|곳|구간|확인처|점검처|항목|메뉴)(?:은|는)?)?|마지막으로|다음으로|우선|참고로|무엇보다|의심해\s*볼\s*부분(?:은|는)?|점검해\s*볼\s*부분(?:은|는)?|확인해\s*볼\s*부분(?:은|는)?|부분(?:은|는)\s*바로|도대체|과연|대체|여기서|여기에서|은근히|모르면|자칫|요즘|최근|오늘부터|지금부터|\d+%\s*(?:이상\s*)?(?:가|이)\s*(?:놓치는|모르는|헷갈리는|착각하는)|막상\s*찾아보면|알고\s*보면|의외로\s*많은|생각보다\s*많은|처음\s*접하면|실제로\s*해보면|누구나\s*한\s*번쯤|많은\s*분들이|왜\s*다들|혹시\s*이런|한눈에\s*(?:비교해\s*보는|비교하는|살펴보는|보는|정리하는|확인하는|정리해\s*보는|체크해\s*보는)|(?:직접|미리)\s*(?:챙겨|써|해|알아)보면서\s*(?:알아둔|정리한|익힌)|알아두면\s*(?:훨씬\s*|더\s*|더욱\s*)?(?:좋은|편한|유익한|유용한|쓸모있는|도움되는|알짜)|실패\s*없는|놓치기\s*쉬운|후회\s*없는|소소한|(?:신청|가입|출발|출국|탑승|예매|여행|결제|이사|개통|설치|교체|운전|수리|구매|사용|방문|계약|청구|증여|신고)\s*전\s*(?:꼭\s*)?(?:챙길|챙겨야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|알아야\s*할|알아두어야\s*할|알아둘|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴봐야\s*할|살펴볼|준비할)|(?:꼭\s*)?(?:챙길|챙겨야\s*할|알아야\s*할|알아두어야\s*할|확인할|확인해야\s*할|체크할|체크해야\s*할|지켜야\s*할|기억해야\s*할|주의해야\s*할|살펴볼|살펴봐야\s*할|피해야\s*할)|(?:실천하는|알아보는|살펴보는|확인하는|챙기는|비교하는|정리하는|따라하는|준비하는|해결하는|유지하는|관리하는|바꾸는|만드는|지키는|높이는|줄이는|피하는)|위한|대한|따른|관련|관한|통한|주요|각종|다양한|대표적인|유용한|실제|제일|가장|진짜|정말|미리|바로|먼저|딱|헷갈리는|어려운|궁금한|중요한|많이\s*놓치는|놓치는)\s+/;
         for (let i = 0; i < 4; i++) {
           const next = s.replace(leadingHookRe, '').trim();
           if (next === s || next.length < 2) break;
@@ -30641,8 +30641,13 @@ async function triggerRealPublish(payloadData = null) {
           || /에레디아|랜더스|프로야구|정규시즌|포스트시즌|외인타자/.test(tCompact);
       }
 
-      function detectVisualDomain(topic) {
-        const t = (topic || '').toLowerCase();
+      function isStockMarketText(text) {
+        const t = String(text || '').toLowerCase();
+        return /증권|주식|주가|목표가|목표주가|증시|코스피|코스닥|나스닥|s&p|etf|리포트|배당|채권|펀드|공모주|ipo|환율|비트코인|코인|가상화폐|시황|영업이익|매수|매도|하이닉스|삼성전자|엔비디아|모건스탠리|노무라|골드만삭스|수급/.test(t);
+      }
+
+      function detectVisualDomain(topic, titleHint = '') {
+        const t = `${topic || ''} ${titleHint || ''}`.trim().toLowerCase();
         const isInsuranceTopic = /보험|실손|실비|건보|건강보험|피부양자/.test(t);
         const isTaxTopic = /증여세|상속세|양도세|취득세|종부세|연말정산|세금|세무|절세|비과세|국세|지방세|종합소득세|세액공제|소득공제|세금\s*환급|국세\s*환급/.test(t);
         const isRefundLifeTopic = !isTaxTopic && /미환급|환급금|환급액|통신비|과오납|스마트초이스|휴면예금/.test(t);
@@ -30651,6 +30656,7 @@ async function triggerRealPublish(payloadData = null) {
         const isTrafficRuleTopic = !isRailMobilityTopic && /주정차|운전|면허|단속/.test(t);
         const isPolicyCardTopic = isTransitPolicyTopic || /내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(t);
         const isYouthFinanceTopic = /청년도약|청년미래/.test(t);
+        const isStockMarketTopic = isStockMarketText(t);
         const isPcDesktopTopic = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/.test(t) || /(?:^|[^a-z])pc(?:[^a-z]|$)/.test(t)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/.test(t);
         const isSmartDeviceTopic = /에어팟|이어폰|버즈|헤드폰|스피커|맥북|윈도우|노트북|컴퓨터|아이패드|태블릿/.test(t) && !/아이폰|갤럭시|스마트폰|카톡|카카오톡|통화/.test(t);
         const isDomesticTelecomTopic = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신비|요금제|통신사/.test(t) && !/해외|여행|로밍|출국|공항/.test(t);
@@ -30664,7 +30670,7 @@ async function triggerRealPublish(payloadData = null) {
           travel: { key: 'travel', kicker: isRailMobilityTopic ? 'RAIL & MOBILITY' : (isTrafficRuleTopic ? 'TRAFFIC & MOBILITY' : 'TRAVEL & MOBILITY'), pill: isRailMobilityTopic ? '실전 열차·교통 가이드' : (isTrafficRuleTopic ? '실전 교통·운전 가이드' : '실전 이동·여행 가이드') },
           ai_blog: { key: 'ai_blog', kicker: 'DIGITAL & PRODUCTIVITY', pill: 'AI · 디지털 실무 노트' },
           policy: { key: 'policy', kicker: isTaxTopic ? 'TAX & POLICY' : 'POLICY & BENEFIT', pill: isTaxTopic ? '세무 · 절세 핵심 정리' : (isTransitPolicyTopic ? '정책 · 교통할인 핵심 정리' : (isRefundLifeTopic ? '정책 · 생활금융 핵심 정리' : (isInsuranceTopic ? '정책 · 보험 핵심 정리' : '정책 · 지원금 핵심 정리'))) },
-          finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : 'FINANCE & ASSET', pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : '금융 · 재테크 핵심 정리' },
+          finance: { key: 'finance', kicker: isYouthFinanceTopic ? 'POLICY & FINANCE' : (isStockMarketTopic ? 'STOCK & MARKET BRIEF' : 'FINANCE & ASSET'), pill: isYouthFinanceTopic ? '정책 · 금융 핵심 정리' : (isStockMarketTopic ? '증시 · 종목 핵심 분석' : '금융 · 재테크 핵심 정리') },
           living: { key: 'living', kicker: isApplianceTopic ? 'HOME APPLIANCE GUIDE' : 'SMART LIFE GUIDE', pill: isApplianceTopic ? '생활 · 가전 핵심 가이드' : '생활 밀착 핵심 요약' }
         };
         // 0. 사회 이슈·사건·판결 및 공공/사법 기관 브리핑 도메인 최우선 적용
@@ -30684,7 +30690,7 @@ async function triggerRealPublish(payloadData = null) {
           '꿀팁', '핵심', '이슈', '정책', '금융', '가전', '건강', '여행', '코스', '모바일', '스마트', '디지털',
           '체크', '안내', '확인', '조회', '활용', '주의', '관리', '사용', '선택'
         ]);
-        const isExplicitNonPhoneDomain = isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || isRailMobilityTopic || isTrafficRuleTopic || isApplianceTopic;
+        const isExplicitNonPhoneDomain = isInsuranceTopic || isTaxTopic || isRefundLifeTopic || isPolicyCardTopic || isYouthFinanceTopic || isStockMarketTopic || isRailMobilityTopic || isTrafficRuleTopic || isApplianceTopic;
         try {
           const rules = Array.isArray(window.__MISTAKE_NOTEBOOK_RULES__) ? window.__MISTAKE_NOTEBOOK_RULES__ : [];
           for (const r of rules) {
@@ -30715,7 +30721,7 @@ async function triggerRealPublish(payloadData = null) {
         if (isPolicyCardTopic) {
           return DOMAIN_META.policy;
         }
-        if (/대출|금리|도약계좌|청년미래|연금|irp|파킹통장|적금|예금|cma|은행|신용카드|체크카드|할인카드|카드\s*추천|카드\s*발급|카드\s*비교|카드론|연회비|현대카드|삼성카드|신한카드|국민카드|우리카드|하나카드|롯데카드|투자|주식|etf/.test(t)) {
+        if (isStockMarketTopic || /대출|금리|도약계좌|청년미래|연금|irp|파킹통장|적금|예금|cma|은행|신용카드|체크카드|할인카드|카드\s*추천|카드\s*발급|카드\s*비교|카드론|연회비|현대카드|삼성카드|신한카드|국민카드|우리카드|하나카드|롯데카드|투자|주식|etf/.test(t)) {
           return DOMAIN_META.finance;
         }
         if (/연말정산|세금|세무|환급|미환급|통신비|과오납|스마트초이스|휴면예금|실손|보험|청년|지원금|피부양자|건강보험|청약|장려금|보조금|과태료|월세|증여|상속|양도|취득|종부|복지|수당/.test(t)) {
@@ -30990,7 +30996,8 @@ async function triggerRealPublish(payloadData = null) {
           fitTextLine(c, isVoiceAi ? voiceBadgeSub : (isNotifChat ? '설정 · 권한 점검' : (isPhotoChat ? '권한 · 캐시 점검' : (isTelecomTopic ? '요금제 · 유심 조건' : (isAudioTroubleshoot ? '블루투스 · 초기화' : '기기별 해결 가이드')))), 80, 95, 88, 11, 9.5, '600');
 
         } else if (domainKey === 'finance') {
-          // Layered Financial Analytics Card + Sleek Card + Golden Coin Stack
+          const isStockMarket = isStockMarketText(topic);
+          // Layered Financial Analytics Card + Sleek Card or Market Report Badge
           c.save();
           c.shadowColor = 'rgba(15, 23, 42, 0.14)'; c.shadowBlur = 32; c.shadowOffsetY = 14;
           rrect(c, -150, -125, 275, 220, 24);
@@ -30998,8 +31005,14 @@ async function triggerRealPublish(payloadData = null) {
           c.strokeStyle = '#E2E8F0'; c.lineWidth = 1.5; c.stroke();
           c.restore();
 
+          if (isStockMarket) {
+            rrect(c, -126, -104, 146, 24, 12); c.fillStyle = '#EFF6FF'; c.fill();
+            c.fillStyle = '#1D4ED8'; c.font = '800 11.5px Pretendard, sans-serif'; c.textAlign = 'center';
+            c.fillText('MARKET · REPORT', -53, -88);
+          }
+
           // Growth Bar Chart
-          const bars = [56, 84, 70, 118, 142];
+          const bars = isStockMarket ? [48, 76, 62, 102, 118] : [56, 84, 70, 118, 142];
           bars.forEach((bh, i) => {
             const bg = c.createLinearGradient(0, 62 - bh, 0, 62);
             bg.addColorStop(0, i === 4 ? '#10B981' : '#3B82F6');
@@ -31008,33 +31021,48 @@ async function triggerRealPublish(payloadData = null) {
             rrect(c, -118 + i * 44, 62 - bh, 28, bh, 9); c.fill();
           });
           // Ascending Smooth Trend Curve
-          c.strokeStyle = '#059669'; c.lineWidth = 3.5; c.lineCap = 'round';
-          c.beginPath(); c.moveTo(-104, 2); c.quadraticCurveTo(-20, -24, 72, -92); c.stroke();
-          c.fillStyle = '#10B981'; c.beginPath(); c.arc(72, -92, 7, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = isStockMarket ? '#2563EB' : '#059669'; c.lineWidth = 3.5; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-104, 2); c.quadraticCurveTo(-20, -24, 72, isStockMarket ? -74 : -92); c.stroke();
+          c.fillStyle = isStockMarket ? '#2563EB' : '#10B981'; c.beginPath(); c.arc(72, isStockMarket ? -74 : -92, 7, 0, Math.PI * 2); c.fill();
           c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke();
 
-          // Floating Pastel Card bottom-right
-          c.save();
-          c.translate(58, 92);
-          c.rotate(-0.08);
-          c.shadowColor = 'rgba(37, 99, 235, 0.28)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
-          rrect(c, -96, -54, 192, 108, 18);
-          const cg = c.createLinearGradient(-96, -54, 96, 54);
-          cg.addColorStop(0, '#2563EB'); cg.addColorStop(1, '#0EA5E9');
-          c.fillStyle = cg; c.fill();
-          c.restore();
-          c.save();
-          c.translate(58, 92); c.rotate(-0.08);
-          rrect(c, -74, -22, 34, 24, 5); c.fillStyle = '#FDE047'; c.fill();
-          c.fillStyle = 'rgba(255,255,255,0.88)'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'left';
-          c.fillText('BENEFIT CARD', -74, 28);
-          c.restore();
+          if (isStockMarket) {
+            // Floating Market Brief Badge bottom-right (never a credit card on stock reports!)
+            c.save();
+            c.shadowColor = 'rgba(37, 99, 235, 0.25)'; c.shadowBlur = 22; c.shadowOffsetY = 10;
+            rrect(c, 16, 48, 156, 66, 18);
+            c.fillStyle = '#FFFFFF'; c.fill();
+            c.strokeStyle = '#BFDBFE'; c.lineWidth = 2; c.stroke();
+            c.restore();
+            drawMiniIcon(c, 'chart', 44, 81, 28);
+            c.fillStyle = '#0F172A'; c.textAlign = 'left';
+            fitTextLine(c, '종목 · 실적 분석', 66, 77, 96, 13, 10.5, '800');
+            c.fillStyle = '#64748B';
+            fitTextLine(c, '리포트 핵심 비교', 66, 96, 96, 11, 9.5, '600');
+          } else {
+            // Floating Pastel Card bottom-right
+            c.save();
+            c.translate(58, 92);
+            c.rotate(-0.08);
+            c.shadowColor = 'rgba(37, 99, 235, 0.28)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
+            rrect(c, -96, -54, 192, 108, 18);
+            const cg = c.createLinearGradient(-96, -54, 96, 54);
+            cg.addColorStop(0, '#2563EB'); cg.addColorStop(1, '#0EA5E9');
+            c.fillStyle = cg; c.fill();
+            c.restore();
+            c.save();
+            c.translate(58, 92); c.rotate(-0.08);
+            rrect(c, -74, -22, 34, 24, 5); c.fillStyle = '#FDE047'; c.fill();
+            c.fillStyle = 'rgba(255,255,255,0.88)'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'left';
+            c.fillText('BENEFIT CARD', -74, 28);
+            c.restore();
 
-          // Gleaming Coin Stack top-left
-          for (let k = 0; k < 3; k++) {
-            c.fillStyle = k === 2 ? '#FACC15' : '#F59E0B';
-            c.beginPath(); c.ellipse(-116, -112 - k * 12, 28, 10, 0, 0, Math.PI * 2); c.fill();
-            c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5; c.stroke();
+            // Gleaming Coin Stack top-left
+            for (let k = 0; k < 3; k++) {
+              c.fillStyle = k === 2 ? '#FACC15' : '#F59E0B';
+              c.beginPath(); c.ellipse(-116, -112 - k * 12, 28, 10, 0, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.5; c.stroke();
+            }
           }
 
         } else if (domainKey === 'health') {
@@ -31567,13 +31595,13 @@ async function triggerRealPublish(payloadData = null) {
       }
 
       // 1) Render Editorial Magazine Cover Thumbnail (1200x675 PNG)
-      function renderCoverPng(topic, leadText, h2Tags, themeKey) {
+      function renderCoverPng(topic, leadText, h2Tags, themeKey, domainHint = '') {
         const W = 1200, H = 675;
         const cv = document.createElement('canvas');
         cv.width = W; cv.height = H;
         const c = cv.getContext('2d');
         const th = THEMES[themeKey] || THEMES.editorial_white;
-        const dom = detectVisualDomain(topic);
+        const dom = detectVisualDomain(topic, domainHint);
 
         drawEditorialBackground(c, W, H, th);
 
@@ -31705,7 +31733,7 @@ async function triggerRealPublish(payloadData = null) {
         }
 
         // Right Column: Bespoke 2.5D Layered Topic Illustration!
-        drawTopicIllustration(c, dom.key, 938, 368, th, cleanTitle);
+        drawTopicIllustration(c, dom.key, 938, 368, th, `${cleanTitle} ${domainHint || ''}`);
 
         return cv.toDataURL('image/png');
       }
@@ -32446,10 +32474,11 @@ async function triggerRealPublish(payloadData = null) {
           c.beginPath(); c.arc(378, 276, 10, 0, Math.PI * 2); c.fill();
           c.beginPath(); c.arc(496, 276, 10, 0, Math.PI * 2); c.fill();
         } else if (sceneType === 'finance_asset') {
-          // Bankbook + Growth Chart + Gold Coin Stack (for savings/youth-finance/investment — NO parking car!)
+          const isStockMarketScene = isStockMarketText(sceneText);
+          // Bankbook/Market Card + Growth Chart (NO parking car; stock/market uses 종목·실적 labels instead of 금리·혜택!)
           c.fillStyle = '#FFFFFF'; rrect(c, 356, 94, 240, 186, 22); c.fill(); c.stroke();
           c.fillStyle = '#1D4ED8'; rrect(c, 356, 94, 240, 48, 22); c.fill(); c.stroke();
-          const cardHdrRaw = (mainKeyword || '청년금융').trim();
+          const cardHdrRaw = (mainKeyword || (isStockMarketScene ? '증시 분석' : '청년금융')).trim();
           const cardHdrTxt = trimKoreanPhrase(cardHdrRaw, 14) || cardHdrRaw;
           c.fillStyle = '#FFFFFF'; c.textAlign = 'center';
           fitTextLine(c, cardHdrTxt, 476, 125, 214, 17, 11.5, '800');
@@ -32459,13 +32488,13 @@ async function triggerRealPublish(payloadData = null) {
             c.fillStyle = idx === 3 ? '#16A34A' : (idx === 2 ? '#2563EB' : '#93C5FD');
             rrect(c, 392 + idx * 42, 254 - bh, 26, bh, 6); c.fill();
           });
-          // Floating savings passbook + coin stack on right
+          // Floating summary card on right
           c.fillStyle = '#EFF6FF'; rrect(c, 624, 134, 198, 146, 20); c.fill(); c.stroke();
-          c.fillStyle = '#DBEAFE'; rrect(c, 646, 156, 96, 24, 12); c.fill();
+          c.fillStyle = '#DBEAFE'; rrect(c, 646, 156, 108, 24, 12); c.fill();
           c.fillStyle = '#1E40AF'; c.font = '800 13px Pretendard, sans-serif'; c.textAlign = 'center';
-          c.fillText('금리 · 혜택 비교', 694, 173);
+          c.fillText(isStockMarketScene ? '실적 · 주가 비교' : '금리 · 혜택 비교', 700, 173);
           c.fillStyle = '#94A3B8'; rrect(c, 646, 196, 142, 12, 6); c.fill(); rrect(c, 646, 220, 114, 12, 6); c.fill();
-          drawMiniIcon(c, 'money', 760, 232, 66);
+          drawMiniIcon(c, isStockMarketScene ? 'chart' : 'money', 760, 232, 66);
         } else if (sceneType === 'mobile_fix' || (sceneType === 'smartphone_ai' && !/통화|녹음|음성|음질|받아쓰기|텍스트\s*변환|회의록|gpt|챗gpt|제미나이|클로드|프롬프트|코딩|파이썬|블로그|티스토리|\bai\b/i.test(sceneText))) {
           const isPcDesktopScene = (/윈도우|windows|맥북|macbook|노트북|컴퓨터|데스크탑|작업표시줄|작업\s*표시줄|바탕화면|레지스트리|엑셀|한글|워드|파워포인트|크롬|브라우저/i.test(sceneText) || /(?:^|[^a-z])pc(?:[^a-z]|$)/i.test(sceneText)) && !/아이폰|갤럭시|스마트폰|휴대폰|핸드폰|카톡|카카오톡|통화|에어팟|버즈/i.test(sceneText);
           if (isPcDesktopScene) {
@@ -33528,7 +33557,7 @@ async function triggerRealPublish(payloadData = null) {
       const card3Meta = BlogEditorialImageStudio.getAdaptiveCardMeta(safeTopic);
       const isRankTopic = /top\s*\d|best\s*\d|인기순위|순위|추천|비교|파킹통장/i.test(safeTopic);
       const coverH2Tags = rawH2Texts.filter(h => !hasDbAvoidWord(h) && !/faq|자주 묻는 질문|질의응답|궁금하셨나요|마치며/i.test(h));
-      const png1 = BlogEditorialImageStudio.renderCoverPng(coverHeadline, firstP, coverH2Tags.length >= 2 ? coverH2Tags : rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme);
+      const png1 = BlogEditorialImageStudio.renderCoverPng(coverHeadline, firstP, coverH2Tags.length >= 2 ? coverH2Tags : rawH2Texts.filter(h => !hasDbAvoidWord(h)), activeTheme, fullPreviewTitle);
       const png2 = BlogEditorialImageStudio.renderSummaryBentoPng(safeTopic, filteredSections.length >= 2 ? filteredSections : sections, activeTheme, filteredTableTop.length >= 3 ? filteredTableTop : tableTopItems);
       const png3 = BlogEditorialImageStudio.renderChecklistGridPng(safeTopic, filteredChecklist.length >= 2 ? filteredChecklist : extractedChecklist, activeTheme, hasDbAvoidWord(checkpointH2Title) ? '' : checkpointH2Title);
 
@@ -33591,6 +33620,7 @@ async function triggerRealPublish(payloadData = null) {
         const isIssueTopic = /살인|사망|징역|선고|판결|재판|파기\s*환송|환송심|대법원|고등법원|지방법원|헌법재판소|헌재|내란|계엄|공판|영장|재심|압수수색|구속|체포|기소|혐의|피고인|범행|사건|수사|경찰|검찰|법원|탈북민|폭행|횡령|배임|마약|음주운전|논란|속보|특검|탄핵|참사|실종|유죄|무죄|집행유예|실형|항소|상고|벌금형|누명|범죄|전세사기|보이스피싱/i.test(safeTopic);
         const isSportsInstant = /야구|축구|농구|배구|골프|테니스|타율|홈런|타격|투구|방어율|득점|어시스트|승률|출루율|장타율|\bkbo\b|\bmlb\b|\bepl\b|\bnba\b|k리그|wbc|프로야구|프로축구|정규시즌|포스트시즌|한국시리즈|시범경기|ssg|랜더스|기아\s*타이거즈|lg\s*트윈스|두산\s*베어스|삼성\s*라이온즈|롯데\s*자이언츠|한화\s*이글스|nc\s*다이노스|키움\s*히어로즈|kt\s*위즈|손흥민|이강인|김하성|이정후|오타니|에레디아|외인\s*타자|외국인\s*타자|외국인\s*투수|선발\s*투수|fa\s*계약|드래프트|올스타전|골든글러브/i.test(safeTopic);
         const isApplianceInstant = /음식물처리기|음식물\s*처리기|제습기|에어컨|선풍기|서큘레이터|세탁기|건조기|냉장고|청소기|로봇청소기|공기청정기|가습기|인덕션|식기세척기|전자레인지|에어프라이어|정수기|비데|보일러|커피머신|가전|미닉스/i.test(safeTopic);
+        const isStockMarketInstant = /증권|주식|주가|목표가|목표주가|증시|코스피|코스닥|나스닥|s&p|etf|리포트|배당|채권|펀드|공모주|ipo|환율|비트코인|코인|가상화폐|시황|영업이익|매수|매도|하이닉스|삼성전자|엔비디아|모건스탠리|노무라|골드만삭스|수급/i.test(`${safeTopic} ${fullPreviewTitle}`);
         const instantScene = (() => {
           const sLow = safeTopic.toLowerCase();
           if (isIssueTopic) return 'social_issue';
@@ -33598,7 +33628,7 @@ async function triggerRealPublish(payloadData = null) {
           if (isSportsInstant) return 'sports_player';
           if (/파킹/.test(safeTopic)) return 'parking_finance';
           if (/기후동행카드|k-?패스|k패스|알뜰교통카드|교통카드|내일배움카드|문화누리카드|국민행복카드|아이행복카드/.test(sLow)) return 'policy_benefit';
-          if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic)) return 'finance_asset';
+          if (/금리|통장|적금|예금|대출|연금|재테크|주식|투자|cma|청년도약|청년미래/i.test(safeTopic) || isStockMarketInstant) return 'finance_asset';
           if (/건보|건강보험|피부양자|실손|실비|보험|연말정산|세금|환급|미환급|통신비|과오납|스마트초이스|휴면예금|지원금|보조금|청약|과태료|월세|복지|수당/.test(safeTopic)) return 'policy_benefit';
           if (/통화|녹음|음성|음질|텍스트\s*변환|\bai\b|gpt|코딩|파이썬|프롬프트/.test(sLow)) return 'smartphone_ai';
           if (/여행|비행기|기내|수하물|드라이브|공항|여권|출국|탑승|ktx|srt|기차|열차|철도|고속버스|시외버스|승차권|특실|일반실/i.test(safeTopic)) return 'travel_trip';
@@ -33612,7 +33642,8 @@ async function triggerRealPublish(payloadData = null) {
           if (instantScene === 'public_brief') return '공공 · 사법 브리핑';
           if (instantScene === 'sports_player') return '스포츠 · 기록 분석';
           if (instantScene === 'parking_finance' || instantScene === 'finance_asset') {
-            return /청년도약|청년미래/.test(safeTopic) ? '청년금융 · 정책' : '금융 · 재테크';
+            if (/청년도약|청년미래/.test(safeTopic)) return '청년금융 · 정책';
+            return isStockMarketInstant ? '증권 · 종목 분석' : '금융 · 재테크';
           }
           if (instantScene === 'smartphone_ai' || instantScene === 'mobile_fix') {
             return /알뜰폰|번호이동|자급제|셀프개통|통신사|유심/.test(safeTopic) ? '생활 · 통신 꿀팁' : 'IT · 디지털 꿀팁';
@@ -33672,7 +33703,9 @@ async function triggerRealPublish(payloadData = null) {
             : (instantScene === 'parking_finance'
               ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'car_coin', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
               : (instantScene === 'finance_asset'
-                ? [{ icon: 'money', label: '핵심 확인' }, { icon: 'chart', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }]
+                ? (isStockMarketInstant
+                  ? [{ icon: 'news', label: '리포트 배경' }, { icon: 'chart', label: '전망 비교' }, { icon: 'shield', label: '투자 기준' }]
+                  : [{ icon: 'money', label: '핵심 확인' }, { icon: 'chart', label: '조건 비교' }, { icon: 'check', label: '바로 적용' }])
                 : [{ icon: 'book', label: '핵심 확인' }, { icon: 'calendar', label: '기준 점검' }, { icon: 'check', label: '바로 적용' }])));
         const instantP2Headers = (tableHeaders && tableHeaders.length >= 3) ? tableHeaders : ['구분', '핵심 기준', '세부 조건'];
         const instantP2Rows = top3Cols.length >= 3
@@ -33701,7 +33734,7 @@ async function triggerRealPublish(payloadData = null) {
               : (instantScene === 'travel_trip'
                 ? (isFlightTravel ? ['plane', 'calendar', 'check'] : (isRailTravel ? ['money', 'star', 'check'] : ['sun', 'clock', 'star']))
                 : ((instantScene === 'parking_finance' || instantScene === 'finance_asset' || instantScene === 'policy_benefit')
-                  ? ['bank', 'star', 'shield']
+                  ? (isStockMarketInstant ? ['chart', 'news', 'shield'] : ['bank', 'star', 'shield'])
                   : (instantScene === 'weather_daily' ? ['sun', 'calendar', 'check'] : ['sparkle', 'star', 'check']))))));
         const isStorageLivingInstant = instantScene === 'shopping_living' && /정리|수납|다이소|주방|냉장고|옷장|팬트리|살림/.test(safeTopic);
         const instantChecklistSrc = (filteredChecklist.length >= 4 ? filteredChecklist : card3Meta.fallbackItems).slice(0, 4);
@@ -33710,7 +33743,9 @@ async function triggerRealPublish(payloadData = null) {
           : (instantScene === 'sports_player'
             ? ['시즌별 성적 추이', '주요 타격·수비 지표', '부상·컨디션 변수', '공식 리그 기록 확인']
             : ((instantScene === 'parking_finance' || instantScene === 'finance_asset')
-            ? ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인']
+            ? (isStockMarketInstant
+              ? ['증권사 리포트 논거', '업황·실적 지표 확인', '포트폴리오 비중 점검', '분할 매수·리스크 관리']
+              : ['공식 앱·홈페이지', '적용 한도·금리', '우대조건 점검', '최신 공지 확인'])
             : (instantScene === 'health_wellness'
               ? (/손목|터널|증후군|거북목|일자목|허리|디스크|관절|체형|스트레칭|근육|통증|교정|마우스|버티컬/.test(safeTopic)
                 ? ['바른 자세·사용 습관', '주기적 스트레칭·휴식', '내 손·체형 맞춤 선택', '증상 지속 시 전문의 상담']

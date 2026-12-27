@@ -865,6 +865,14 @@ class DatabaseManager:
                     "손목·터널증후군·거북목·일자목·디스크·허리·관절·교정 등 인체공학·통증 예방 키워드를 건강(health/health_wellness) 도메인으로 분류하고, 비모바일 주제의 '버튼·설정' 항목에는 스마트폰 아이콘(phone) 대신 기어(gear)·체크(check) 아이콘을 배치",
                     "SMART LIFE GUIDE,생활 · 핵심정리",
                     "health"
+                ),
+                (
+                    "image_mismatch",
+                    "증권·주식·목표가·리포트·반도체 종목 주제의 생활(커피잔) 오분류 및 예적금 문구 혼입",
+                    "증권·주가·목표가·리포트·코스피·반도체 종목 주제가 finance 도메인에서 누락되어 1번 썸네일에 생활(SMART LIFE GUIDE)·커피잔 일러스트가 그려지고 포스터 상단 배지가 '생활 · 핵심정리'로 출력되거나 'BENEFIT CARD'·'금리·혜택 비교'가 혼입됨",
+                    "증권·주식·주가·목표가·코스피·나스닥·ETF·리포트·반도체 종목 등 증시/투자 주제는 반드시 finance(finance_asset) 도메인으로 분류하고 'STOCK & MARKET BRIEF'·'증권 · 종목 분석' 배지와 주식 차트 일러스트를 사용하며, 'BENEFIT CARD'·'금리 · 혜택 비교'·'우대조건' 같은 예적금/카드 문구는 절대 넣지 않음",
+                    "SMART LIFE GUIDE,생활 · 핵심정리,BENEFIT CARD,금리 · 혜택 비교",
+                    "finance"
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -1677,6 +1685,8 @@ class AgentKimPlanner:
 
         "policy_youth": ["청년지원금", "정부지원금", "청년도약계좌", "청년월세지원", "2026복지혜택"],
 
+        "finance_invest": ["주식전망", "증권사리포트", "실적분석", "투자전략", "시장동향"],
+
         "tech_ai": ["AI에이전트", "업무생산성", "인공지능도구", "ChatGPT", "2026트렌드"],
 
         "blog_adsense": ["티스토리애드센스", "블로그수익", "애드센스승인", "고단가키워드", "디지털노마드"],
@@ -1752,7 +1762,10 @@ class AgentKimPlanner:
             return "coding_side"
         if any(w in t for w in ["애드센스", "adsense", "블로그", "티스토리", "tistory", "수익화", "cpc", "노하우", "방문자"]):
             return "blog_adsense"
-        # 6. 복지 / 정부정책 (구체적 복지 키워드만 엄격 매칭)
+        # 6. 증권 / 주식 / 투자 / 경제 동향
+        if any(w in t for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "공모주", "배당", "채권", "펀드", "환율", "비트코인", "코인", "시황", "하이닉스", "삼성전자", "엔비디아", "노무라", "모건스탠리", "골드만삭스"]):
+            return "finance_invest"
+        # 7. 복지 / 정부정책 (구체적 복지 키워드만 엄격 매칭)
         if any(w in t for w in ["청년도약", "청년지원", "정부지원금", "국가지원", "복지혜택", "보조금", "바우처", "아동수당", "부모급여", "기초연금", "국민연금", "실업급여", "청년월세", "k-패스", "도약계좌"]):
             return "policy_youth"
         # 7. 생활 / 취미 / 여행
@@ -2159,6 +2172,13 @@ class AgentLeeWriter:
   1) 위 `[실시간 최신 한국 뉴스·시장 동향 참고]`에 나온 보도 사실(소속팀, 시즌 연수, 부상·대체 영입 사유, 홈런/징계 기록 등)을 정확히 반영하되, 보도에 없는 '교체설', '방출설'이나 확인되지 않은 세부 타율/OPS 수치를 임의로 지어내지 마세요. (예: 뉴스에 '부상 대체 외인 영입'이라 나와 있으면 '교체설'이 아니라 '부상 공백에 따른 대체 선수 영입 이슈'로 정확히 서술!)
   2) 독자가 기록 흐름을 한눈에 이해할 수 있는 정리 표(<table>)와 시즌별 맥락 설명을 함께 제공하세요."""
 
+        elif category == "finance_invest":
+            section_style_guide = """- [키워드 맞춤 구성 — 증권·주식·시장 리포트 분석형]:
+  * 증권사 리포트나 종목 전망 글이므로 독자가 가장 궁금해하는 '목표가/전망 변화 배경 → 주요 증권사/시장 시각 비교표(`<table>`) → 투자 시 점검할 핵심 기준 4가지 → 자주 묻는 질문 Q&A' 흐름으로 구성하세요."""
+            category_specific_guide = """- [증권/주식/시장 리포트 분석 전문 지침]:
+  1) 반드시 위 `[실시간 최신 한국 뉴스·시장 동향 참고]`에 실제로 보도된 사실·목표가 논거·업황 내용만 정확히 반영하고, 확인되지 않은 수치나 전망을 임의로 지어내지 마세요.
+  2) 특정 종목에 대한 무조건적 매수/매도 권유나 `'원금 보장'`, `'확정 수익'` 같은 과장 표현은 절대 쓰지 말고, 리스크 요인과 분할·비중 관리 기준을 균형 있게 안내하세요."""
+
         elif category == "blog_adsense" or any(w in low for w in ["애드센스", "블로그", "수익", "cpc"]):
             section_style_guide = """- [키워드 맞춤 구성 — 블로그·수익화 전략형]:
   * '체크리스트'를 억지로 붙이기보다 '수익을 끌어올리는 실전 핵심 전략 4가지' 또는 '발행 전 핵심 요약'으로 자연스럽게 구성하세요."""
@@ -2218,7 +2238,7 @@ class AgentLeeWriter:
    - 따뜻한 요약/꿀팁 메모 박스: `<div style="background: #fffaf5; border: 1px solid #fed7aa; border-radius: 12px; padding: 18px 20px; margin: 22px 0;">...</div>`
    - 감성 인용구(핵심 강조 한 줄): `<blockquote style="margin: 22px 0; padding: 14px 18px; background: #f8fafc; border-left: 4px solid #94a3b8; color: #334155; font-size: 15px; border-radius: 0 10px 10px 0;">...</blockquote>`
    - 비교표 `<table>`: `<table style="width: 100%; border-collapse: collapse; margin: 22px 0; font-size: 14.5px; border: 1px solid #e5e7eb;">` (`th` 배경 `#fff7ed`, 글자 `#1f2937`, 패딩 `11px 13px`, `td` 패딩 `11px 13px`, 테두리 `1px solid #e5e7eb`)
-   - 마크다운 코드블록(```html)이나 `<img>` 태그(외부 이미지·아이콘 URL 포함), 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 **2,300자~3,000자**가 되도록 **4개의 각 소제목(`<h2>`) 아래마다 최소 3개 문단(`<p>`) 이상 + 구체적인 수치·실제 사례·비교표(`<table>`) 1개 이상·Q&A 2~3개**를 풍성하고 밀도 있게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
+   - 마크다운 코드블록(```html), 가짜 예시 링크(`<a href="https://example.com/...">`), `<img>` 태그(외부 이미지·아이콘 URL 포함), 부가 설명 없이 순수 HTML만 출력하고 반드시 `</div>`로 완결하세요. HTML 태그를 제외한 순수 텍스트(공백 포함) 분량이 반드시 **2,300자~3,000자**가 되도록 **4개의 각 소제목(`<h2>`) 아래마다 최소 3개 문단(`<p>`) 이상 + 구체적인 수치·실제 사례·비교표(`<table>`) 1개 이상·Q&A 2~3개**를 풍성하고 밀도 있게 작성하고, 중간에 절대 끊지 말고 마지막 마무리 문단과 `</div>`까지 완전히 끝내세요."""
 
         # 0. 사용자가 'Claude 자동' 엔진을 선택했고 ANTHROPIC_API_KEY가 설정된 경우 Claude 우선 집필!
         if engine == "claude" and ClaudeApiBridge.is_configured():
@@ -2259,7 +2279,7 @@ class AgentLeeWriter:
                         h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
                         plain_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", completed_html)).strip()
                         plain_len = len(plain_text)
-                        if not is_truncated and plain_len >= 1800 and h2_cnt >= 3:
+                        if not is_truncated and plain_len >= 2350 and h2_cnt >= 4:
                             print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 (순수 {plain_len:,}자, HTML {len(completed_html):,}자, H2 {h2_cnt}개)")
                             return completed_html
                         if not is_truncated and plain_len > best_complete_len and h2_cnt >= 2:
@@ -2268,7 +2288,7 @@ class AgentLeeWriter:
                         elif is_truncated and plain_len > best_truncated_len and h2_cnt >= 2:
                             best_truncated_len = plain_len
                             best_truncated_html = completed_html
-                        if not is_truncated and h2_cnt >= 3 and plain_len >= 1650:
+                        if not is_truncated and h2_cnt >= 3 and plain_len >= 2000:
                             complete_retry_count += 1
                             if complete_retry_count >= 2:
                                 print(f"[이과장 (Gemini AI)] ✅ {model} 완결 원고 채택 (순수 {best_complete_len:,}자, H2 {h2_cnt}개)")
@@ -2381,7 +2401,8 @@ class AgentLeeWriter:
         # AI 응답이 태그 작성 도중 끊긴 경우(예: `<ul style="... font-size: 1`) 미완성 끝 태그 파편 제거
         html = re.sub(r"<[a-zA-Z0-9/][^>]*$", "", html).strip()
 
-        # 마크다운 별표(**굵게**, __굵게__)가 HTML 본문에 그대로 새어 나가는 현상 100% 자동 정화
+        # 마크다운 별표(**굵게**, __굵게__) 및 가짜 예시 링크(example.com 등)가 HTML 본문에 그대로 새어 나가는 현상 자동 정화
+        html = re.sub(r'<a\b[^>]*href=["\'](?:https?://(?:www\.)?(?:example\.(?:com|org|net)|yourdomain\.com|test\.com)[^"\']*|\s*#\s*)["\'][^>]*>(.*?)</a>', r"\1", html, flags=re.IGNORECASE | re.DOTALL)
         html = re.sub(r"\*\*([^\*<\n]{1,120}?)\*\*", r"<strong>\1</strong>", html)
         html = re.sub(r"__([^_<\n]{1,120}?)__", r"<strong>\1</strong>", html)
         html = re.sub(r"(?<!\*)\*\*(?!\*)", "", html)
@@ -2404,6 +2425,9 @@ class AgentLeeWriter:
             seg = re.sub(r"파장\s*시(?=\s*딱딱한\s*소리)", "충돌 시", seg)
             seg = re.sub(r"물리적(인)?\s*파장", r"물리적\1 손상", seg)
             seg = seg.replace("등하교길", "등하굣길")
+            seg = seg.replace("싸이클", "사이클")
+            seg = seg.replace("꼭적인", "지속적인")
+            seg = seg.replace("바뀔 수 열려 있는", "바뀔 가능성이 열려 있는")
             seg = re.sub(r"(?<![가-힣])(설정|알림|확인|적용|점검|방법|내용|상태|기능|권한|오류|문제|정보|기준|조건)\s+\1(?![가-힣])", r"\1", seg)
             seg = re.sub(r"찾아(?=(?:정밀|전문의|병원|진료|검진|상담))", "찾아 ", seg)
             seg = re.sub(
@@ -2423,6 +2447,8 @@ class AgentLeeWriter:
             st = m_sty.group(1).replace('#e527eb', '#e5e7eb')
             st = re.sub(r'\bfont-(?:굵기|무게)\s*:', 'font-weight:', st)
             st = re.sub(r'\bfont-(?:크기|사이즈)\s*:', 'font-size:', st)
+            st = re.sub(r'\b(font-size\s*:\s*\d+(?:\.\d+)?)k(?=\s*(?:;|$))', r'\1px', st, flags=re.IGNORECASE)
+            st = re.sub(r'\b(border\s*:\s*\d+px)[가-힣]+(?=\s*(?:;|$))', r'\1 solid #e5e7eb', st, flags=re.IGNORECASE)
             st = re.sub(r';\s*font-[가-힣\s]+(?:\s*:[^;"]*)?', '', st)
             st = re.sub(r'^\s*font-[가-힣\s]+(?:\s*:[^;"]*)?;\s*', '', st)
             return f'style="{st.strip()}"'
@@ -6250,6 +6276,8 @@ class InfographicPosterDataEngine:
         if any(w in low for w in ["기후동행카드", "k-패스", "k패스", "알뜰교통카드", "교통카드", "내일배움카드", "문화누리카드", "국민행복카드", "아이행복카드"]):
             is_transit = any(w in low for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"])
             return ("policy_benefit", "정책 · 교통할인" if is_transit else "정책 · 생활금융")
+        if any(w in low for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "리포트", "배당", "채권", "펀드", "공모주", "ipo", "환율", "비트코인", "코인", "가상화폐", "시황", "영업이익", "매수", "매도", "하이닉스", "삼성전자", "엔비디아", "모건스탠리", "노무라", "골드만삭스", "수급"]):
+            return ("finance_asset", "증권 · 종목 분석")
         if any(w in low for w in ["예금", "적금", "금리", "통장", "cma", "재테크", "주식", "투자", "연금", "대출", "신용카드", "체크카드", "할인카드", "카드 추천", "카드추천", "카드 발급", "카드발급", "카드 비교", "카드비교", "카드론", "연회비", "현대카드", "삼성카드", "신한카드", "국민카드", "우리카드", "하나카드", "롯데카드"]):
             return ("finance_asset", "금융 · 재테크")
         if any(w in low for w in ["건보료", "피부양자", "보험", "실비", "실손", "견적"]):
@@ -7291,15 +7319,27 @@ class InfographicPosterDataEngine:
                 "p6_bullets": ["공식 앱·금리 공시", "우대조건·한도", "예금자보호 여부", "이체 수수료 확인"],
                 "p6_note": "※ 가입 전 각 금융사 앱에서 최신 금리를 확인하세요."
             },
-            "finance_asset": {
-                "steps": [{"icon": "money", "label": "조건 확인"}, {"icon": "chart", "label": "수익 비교"}, {"icon": "hand_money", "label": "자산 관리"}],
-                "p3_title": "핵심 선택 기준 3가지",
-                "p6_title": "금융 안전 기준 확인",
-                "p6_lead": "우대조건, 세제 혜택, 중도해지 규정을 공식 채널에서 미리 확인하세요.",
-                "p6_list_title": "가입 전 확인",
-                "p6_bullets": ["공식 금융사 앱", "적용 금리·한도", "중도해지 불이익", "세제 혜택 조건"],
-                "p6_note": "※ 상품 조건은 시점별로 달라질 수 있습니다."
-            },
+            "finance_asset": (
+                {
+                    "steps": [{"icon": "news", "label": "리포트 배경"}, {"icon": "chart", "label": "전망 비교"}, {"icon": "shield", "label": "투자 기준"}],
+                    "p3_title": "시장 전망 핵심 포인트",
+                    "p6_title": "실전 투자 전 최종 점검",
+                    "p6_lead": "증권사 목표주가는 참고 지표로만 활용하고 실적과 비중 기준을 함께 점검하세요.",
+                    "p6_list_title": "최종 확인",
+                    "p6_bullets": ["증권사 리포트 논거", "업황·실적 지표 확인", "포트폴리오 비중 점검", "분할 매수·리스크 관리"],
+                    "p6_note": "※ 목표주가는 참고용이며 투자 판단은 본인 책임입니다."
+                }
+                if any(w in clean_topic.lower() for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "리포트", "배당", "채권", "펀드", "공모주", "ipo", "환율", "비트코인", "코인", "가상화폐", "시황", "영업이익", "매수", "매도", "하이닉스", "삼성전자", "엔비디아", "모건스탠리", "노무라", "골드만삭스", "수급"])
+                else {
+                    "steps": [{"icon": "money", "label": "조건 확인"}, {"icon": "chart", "label": "수익 비교"}, {"icon": "hand_money", "label": "자산 관리"}],
+                    "p3_title": "핵심 선택 기준 3가지",
+                    "p6_title": "금융 안전 기준 확인",
+                    "p6_lead": "우대조건, 세제 혜택, 중도해지 규정을 공식 채널에서 미리 확인하세요.",
+                    "p6_list_title": "가입 전 확인",
+                    "p6_bullets": ["공식 금융사 앱", "적용 금리·한도", "중도해지 불이익", "세제 혜택 조건"],
+                    "p6_note": "※ 상품 조건은 시점별로 달라질 수 있습니다."
+                }
+            ),
             "smartphone_ai": {
                 "steps": [{"icon": "phone", "label": "버전 확인"}, {"icon": "mic", "label": "음성·AI 설정"}, {"icon": "sparkle", "label": "요약 활용"}],
                 "p3_title": "핵심 설정 포인트 3가지",
@@ -7619,6 +7659,12 @@ class InfographicPosterDataEngine:
   * `panel3.cols`(핵심 조건·기준 3가지)와 `panel4.grid`(실제 신청·등록·환급 절차 4가지)가 같은 항목(예: `'모바일 등록'`, `'따릉이 옵션/결합'`)을 중복 나열하지 않도록 역할을 나누어 작성하세요!
   * `panel6.bullets`에 `'공식 안내 확인'`, `'세부 조건 점검'`, `'핵심 기준 비교'`, `'최신 변경사항 확인'` 같은 추상적 상투어를 쓰지 말고, 원고 주제에 맞는 실제 확인 행동으로 구체화하세요. 특히 **미환급금·과오납금·휴면예금·연말정산·보험 글에는 `'지원 대상·연령 확인'`, `'신청 기간·구비서류'`처럼 해당 없는 지원금 문구를 절대 쓰지 마세요!**
   * `panel6.note`에는 블로그 본문 끝의 `'댓글로 문의하세요'`를 절대 섞지 말고(`'공식 홈페이지 댓글'` 금지!), `'※ 지원 구간·연령 기준은 공식 안내를 확인하세요.'` 또는 `'※ 조회·신청은 본인 명의로만 가능합니다.'`처럼 주제에 맞는 객관적인 안내 문구만 작성하세요."""
+        elif scene_type == "finance_asset" and any(w in (clean_topic + " " + clean_title).lower() for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "리포트", "배당", "채권", "펀드", "공모주", "ipo", "환율", "비트코인", "코인", "가상화폐", "시황", "영업이익", "매수", "매도", "하이닉스", "삼성전자", "엔비디아", "모건스탠리", "노무라", "골드만삭스", "수급"]):
+            scene_extra_guide = """
+- **[증권·주식·종목 리포트 분석 전용 지침]**:
+  * 이 글은 예·적금이나 신용카드 상품 비교 글이 아니라 **주식/증권사 리포트/시장 전망 분석 글**입니다!
+  * **절대로** `'적용 한도·금리'`, `'우대조건'`, `'예금자보호'`, `'중도해지'`, `'가입 전 확인'` 같은 예적금·카드 문구를 넣지 마세요!
+  * `panel1.steps`: `'리포트 배경'` -> `'전망 비교'` -> `'투자 기준'` 등 증시 분석 흐름으로 작성하고, `panel6`에는 `'증권사 리포트 논거'`, `'실적·업황 지표'`, `'비중·분할 매수'`, `'리스크 관리'` 등 주식 투자 점검 항목만 작성하세요."""
         elif scene_type == "travel_trip" and any(w in clean_topic.lower() for w in ["ktx", "srt", "기차", "열차", "철도", "새마을호", "무궁화호", "itx", "고속버스", "시외버스", "승차권", "특실", "일반실"]):
             scene_extra_guide = """
 - **[열차·교통·승차권 비교 전용 지침]**:
@@ -7850,6 +7896,11 @@ class HourlySelfResearchEngine:
             if leaked_fin:
                 score -= 25
                 issues.append(f"비금융 주제 포스터에 엉뚱한 금융 문구 혼입: {', '.join(leaked_fin)}")
+        if expected_scene == "finance_asset" and any(w in (topic or "").lower() for w in ["증권", "주식", "주가", "목표가", "목표주가", "증시", "코스피", "코스닥", "나스닥", "s&p", "etf", "리포트", "배당", "채권", "펀드", "공모주", "ipo", "환율", "비트코인", "코인", "가상화폐", "시황", "영업이익", "매수", "매도", "하이닉스", "삼성전자", "엔비디아", "모건스탠리", "노무라", "골드만삭스", "수급"]):
+            leaked_bank_tpl = [w for w in ["예금자보호", "중도해지", "우대조건", "가입 전 확인", "금리 · 혜택 비교", "BENEFIT CARD"] if w in poster_text_blob]
+            if leaked_bank_tpl:
+                score -= 20
+                issues.append(f"증권·주식 포스터에 예적금/카드 상투어 혼입: {', '.join(leaked_bank_tpl)}")
         if expected_scene == "sports_player":
             leaked_svc = [w for w in ["공식 안내 확인", "세부 조건 점검", "핵심 기준 비교", "가입 전", "이용 전 공식 안내"] if w in poster_text_blob]
             if leaked_svc:
