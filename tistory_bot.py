@@ -905,6 +905,14 @@ class DatabaseManager:
                     "포스터 2번 표(최대 3행)와 3번 카드(3칸) 제목에는 실제 표시 개수(3개 이하)보다 큰 숫자('4가지', '5곳', 'TOP 5' 등)를 절대 쓰지 말고 '주요 비교'·'핵심 기준'으로 정리함",
                     "",
                     ""
+                ),
+                (
+                    "image_mismatch",
+                    "알림·오류해결 포스터 6패널 무관한 저장공간/고객센터 혼입 및 썸네일 관형형 해시태그 절단",
+                    "카톡 알림 등 mobile_fix 포스터 6패널에 본문에 없는 '저장공간 여유 점검'·'공식 고객센터 안내'가 기본값으로 출력되거나 'PC 카톡'에 사이렌 아이콘이 매칭되고, 1번 썸네일 해시태그가 '#아이폰 카톡 알림 안 뜰'·'#비교 가이드'처럼 관형형 중간 절단 또는 일반 접미어만 남아 노출됨",
+                    "알림/푸시 주제 포스터 6패널은 알림 허용·집중 모드 해제·업데이트·재부팅 등 본문 기반 항목을 우선 사용하고 본문에 없는 저장공간/고객센터 문구 혼입을 차단하며, PC 항목은 desktop 아이콘을 우선 배정하고 썸네일 해시태그는 '~안 뜰' 같은 관형형 절단과 '비교 가이드' 단독 접미어를 방지함",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -6493,14 +6501,15 @@ class InfographicPosterDataEngine:
             (["메뉴", "접속", "홈택스", "정부24", "복지로", "위택스", "누리집", "홈페이지", "웹사이트", "포털", "민원신고", "온라인 신청", "경정청구"], "desktop", {"desktop", "check", "gear", "phone"}),
             (["거주", "세대주", "무주택", "세대원", "전입신고", "전입"], "shield", {"shield", "home", "check", "calendar"}),
             (["주택", "월세", "전세", "주거", "아파트", "청약", "임대", "이사", "내집", "내 집"], "home", {"home", "shield", "money"}),
-            (["알림", "푸시", "방해금지", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm"}),
+            (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook", "pc 카톡", "pc 버전", "pc버전"], "desktop", {"desktop", "gear", "check", "sparkle"}),
+            (["집중모드", "집중 모드", "방해금지", "방해 금지", "달 아이콘", "알림 요약"], "gear", {"gear", "clock", "shield", "alarm"}),
+            (["알림", "푸시", "벨소리", "진동", "무음", "배지"], "alarm", {"alarm", "phone", "desktop", "gear", "check"}),
             (["습도", "제습", "가습", "습기", "물방울", "수분", "결로", "눅눅", "물통", "배수"], "droplet", {"droplet", "sparkle", "check", "gear"}),
             (["건조", "환기", "햇빛", "일광", "일조", "자외선", "폭염", "맑음", "햇볕"], "sun", {"sun", "sparkle", "check"}),
             (["연속가동", "연속 가동", "가동", "압축기", "컴프레서", "인버터", "정속형", "소비전력", "전력량", "누진세", "전기세", "전기요금", "제습기", "에어컨", "서큘레이터", "선풍기", "배기구", "공기 순환", "순환", "통풍", "환기", "열기", "온풍", "모터", "분쇄", "칼날"], "gear", {"gear", "sparkle", "clock", "check", "chart", "droplet", "alarm"}),
             (["청소", "이물질", "먼지", "면봉", "닦기", "세척", "깨끗", "세제", "정량", "찌꺼기", "곰팡이", "살균", "탈취", "세탁", "불림", "헹굼", "뚜껑", "패킹", "고무", "스테인리스", "커버", "거품", "오염", "찌든", "통세척", "통살균", "베이킹소다", "과탄산소다", "중화"], "sparkle", {"sparkle", "gear", "check", "sun", "droplet"}),
             (["악취", "탄내", "시큼", "냄새", "부패", "열판", "눌어붙"], "alarm", {"alarm", "sparkle", "droplet", "gear"}),
             (["단자", "배터리", "방전", "펌웨어", "리셋", "하드웨어", "고장", "수리"] + (["충전"] if (is_device_charge and not is_money_charge) else []), "gear", {"gear", "alarm", "shield", "phone", "desktop"}),
-            (["윈도우", "windows", "작업표시줄", "작업 표시줄", "시작버튼", "시작 버튼", "바탕화면", "개인설정", "개인 설정", "데스크탑", "노트북", "컴퓨터", "맥북", "macbook"], "desktop", {"desktop", "gear", "check", "sparkle"}),
             (["마우스", "버티컬", "그립", "버튼", "클릭", "dpi", "커스텀", "인체공학", "키보드"], "gear", {"gear", "check", "shield", "desktop"}),
             (["언어팩", "언어 팩", "데이터 저장", "한국어 데이터", "새로고침", "백그라운드", "최적화", "업데이트", "캐시", "와이파이", "네트워크", "초기화", "정렬", "설정", "숨기기", "레지스트리", "합치기", "결합", "위젯", "검색창", "온도", "온수", "냉수", "코스", "필터", "배수", "기종"], "gear", {"gear", "check", "desktop", "phone", "clock"}),
             (["시간 절약", "시간절약", "시간 단축", "시간을 절약", "소요 시간", "분 만에", "분 안에", "만기", "기한", "일주일", "한달", "한 달", "시간", "시각", "출근", "당일", "여유"], "clock", {"clock", "calendar", "alarm", "check"}),
@@ -6549,8 +6558,11 @@ class InfographicPosterDataEngine:
                 return "gear" if cur == "car_coin" else "sparkle"
         if is_pc_topic and cur == "phone":
             return "gear" if any(w in t_clean for w in ["채팅", "위젯", "검색", "알림", "옵션", "메뉴"]) else "desktop"
-        if not is_pc_topic and scene_type in ("mobile_fix", "smartphone_ai") and cur == "desktop":
-            return "gear" if any(w in t_clean for w in ["소프트웨어", "업데이트", "설정", "기능", "시스템", "앱"]) else "phone"
+        if not is_pc_topic and scene_type in ("mobile_fix", "smartphone_ai"):
+            if cur == "desktop" and not any(w in t_clean for w in ["pc", "컴퓨터", "노트북", "데스크탑", "윈도우"]):
+                return "gear" if any(w in t_clean for w in ["소프트웨어", "업데이트", "설정", "기능", "시스템", "앱"]) else "phone"
+            if cur in {"sun", "plane", "car", "car_coin", "home", "heart", "gavel", "news"}:
+                return "gear"
         if cur in valid:
             return cur
         if scene_type == "social_issue":
@@ -6704,11 +6716,25 @@ class InfographicPosterDataEngine:
                 ["OS·앱 최신 업데이트", "백그라운드 앱 제한", "화면 밝기·주사율 조절", "배터리 성능 상태 점검"],
                 "백그라운드 앱과 화면 설정을 점검하고 배터리 성능 상태가 크게 떨어졌다면 점검을 받아보세요.",
             )
+        if any(w in low for w in ["알림", "푸시", "무음", "진동", "벨소리", "집중모드", "집중 모드", "방해금지", "방해 금지"]):
+            return (
+                "알림·설정 최종 확인",
+                "최종 확인",
+                ["OS·앱 최신 업데이트", "앱 알림 허용·배너 체크", "집중·방해금지 모드 해제", "기기 재부팅 후 재확인"],
+                "알림 허용과 집중 모드 해제, 최신 업데이트 상태를 함께 점검하면 대부분의 알림 오류를 해결할 수 있습니다.",
+            )
+        if any(w in low for w in ["저장공간", "저장 공간", "용량", "캐시", "메모리", "느림", "버벅", "부족"]):
+            return (
+                "용량·설정 최종 확인",
+                "최종 확인",
+                ["OS 최신 업데이트", "불필요한 캐시 정리", "저장공간 여유 점검", "기기 재부팅 후 재확인"],
+                "불필요한 캐시와 저장공간 여유 상태를 함께 점검하면 대부분의 지연·오류를 예방할 수 있습니다.",
+            )
         return (
             "설정·권한 최종 확인",
             "최종 확인",
-            ["OS 최신 업데이트", "앱 권한 설정 확인", "저장공간 여유 점검", "공식 고객센터 안내"],
-            "최신 OS 업데이트와 앱 권한·저장공간 상태를 함께 점검하면 대부분의 오류를 예방할 수 있습니다.",
+            ["OS·앱 최신 업데이트", "앱 권한 설정 확인", "네트워크 연결 점검", "기기 재부팅 후 재확인"],
+            "최신 OS 업데이트와 앱 권한·네트워크 상태를 함께 점검하면 대부분의 오류를 예방할 수 있습니다.",
         )
 
     @classmethod
@@ -7006,7 +7032,7 @@ class InfographicPosterDataEngine:
             if p4_title and p6_title and (p4_title[:4] == p6_title[:4] or ("실전 활용" in p4_title and "실전 활용" in p6_title)):
                 p6["title"] = "설정·적용 최종 확인" if scene_type in ("mobile_fix", "smartphone_ai") else "최종 핵심 기준 확인"
                 p6_title = p6["title"]
-            if not is_safety_topic and ("안전" in p6_title or not p6_title):
+            if (not is_safety_topic and ("안전" in p6_title or not p6_title)) or (scene_type in ("mobile_fix", "smartphone_ai") and ("실천·점검" in p6_title or "실천 점검" in p6_title)):
                 if scene_type == "sports_player":
                     p6["title"] = "기록 해석 핵심 정리"
                 elif scene_type == "travel_trip" and (is_rail_topic or is_flight_topic):
@@ -7107,24 +7133,39 @@ class InfographicPosterDataEngine:
             p4_titles = [str(it.get("title") or "").strip() for it in ((poster.get("panel4") or {}).get("grid") or []) if isinstance(it, dict) and str(it.get("title") or "").strip()]
             p5_checks = [str(c).strip() for c in ((poster.get("panel5") or {}).get("checks") or []) if str(c).strip()]
             prior_items = [x for x in (p4_titles + p3_headers + p5_checks) if len(x) >= 2]
+            domain_stop_toks = {"확인", "설정", "점검", "체크", "관리", "해결", "방법", "안내", "상태", "기능", "오류", "사용", "기준", "조건", "적용", "필수", "최종", "주의", "아이폰", "갤럭시", "스마트폰", "윈도우", "카톡", "카카오톡", "알림", "모드", "앱"}
             prior_item_toks = [
-                {w for w in re.split(r"[\s·,/]+", item) if len(w) >= 2}
+                {w for w in re.split(r"[\s·,/]+", item) if len(w) >= 2 and w not in domain_stop_toks}
                 for item in prior_items
             ]
             p6_buls = [str(b).strip() for b in (p6.get("bullets") or []) if str(b).strip()]
             def _is_bullet_dup(b_str: str) -> bool:
                 if b_str in prior_items:
                     return True
-                if any(len(pt) >= 4 and (pt in b_str or b_str in pt) for pt in prior_items):
+                if any(len(pt) >= 5 and (pt in b_str or b_str in pt) for pt in prior_items):
                     return True
-                b_toks = {w for w in re.split(r"[\s·,/]+", b_str) if len(w) >= 2}
+                b_toks = {w for w in re.split(r"[\s·,/]+", b_str) if len(w) >= 2 and w not in domain_stop_toks}
                 for ptoks in prior_item_toks:
                     if len(ptoks) >= 2 and len(b_toks & ptoks) >= 2:
                         return True
                 return False
             overlap_cnt = sum(1 for b in p6_buls if _is_bullet_dup(b))
             rail_drive_leak = is_rail_topic and any(w in " ".join(p6_buls) for w in ["드라이브", "나들이", "주차장", "당일치기"])
-            if overlap_cnt >= 2 or rail_drive_leak:
+            if scene_type in ("mobile_fix", "smartphone_ai") and plain_text and p6_buls:
+                _, _, mf_fallback_buls, _ = cls._mobile_fix_p6_meta(topic, is_pc_topic=is_pc_topic)
+                has_storage_in_plain = any(w in plain_text for w in ["저장공간", "저장 공간", "용량", "캐시"])
+                has_center_in_plain = any(w in plain_text for w in ["고객센터", "서비스센터", "애플스토어"])
+                fixed_buls = []
+                for b_item in p6_buls:
+                    if ("저장공간" in b_item and not has_storage_in_plain) or ("고객센터" in b_item and not has_center_in_plain):
+                        repl = next((cand for cand in mf_fallback_buls if cand not in p6_buls and cand not in fixed_buls), "")
+                        if repl:
+                            fixed_buls.append(repl)
+                            continue
+                    fixed_buls.append(b_item)
+                p6["bullets"] = fixed_buls
+                p6_buls = fixed_buls
+            if overlap_cnt >= 3 or rail_drive_leak:
                 if scene_type == "sports_player":
                     p6["list_title"] = "핵심 관전 포인트"
                     p6["bullets"] = ["시즌별 성적 추이", "주요 타격·수비 지표", "부상·컨디션 변수", "공식 리그 기록 확인"]
@@ -7882,7 +7923,7 @@ class InfographicPosterDataEngine:
 2. **상품 비교 글이 아닌 경우(사회이슈·사건·건강보험·정책·신청방법·IT·건강·생활) 절대 '기본형/실속형/맞춤형', '기본 방식/추천 방식', '가성비 우수', '가장 추천', '수수료·유의사항' 같은 억지 상품/마케팅 문구를 넣지 마세요!**
    - `panel3`은 추천/TOP 비교 글일 때만 실제 TOP 3 상품 비교를 넣고, 그 외 글은 원고에 나온 핵심 포인트 3칸을 넣으세요! **패널 3은 항상 3칸 카드이므로 원고 소제목이나 본문에서 '4가지', '5가지' 등으로 다른 개수를 명시한 주제를 요약할 때는 절대 제목에 `'3가지'`·`'3대'`는 물론 `'4가지'`·`'5가지'`도 붙이지 말고 `'실패 없는 핵심 기준'`, `'주요 선택 포인트'`, `'핵심 기준 요약'`처럼 개수가 충돌하지 않는 제목을 쓰세요!**
    - `panel6`의 `title`은 안전·보험·건강·예금자보호 주제가 아닌 한 절대로 `'안전·핵심 기준 확인'`을 그대로 복사하지 말고 주제에 맞는 제목(예: `'예매 전 마지막 체크'`, `'실전 활용 최종 정리'`)으로 작성하세요!
-   - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 공식 확인 채널·예매/적용 팁·주의할 예외·사후 확인 등 주제에 맞는 보완적인 확인 항목 4가지를 쓰세요!{scene_extra_guide}
+   - `panel6`의 `bullets`는 `panel4.grid` 항목을 그대로 복사해 중복 나열하지 말고, 본문에 실제로 다룬 점검·설정·확인 행동 4가지를 쓰세요(본문에 없는 `'저장공간 여유 점검'`·`'공식 고객센터 안내'`·`'보증 기간'` 같은 상투어를 지어내지 마세요)!{scene_extra_guide}
 3. 카드 칸이 좁으므로 각 항목은 **짧고 굵게(완결된 명사구 위주)** 쓰세요. 단, 글자 수에 맞추려다 **명사나 핵심 키워드, 끝말을 중간에서 절단하지 마세요**(예: `'유심 구입 및 셀프'` ❌ → `'유심 구입·셀프 개통'` ⭕, `'고급 인텔리전스'`를 `'고급 인텔리'`로 자르기 금지, `'효율 극대화'`를 `'효율 극대'`로 자르기 금지, `'전력 소모 증가로 전기세 부담'`을 `'전력 소모 증가 전기세'`로 끝말 빼기 금지, `'적더라도'`를 `'적어도'`로 바꾸기 금지, `'갤럭시 통화녹음 텍스트 변환'`을 `'텍스트'`까지만 쓰기 금지, `'칸막이 속옷 정리함'`을 `'칸막이 속옷'`으로 자르기 금지, `'꺼내기 편하고 수납력 좋음'`을 `'꺼내기 편하고 수납력'`으로 자르기 금지, `'세탁기'`를 `'세기'`로 오타 금지)! 특히 `sub_headline`(22자 이내, 긴 원고 제목 그대로 복사 금지!), `panel2.rows` 각 셀(16자 이내 완결구, 절대 '계기판 사진 미리'나 '꺼내기 편하고 수납력'처럼 끝말이 잘리게 쓰지 말고 원고 표 문구를 완결형으로 유지!), `panel5.checks`(각 16자 이내 완결 명사구 예: '3년 이내 진료분 확인'), `panel6.bullets`(각 14자 이내 완결 명사구)는 중간에 잘리지 않게 간결히 작성하세요.
 4. 마크다운 기호(`**`, `##`) 절대 금지!
 5. `icon` 값은 각 항목 텍스트의 의미와 100% 어울리게 선택하세요(템플릿 예시를 그대로 복사하지 마세요!): `money`, `car_coin`, `car`, `hand_money`, `bank`, `wallet`, `calendar`, `star`, `alarm`, `home`, `chart`, `plane`, `phone`, `desktop`, `mic`, `sparkle`, `heart`, `shield`, `check`, `clock`, `book`, `sun`, `droplet`, `gear`, `gavel`, `news`. 예: 재판·징역·선고·법원은 `gavel`, 사건·수사·보도는 `news`, 피해·누명·경고는 `alarm`, 습도·제습·수분·물방울은 `droplet`, 여행 드라이브·주차·자차는 `car`/`clock`, 비용·과태료·보험은 `car_coin`/`money`, 상해·보장·보호는 `shield`, 스마트폰·앱은 `phone`, 윈도우·PC·모니터·작업표시줄은 `desktop`/`gear`, 주택·월세는 `home`, 항공·해외여행은 `plane`, 금융·금리는 `bank`/`money`/`chart`를 사용!

@@ -30318,7 +30318,8 @@ async function triggerRealPublish(payloadData = null) {
           if (!w) return false;
           if (/^vs$/i.test(w)) return true;
           if (danglingSet.test(w)) return true;
-          if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w) || /(?:알아둘|챙겨둘|기억해둘|메모해둘|적어둘|넣어둘|켜둘|꺼둘|해둘)$/.test(w)) return true;
+          if (/^(?!역할$|분할$|관할$|총괄$).+[가-힣](?:할|될|볼)$/.test(w) || /^(?:할|될|볼|갈|올|뜰|줄|쓸|날|살|열|들|탈|잘|팔|깔|낄|한|된|본|간|온|뜬|준|쓴)$/.test(w) || /(?:알아둘|챙겨둘|기억해둘|메모해둘|적어둘|넣어둘|켜둘|꺼둘|해둘)$/.test(w)) return true;
+          if (truncated && /^[가-힣]+(?:할|될|볼|갈|올|뜰|줄|쓸|날|살|받을|먹을|찾을|챙길|고칠|막을|줄일|높일|지킬|느낄|걸릴|빠질|꺼질|켜질|터질|남을|얻을|잃을)$/.test(w)) return true;
           if (/[가-힣]{2,}(?:하는|되는|있는|없는|싶은|같은|보는|해볼|날리는|만드는|줄이는|높이는|챙기는|받는|주는|피하는|막는|막히는|고르는|찾는|맞는|부르는|부러지는|안뜨는|뜨는|안오는|오는|생기는|걸리는|모르는|나오는|사라지는|떨어지는|끊기는|막히는|꺼지는|켜지는|남는|쓰는)$/.test(w)) return true;
           if (truncated && picked.length > 1 && /^[가-힣]{2,}는$/.test(w)) return true;
           if (/[가-힣]+(?:았|었|였)?다가$/.test(w)) return true;
@@ -30339,6 +30340,9 @@ async function triggerRealPublish(payloadData = null) {
           return false;
         };
         while (picked.length > 1 && isDanglingTail(picked[picked.length - 1], wasTruncated)) {
+          picked.pop();
+        }
+        while (wasTruncated && picked.length > 1 && /^(?:안|못|잘|더|덜|꼭|다|함께|미리|먼저|가장|제일|진짜|정말|매우|너무|아주|그냥|바로|자주|항상|계속)$/.test(picked[picked.length - 1])) {
           picked.pop();
         }
         // '유선전화 미환급금과 휴대폰 [과오납금...]'처럼 A과/와 B 중간에서 B가 짤린 미완결 병렬 명사구 정리
@@ -30603,15 +30607,21 @@ async function triggerRealPublish(payloadData = null) {
         }
         if (s.length > maxChars) {
           const clauseMarkers = /\s+(?:[가-힣]*(?:되는|하는|있는|없는|위한|대한|따른|관한|받는|주는|보는|겪는|당하는|얻는|잃는|줄이는|높이는|아끼는|절약하는|지키는|살리는|키우는|모르는|궁금해하는|챙기는|날리는|만드는|피하는|막는|막히는|고르는|찾는|쓰는|맞는|부르는|부러지는|생기는|적용되는|안뜨는|뜨는|안오는|끊기는|사라지는|놓치는|착각하는|헷갈리는|궁금한|설치하는|선택하는|구매하는|구입하는|사용하는|활용하는|벗겨내는|없애는|지우는|씻어내는|닦아내는|풀어내는|잡아주는|막아주는|높여주는|줄여주는|바꿔주는|채워주는|지켜주는|챙겨주는|해결하는|알아둘|챙겨둘|기억해둘|알아야\s*할|알아두어야\s*할|지켜야\s*할|살펴봐야\s*할|챙겨야\s*할|확인해야\s*할|기억해야\s*할|주의해야\s*할|피해야\s*할|놓치기\s*쉬운))\s+(?:이유와|원인과|경우와|세\s*가지|두\s*가지|네\s*가지|다섯\s*가지)?\s*/g;
-          let m, bestTail = '';
+          let m, bestTail = '', bestHead = '';
           while ((m = clauseMarkers.exec(s)) !== null) {
             let tail = s.slice(m.index + m[0].length).trim();
             tail = tail.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').trim();
             if (tail.length >= 4 && tail.length <= maxChars + 18) {
               bestTail = tail;
+              bestHead = s.slice(0, m.index).replace(/(?:을|를|에|의)$/, '').trim();
             }
           }
-          if (bestTail) s = bestTail;
+          const isGenericSuffixTail = /^(?:비교\s*가이드|핵심\s*가이드|실전\s*가이드|완벽\s*가이드|체크\s*가이드|비교|가이드|정리|요약|방법|꿀팁|팁|해결법|체크리스트|주의사항|확인법|설정법)$/.test(bestTail);
+          if (bestTail && isGenericSuffixTail && bestHead.length >= 4 && bestHead.length <= maxChars + 6) {
+            s = bestHead;
+          } else if (bestTail) {
+            s = bestTail;
+          }
         }
         s = s.replace(/^(?:거고|건지|건가|것도|점|것|수|때|곳|법|분|바)(?:과|와|을|를|이|가|은|는|의|에|도)?\s+/, '').replace(/^(?:위한|대한|따른|관련|관한|통한)\s+/, '').trim();
         let out = trimKoreanPhrase(s.length >= 2 ? s : text, maxChars)
@@ -30620,7 +30630,7 @@ async function triggerRealPublish(payloadData = null) {
           .trim();
         if (out.length < s.length) {
           const outParts = out.split(/\s+/).filter(Boolean);
-          while (outParts.length >= 2 && /^(?:우리|내|이|그|저|찾는|보는|하는|되는|쓰는|만드는|고르는|갖는|알아보는|하나씩|집집마다)$/.test(outParts[outParts.length - 1])) {
+          while (outParts.length >= 2 && /^(?:우리|내|이|그|저|찾는|보는|하는|되는|쓰는|만드는|고르는|갖는|알아보는|하나씩|집집마다|뜰|할|될|볼|갈|올|줄|쓸|한|된|본|안|못)$/.test(outParts[outParts.length - 1])) {
             outParts.pop();
           }
           out = outParts.join(' ').trim() || out;
@@ -33771,6 +33781,8 @@ async function triggerRealPublish(payloadData = null) {
         const isAudioTopicInstant = /에어팟|이어폰|버즈|헤드폰|스피커|블루투스|페어링|사운드|오디오/i.test(safeTopic);
         const isTelecomTopicInstant = /알뜰폰|번호이동|번호\s*이동|자급제|셀프개통|셀프\s*개통|유심|통신사|요금제/i.test(safeTopic);
         const isBatteryTopicInstant = /배터리/.test(safeTopic) && !/앱|권한|저장공간|카톡|카카오톡/.test(safeTopic);
+        const isNotifTopicInstant = /알림|푸시|무음|진동|벨소리|집중\s*모드|방해\s*금지/.test(safeTopic);
+        const isStorageMobileInstant = /저장공간|저장\s*공간|용량|캐시|메모리|부족/.test(safeTopic);
         const instantP3Icons = instantScene === 'social_issue'
           ? ['news', 'alarm', 'gavel']
           : (instantScene === 'sports_player'
@@ -33809,7 +33821,11 @@ async function triggerRealPublish(payloadData = null) {
                         ? ['본인인증·신분증 준비', '기존 약정·해지 확인', '유심 장착 후 재부팅', '개통센터 고객지원 확인']
                         : (isBatteryTopicInstant
                           ? ['OS·앱 최신 업데이트', '백그라운드 앱 제한', '화면 밝기·주사율 조절', '배터리 성능 상태 점검']
-                          : ['OS 최신 업데이트', '앱 권한 설정 확인', '캐시·저장공간 점검', '네트워크 연결 확인'])))))
+                          : (isNotifTopicInstant
+                            ? ['OS·앱 최신 업데이트', '앱 알림 허용·배너 체크', '집중·방해금지 모드 해제', '기기 재부팅 후 재확인']
+                            : (isStorageMobileInstant
+                              ? ['OS 최신 업데이트', '불필요한 캐시 정리', '저장공간 여유 점검', '기기 재부팅 후 재확인']
+                              : ['OS·앱 최신 업데이트', '앱 권한 설정 확인', '네트워크 연결 점검', '기기 재부팅 후 재확인'])))))))
                 : (instantScene === 'travel_trip' && isRailTravel
                   ? ['공식 예매 앱 확인', '할인·마일리지 적용', '좌석 위치 미리 지정', '변경·취소 수수료']
                   : (instantScene === 'travel_trip' && !isFlightTravel
