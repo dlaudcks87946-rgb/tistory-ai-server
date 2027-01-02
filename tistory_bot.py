@@ -929,6 +929,14 @@ class DatabaseManager:
                     "가전·살림·건강·IT·여행 등 비날씨 주제는 제목에 '미세먼지·황사·자외선'이 포함돼도 날씨·옷차림(weather_daily)으로 분류하지 않고 본래 주제 지침만 적용하며, 비금융·비행정 글에 '본인 인증·서류 제출' 표현을 넣지 않고, 썸네일 해시태그는 주제 제거 후 '생기는 일들' 같은 무주어 동사+더미명사 조각만 남지 않도록 앞 핵심 주어를 보존",
                     "기온별 외출 준비물,추천 옷차림,본인 인증이나 서류 제출,생기는 일들",
                     "living"
+                ),
+                (
+                    "image_mismatch",
+                    "공통 · 2열 비교표 포스터 3열 변환 시 열 밀림 반전 및 미기재 빈도 수치 임의 생성",
+                    "원고 본문 표가 2열(추천/주의 또는 장점/단점)일 때 한장요약 포스터 2번 패널을 3열(구분/추천/주의)로 변환하는 과정에서 열 인덱스가 어긋나 '주의·피해야 할 습관' 문구가 '추천 습관' 칸으로 덮어쓰이거나, 본문의 '일주일에 몇 번씩' 같은 정성 표현을 '주 2회'처럼 없는 숫자로 바꿔 표기함",
+                    "포스터 비교표 변환·정제 시 2열 원고표 앞단에 '구분' 열이 추가된 경우 원고 1·2열을 포스터 2·3열에 정확히 매핑하고 맥락 토큰이 다른 셀로 덮어쓰지 않으며, 원고에 명시되지 않은 '주 2회' 등 임의 횟수 수치를 지어내지 않음",
+                    "",
+                    ""
                 )
             ]
             if cnt and int(cnt) > 0:
@@ -2357,7 +2365,7 @@ class AgentLeeWriter:
                         h2_cnt = len(re.findall(r"<h2\b", completed_html, flags=re.I))
                         plain_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", completed_html)).strip()
                         plain_len = len(plain_text)
-                        if not is_truncated and plain_len >= 2350 and h2_cnt >= 4:
+                        if not is_truncated and plain_len >= 2050 and h2_cnt >= 4:
                             print(f"[이과장 (Gemini AI)] ✅ {model} 고품질 원고 생성 성공 (순수 {plain_len:,}자, HTML {len(completed_html):,}자, H2 {h2_cnt}개)")
                             return completed_html
                         if not is_truncated and plain_len > best_complete_len and h2_cnt >= 2:
@@ -6777,7 +6785,7 @@ class InfographicPosterDataEngine:
         )
 
     @classmethod
-    def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str, plain_text: str = "", html_rows: List = None) -> Dict:
+    def _sanitize_poster_data(cls, poster: Dict, topic: str, scene_type: str, plain_text: str = "", html_rows: List = None, html_headers: List = None) -> Dict:
         if not isinstance(poster, dict):
             return poster
         # 모든 문자열에서 마크다운 제거 및 붙임 오탈자 띄어쓰기 보정
@@ -6867,16 +6875,36 @@ class InfographicPosterDataEngine:
                             else:
                                 norm = [c.replace("데이터 백업", "백그라운드").replace("백업", "백그라운드") for c in norm]
                     if html_rows and idx_r < len(html_rows):
-                        for col_i in range(min(3, len(norm), len(html_rows[idx_r]))):
-                            orig_cell = cls._clean_short_phrase(html_rows[idx_r][col_i])
-                            cur_cell = norm[col_i]
+                        src_row = html_rows[idx_r]
+                        p2_hdrs = [str(h).strip() for h in (p2.get("headers") or [])]
+                        raw_hdrs = [str(h).strip() for h in (html_headers or [])]
+                        cat_hdr_words = {"구분", "항목", "비교 항목", "비교항목", "분류", "유형", "영역", "기준"}
+                        def _tok_set(s_val: str) -> set:
+                            cleaned_s = re.sub(r"\d+", " ", s_val or "")
+                            return {w for w in re.split(r"[\s,·/|()\-:~]+", cleaned_s) if len(w) >= 2}
+                        col_offset = 0
+                        if len(src_row) == 2 and len(norm) == 3:
+                            has_synth_cat_hdr = bool(p2_hdrs and p2_hdrs[0] in cat_hdr_words and (not raw_hdrs or raw_hdrs[0] not in cat_hdr_words))
+                            ov_direct = len(_tok_set(norm[0]) & _tok_set(src_row[0])) + len(_tok_set(norm[1]) & _tok_set(src_row[1]))
+                            ov_shifted = len(_tok_set(norm[1]) & _tok_set(src_row[0])) + len(_tok_set(norm[2]) & _tok_set(src_row[1]))
+                            if has_synth_cat_hdr or ov_shifted > ov_direct:
+                                col_offset = 1
+
+                        for src_i in range(min(3, len(src_row))):
+                            target_i = src_i + col_offset
+                            if target_i >= len(norm):
+                                continue
+                            orig_cell = cls._clean_short_phrase(src_row[src_i])
+                            cur_cell = norm[target_i]
                             if not orig_cell or not cur_cell:
                                 continue
                             orig_nums = re.findall(r"\d+", orig_cell)
                             cur_nums = re.findall(r"\d+", cur_cell)
                             freq_m = re.search(r"(?:주|월|일|년)\s*\d+\s*회|\d+\s*(?:주|월|일|년)\s*\d+\s*회", cur_cell)
                             freq_hallucinated = bool(freq_m and plain_text and freq_m.group(0) not in plain_text and re.sub(r"\s+", "", freq_m.group(0)) not in re.sub(r"\s+", "", plain_text))
-                            max_restore_len = 14 if col_i == 0 else 18
+                            shared_toks = _tok_set(orig_cell) & _tok_set(cur_cell)
+                            same_row_slot = bool(shared_toks) or (len(src_row) >= 3 and len(norm) >= 3 and target_i == 0)
+                            max_restore_len = 14 if target_i == 0 else 18
                             cur_compact = re.sub(r"\s+", "", cur_cell)
                             orig_compact = re.sub(r"\s+", "", orig_cell)
                             cur_no_part = re.sub(r"(?:으로|로|의|에|을|를|은|는|이|가|와|과)(?=$|[가-힣])", "", cur_compact)
@@ -6889,8 +6917,15 @@ class InfographicPosterDataEngine:
                                     or (len(cur_no_part) >= 4 and orig_no_part.startswith(cur_no_part))
                                 )
                             )
-                            if (orig_nums and cur_nums and orig_nums != cur_nums) or freq_hallucinated or prefix_truncated:
-                                norm[col_i] = orig_cell[:14].strip() if (col_i == 0 and len(orig_cell) > 14 and " " not in orig_cell) else orig_cell
+                            if (orig_nums and cur_nums and orig_nums != cur_nums and same_row_slot) or (freq_hallucinated and same_row_slot) or prefix_truncated:
+                                norm[target_i] = orig_cell[:14].strip() if (target_i == 0 and len(orig_cell) > 14 and " " not in orig_cell) else orig_cell
+
+                        # 2열(추천/주의) 표에서 열 반전·중복이 남은 경우 원고 1열/2열로 복구
+                        if col_offset == 1 and len(src_row) == 2 and len(norm) == 3:
+                            c0_orig = cls._clean_short_phrase(src_row[0])
+                            c1_orig = cls._clean_short_phrase(src_row[1])
+                            if len(_tok_set(norm[1]) & _tok_set(c1_orig)) >= 2 and not (_tok_set(norm[1]) & _tok_set(c0_orig)):
+                                norm[1] = c0_orig[:16].strip() if len(c0_orig) > 16 else c0_orig
                     cleaned_rows.append(norm[:3])
             p2["rows"] = cleaned_rows
         if isinstance(p2, dict) and isinstance(p2.get("title"), str):
@@ -7028,11 +7063,21 @@ class InfographicPosterDataEngine:
                 p4["tip"] = re.sub(r"^하단\s*(?:\d+\s*[줄월]?\s*)?(?:꿀팁\s*[:\-]?\s*)?", "", p4["tip"]).strip()
 
         # panel5 checks, panel6 bullets 및 비안전 주제의 '안전·핵심 기준' / panel4 중복 교정
+        plain_nospace = re.sub(r"\s+", "", plain_text or "")
+        def _strip_hallucinated_freq(txt_val: str) -> str:
+            if not txt_val or not plain_nospace:
+                return txt_val
+            def _repl_f(mm):
+                if re.sub(r"\s+", "", mm.group(0)) in plain_nospace:
+                    return mm.group(0)
+                return f"{mm.group(1)} 수회"
+            return re.sub(r"(주|월|일|년)\s*\d+\s*회", _repl_f, txt_val)
+
         p5 = poster.get("panel5")
         if isinstance(p5, dict) and isinstance(p5.get("checks"), list):
             sanitized_p5 = []
             for x in p5["checks"]:
-                cx = cls._clean_short_phrase(x)
+                cx = _strip_hallucinated_freq(cls._clean_short_phrase(x))
                 if "스마트패스" in (topic or "") and "만 7세 미만" in cx and "불가" not in cx:
                     cx = "만 7세 이상만 등록 가능"
                 sanitized_p5.append(cx)
@@ -7040,7 +7085,7 @@ class InfographicPosterDataEngine:
         p6 = poster.get("panel6")
         if isinstance(p6, dict):
             if isinstance(p6.get("bullets"), list):
-                p6["bullets"] = [cls._clean_short_phrase(x) for x in p6["bullets"]]
+                p6["bullets"] = [_strip_hallucinated_freq(cls._clean_short_phrase(x)) for x in p6["bullets"]]
             p6_note_raw = str(p6.get("note") or "").strip()
             if not p6_note_raw or "댓글" in p6_note_raw:
                 if any(w in (topic or "").lower() for w in ["기후동행", "k-패스", "k패스", "알뜰교통", "교통카드"]):
@@ -7982,8 +8027,8 @@ class InfographicPosterDataEngine:
 {plain[:2600]}
 
 [엄격한 작성 규칙]
-1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자를 지어내지 마세요! 근거 없는 `'99% 해결'`, `'해결 확률 99%'` 같은 과장 백분율을 절대 쓰지 마세요! 또한 원고에 `'어려울 수 있음'`, `'차이가 있을 수 있음'`처럼 조건부로 적힌 내용을 `'적용 불가'`, `'절대 안 됨'`처럼 단정적으로 과장해 바꾸지 마세요.
-   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요. **원고 표가 2열이더라도 `panel2.rows` 3번째 칸에 절대 `'확인 필요'`를 채우지 말고**, 의미·핵심 영향·체크포인트 등 실제 본문 내용으로 3열을 완성하세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
+1. 모든 문구는 **실제 원고에 나온 사실·상품명·수치·핵심 포인트**만 사용하세요. 없는 숫자나 빈도('일주일에 몇 번씩'을 '주 2회'로 바꾸는 등)를 지어내지 마세요! 근거 없는 `'99% 해결'`, `'해결 확률 99%'` 같은 과장 백분율을 절대 쓰지 마세요! 또한 원고에 `'어려울 수 있음'`, `'차이가 있을 수 있음'`처럼 조건부로 적힌 내용을 `'적용 불가'`, `'절대 안 됨'`처럼 단정적으로 과장해 바꾸지 마세요.
+   - 특히 원고에 비교표가 있는 경우 `panel2.headers`와 `panel2.rows`는 원고 표의 실제 항목명·경로·핵심 내용을 왜곡 없이 그대로 압축해 쓰세요. **원고 표가 2열 비교표('추천 | 주의', '장점 | 단점')일 때 3열('구분 | 추천 | 주의')로 바꾸더라도 '추천' 열과 '주의' 열의 내용이 절대 뒤바뀌지 않도록 정확히 대응시키고**, 원고 표가 2열이더라도 `panel2.rows` 3번째 칸에 절대 `'확인 필요'`를 채우지 말고 의미·핵심 영향·체크포인트 등 실제 본문 내용으로 3열을 완성하세요(예: '데이터 백그라운드'를 '데이터 백업'처럼 전혀 다른 단어로 바꿔 쓰지 말 것, '카카오톡 설정', '본인 명의 확인', '카드 발급 신청'처럼 자연스러운 한국어 띄어쓰기 준수).
    - `panel4.grid` 4개 카드의 `icon`은 서로 중복되지 않도록 각 카드 내용에 가장 어울리는 서로 다른 아이콘으로 배치하세요.
    - `panel3.cols`(핵심 기준·선택 포인트 3가지), `panel4.grid`(활용 상황·실전 팁 4가지), `panel5.checks`(주의사항·사전 점검 4가지)는 서로 똑같은 항목을 반복 나열하지 않도록 역할을 나누어, 본문에서 비중 있게 다룬 핵심 포인트·수치·우선순위를 균형 있게 반영하세요.
    - `panel6.note`·`disclaimer`에는 블로그 본문 마무리 멘트(`'댓글로 문의하세요'` 등)를 절대 섞지 마세요(`'공식 홈페이지 댓글'` 절대 금지!).
@@ -8090,7 +8135,7 @@ class InfographicPosterDataEngine:
                             if isinstance(parsed, dict) and parsed.get("panel1") and parsed.get("panel2") and parsed.get("panel5"):
                                 parsed["scene_type"] = scene_type
                                 parsed["category_badge"] = cat_badge
-                                parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type, plain, raw_tbl_rows)
+                                parsed = cls._sanitize_poster_data(parsed, clean_topic, scene_type, plain, raw_tbl_rows, html_headers=raw_tbl_headers)
                                 if not cls._has_generic_boilerplate(parsed, clean_topic, plain):
                                     return {"success": True, "source": m, "poster": parsed}
                 except Exception:
@@ -8098,7 +8143,7 @@ class InfographicPosterDataEngine:
 
         # 안전 폴백: 실제 원고 HTML(H2·표·목록·본문)에서 핵심 내용을 직접 추출해 주제 맞춤형 6패널 생성
         fallback_poster = cls._build_html_fallback_poster(clean_topic, clean_title, html, scene_type, cat_badge)
-        fallback_poster = cls._sanitize_poster_data(fallback_poster, clean_topic, scene_type, plain, raw_tbl_rows)
+        fallback_poster = cls._sanitize_poster_data(fallback_poster, clean_topic, scene_type, plain, raw_tbl_rows, html_headers=raw_tbl_headers)
         return {
             "success": True,
             "source": "html_fallback",
